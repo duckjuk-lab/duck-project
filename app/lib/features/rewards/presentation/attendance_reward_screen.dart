@@ -1,0 +1,127 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/app_icon.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../../core/korean.dart';
+import '../../pet/application/pet.dart';
+import '../application/attendance.dart';
+import 'feed_now.dart';
+
+/// 출석 결과 (시안 Reward)
+class AttendanceRewardScreen extends ConsumerWidget {
+  const AttendanceRewardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final attendance = ref.watch(attendanceProvider);
+    final pet = ref.watch(petProvider);
+    final day = attendance.streak;
+    final left = attendance.daysToGift;
+
+    return FlowScaffold(
+      leading: FlowLeading.close,
+      onLeading: () => context.closeFlow(),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 60, 20, 0),
+        child: Column(
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Transform.rotate(
+                  angle: -10 * math.pi / 180,
+                  child: const DuckFootStamp(size: 22),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$day일째 출석했어요',
+                  style: AppText.of(
+                    16,
+                    weight: W.bold,
+                    color: AppColors.primaryStrong,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '${attendancePoints}P 받았어요',
+              style: AppText.of(30, weight: W.heavy, lineHeight: 38),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${pet.name} 먹이도 1개 함께 들어왔어요',
+              style: AppText.of(16, color: AppColors.sub),
+            ),
+            const SizedBox(height: 36),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var d = 1; d <= attendanceCycle; d++) ...[
+                  AttendanceStamp(
+                    size: 40,
+                    state: d == attendanceCycle
+                        ? StampState.gift
+                        : d <= day
+                        ? StampState.done
+                        : StampState.upcoming,
+                    upcomingLabel: '$d일',
+                    upcomingFontWeight: W.bold,
+                  ),
+                  if (d < attendanceCycle) const SizedBox(width: 8),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              left <= 0
+                  ? '오늘 선물 상자를 열 수 있어요'
+                  : '${koreanDays(left)}만 더 오면 선물 상자를 열 수 있어요',
+              style: AppText.of(15, weight: W.semibold),
+            ),
+            const SizedBox(height: 40),
+            Container(
+              width: 170,
+              height: 150,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.onPrimarySub,
+                borderRadius: BorderRadius.circular(AppRadius.cardLg),
+              ),
+              child: Emoji(
+                pet.species.face,
+                size: 132,
+                semanticLabel: pet.name,
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const FeedNowCta(),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () => showComingSoon(context),
+            child: Text(
+              '보상 확률 보기',
+              style: AppText.of(14, color: AppColors.sub).copyWith(
+                decoration: TextDecoration.underline,
+                decorationColor: AppColors.sub,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}

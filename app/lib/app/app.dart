@@ -10,7 +10,7 @@ class DuckApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
-      title: '오리 앱테크', // TODO(brand): 서비스명 확정 후 교체
+      title: '덕분에',
       theme: buildAppTheme(),
       routerConfig: ref.watch(routerProvider),
       debugShowCheckedModeBanner: false,

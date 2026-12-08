@@ -1,0 +1,195 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/app_icon.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../rewards/application/wallet.dart';
+import '../application/catalog.dart';
+
+/// 포인트로 상품 교환 (시안 FlowExchange)
+class ExchangeScreen extends ConsumerWidget {
+  const ExchangeScreen({super.key, required this.productId});
+
+  final String productId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final product = productById(productId);
+    final points = ref.watch(walletProvider.select((w) => w.points));
+    final verified = ref.watch(couponProvider.select((c) => c.verified));
+    final after = points - product.price;
+    final enough = after >= 0;
+
+    void exchange() {
+      // 본인인증은 인증 연동 때 붙인다. 지금은 바로 교환 처리.
+      final coupon = ref.read(couponProvider.notifier).exchange(product);
+      if (coupon == null) return;
+      context.pushReplacement(AppRoutes.coupon(coupon.id));
+    }
+
+    return FlowScaffold(
+      title: '교환하기',
+      onLeading: () => context.closeFlow(),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                EmojiTile(
+                  emoji: product.emoji,
+                  color: product.tile,
+                  size: 88,
+                  emojiSize: 56,
+                  radius: AppRadius.cardSm,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.category,
+                        style: AppText.of(14, color: AppColors.sub),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        product.name,
+                        style: AppText.of(19, weight: W.heavy),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        formatPoint(product.price),
+                        style: AppText.of(20, weight: W.heavy),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppRadius.cardSm),
+              ),
+              child: Column(
+                children: [
+                  _BalanceRow(label: '지금 내 포인트', value: formatPoint(points)),
+                  _BalanceRow(
+                    label: '쓸 포인트',
+                    value: '−${formatPoint(product.price)}',
+                    valueColor: AppColors.primaryStrong,
+                  ),
+                  _BalanceRow(
+                    label: '교환하고 남는 포인트',
+                    value: enough ? formatPoint(after) : '부족해요',
+                    valueColor: enough ? AppColors.ink : AppColors.danger,
+                    divider: false,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.',
+              style: AppText.of(14, color: AppColors.sub),
+            ),
+            if (!verified) ...[
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                  border: Border.all(color: AppColors.borderSoft),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const AppIcon(
+                          AppIconData.check,
+                          size: 20,
+                          color: AppColors.primary,
+                          strokeWidth: 2.6,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '처음 교환이라 본인인증이 필요해요',
+                            style: AppText.of(16, weight: W.heavy),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '휴대폰 본인인증은 첫 교환 때 한 번만 해요. 한 사람은 한 기기에서 한 계정만 쓸 수 있어요.',
+                      style: AppText.of(
+                        14,
+                        color: AppColors.sub,
+                        lineHeight: 21,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottom: PrimaryCta(
+        label: !enough
+            ? '${formatPoint(-after)} 더 모아야 해요'
+            : verified
+            ? '교환하기'
+            : '본인인증하고 교환하기',
+        onPressed: enough ? exchange : null,
+      ),
+    );
+  }
+}
+
+class _BalanceRow extends StatelessWidget {
+  const _BalanceRow({
+    required this.label,
+    required this.value,
+    this.valueColor = AppColors.ink,
+    this.divider = true,
+  });
+
+  final String label;
+  final String value;
+  final Color valueColor;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        border: divider
+            ? const Border(bottom: BorderSide(color: AppColors.borderSoft))
+            : null,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: AppText.of(16, color: AppColors.sub)),
+          ),
+          Text(
+            value,
+            style: AppText.of(16, weight: W.bold, color: valueColor),
+          ),
+        ],
+      ),
+    );
+  }
+}

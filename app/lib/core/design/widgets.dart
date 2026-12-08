@@ -1,0 +1,708 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'app_icon.dart';
+import 'emoji.dart';
+import 'tokens.dart';
+
+/// 누를 수 있는 영역. 배경·모서리를 가진 카드에 물결 효과를 준다.
+class Pressable extends StatelessWidget {
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color = Colors.transparent,
+    this.radius = 0,
+    this.padding,
+    this.height,
+    this.width,
+    this.border,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color color;
+  final double radius;
+  final EdgeInsetsGeometry? padding;
+  final double? height;
+  final double? width;
+  final BoxBorder? border;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
+    Widget content = Ink(
+      height: height,
+      width: width,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: border,
+      ),
+      child: child,
+    );
+    content = Material(
+      type: MaterialType.transparency,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: onTap, customBorder: shape, child: content),
+    );
+    if (semanticLabel != null) {
+      content = Semantics(label: semanticLabel, button: true, child: content);
+    }
+    return content;
+  }
+}
+
+/// 아직 연결되지 않은 링크 (시안의 href="#")
+void showComingSoon(BuildContext context) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      const SnackBar(
+        content: Text('준비 중이에요'),
+        duration: Duration(milliseconds: 1200),
+      ),
+    );
+}
+
+/// 더기(병아리) 아바타 + 말풍선
+class MascotBubble extends StatelessWidget {
+  const MascotBubble({
+    super.key,
+    required this.message,
+    this.bubbleColor = AppColors.surface,
+  });
+
+  final String message;
+  final Color bubbleColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const MascotAvatar(),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: bubbleColor,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(16),
+                topRight: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+                bottomLeft: Radius.circular(4),
+              ),
+            ),
+            child: Text(
+              message,
+              style: AppText.of(15, weight: W.semibold, lineHeight: 21),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class MascotAvatar extends StatelessWidget {
+  const MascotAvatar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: AppColors.mascotTint,
+        shape: BoxShape.circle,
+      ),
+      child: const Emoji(EmojiAsset.babyChick, size: 28, semanticLabel: '더기'),
+    );
+  }
+}
+
+/// 화면 아래 고정 주 버튼 (한 화면에 하나)
+class PrimaryCta extends StatelessWidget {
+  const PrimaryCta({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.caption,
+    this.fontSize = 19,
+  });
+
+  final String label;
+  final String? caption;
+  final VoidCallback? onPressed;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Pressable(
+      onTap: onPressed,
+      height: AppSize.ctaHeight,
+      width: double.infinity,
+      radius: 16,
+      color: enabled ? AppColors.primary : AppColors.bg,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: AppText.of(
+                fontSize,
+                weight: W.heavy,
+                color: enabled ? AppColors.surface : AppColors.sub,
+              ),
+            ),
+            if (caption != null)
+              Text(
+                caption!,
+                style: AppText.of(
+                  12,
+                  weight: W.bold,
+                  color: AppColors.onPrimarySub,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 주 버튼 아래 회색 글씨 버튼
+class SubtleButton extends StatelessWidget {
+  const SubtleButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onPressed,
+      height: 48,
+      radius: 12,
+      child: Center(
+        child: Text(
+          label,
+          style: AppText.of(16, weight: W.bold, color: AppColors.sub),
+        ),
+      ),
+    );
+  }
+}
+
+/// 넓은 회색 버튼 (더보기)
+class GrayWideButton extends StatelessWidget {
+  const GrayWideButton({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      height: AppSize.buttonHeight,
+      radius: AppRadius.tile,
+      color: AppColors.bg,
+      child: Center(
+        child: Text(label, style: AppText.of(17, weight: W.bold)),
+      ),
+    );
+  }
+}
+
+/// 작은 파란 버튼 (출석하기, 받기, 교환하기)
+class SmallPrimaryButton extends StatelessWidget {
+  const SmallPrimaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.height = 36,
+    this.radius = AppRadius.chip,
+    this.fontSize = 14,
+    this.horizontalPadding = 14,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final double height;
+  final double radius;
+  final double fontSize;
+  final double horizontalPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      height: height,
+      radius: radius,
+      color: AppColors.primary,
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: AppText.of(
+            fontSize,
+            weight: W.heavy,
+            color: AppColors.surface,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 둥근 진행 막대
+class ProgressBar extends StatelessWidget {
+  const ProgressBar({
+    super.key,
+    required this.value,
+    this.height = 8,
+    this.color = AppColors.primary,
+    this.trackColor = AppColors.bg,
+    this.width,
+  });
+
+  final double value;
+  final double height;
+  final Color color;
+  final Color trackColor;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: trackColor,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: value.clamp(0, 1),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: SizedBox(height: height),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 원형 진행률 (오늘 먹이)
+class RingProgress extends StatelessWidget {
+  const RingProgress({
+    super.key,
+    required this.value,
+    required this.child,
+    this.size = 64,
+    this.strokeWidth = 7,
+  });
+
+  final double value;
+  final Widget child;
+  final double size;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _RingPainter(value.clamp(0, 1), strokeWidth),
+        child: Center(child: child),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.value, this.strokeWidth);
+
+  final double value;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = size.width / 2 - 6; // 시안: r=26 (64 기준)
+    final center = size.center(Offset.zero);
+    final track = Paint()
+      ..color = AppColors.bg
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    final progress = Paint()
+      ..color = AppColors.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(center, radius, track);
+    if (value > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        2 * math.pi * value,
+        false,
+        progress,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.strokeWidth != strokeWidth;
+}
+
+/// 둥근 사각형 안에 이모지
+class EmojiTile extends StatelessWidget {
+  const EmojiTile({
+    super.key,
+    required this.emoji,
+    required this.color,
+    required this.size,
+    required this.emojiSize,
+    required this.radius,
+  });
+
+  final EmojiAsset emoji;
+  final Color color;
+  final double size;
+  final double emojiSize;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Emoji(emoji, size: emojiSize),
+    );
+  }
+}
+
+/// 원 안에 이모지
+class EmojiCircle extends StatelessWidget {
+  const EmojiCircle({
+    super.key,
+    required this.emoji,
+    required this.color,
+    required this.size,
+    required this.emojiSize,
+  });
+
+  final EmojiAsset emoji;
+  final Color color;
+  final double size;
+  final double emojiSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Emoji(emoji, size: emojiSize),
+    );
+  }
+}
+
+/// 아래 구분선이 있는 목록 행
+class DividedRow extends StatelessWidget {
+  const DividedRow({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.showDivider = true,
+    this.padding = const EdgeInsets.symmetric(vertical: 14),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final bool showDivider;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      padding: padding,
+      border: showDivider
+          ? const Border(bottom: BorderSide(color: AppColors.line))
+          : null,
+      child: child,
+    );
+  }
+}
+
+/// 제목 + 보조 글씨 두 줄
+class TitleSub extends StatelessWidget {
+  const TitleSub({
+    super.key,
+    required this.title,
+    required this.sub,
+    this.titleStyle,
+    this.subStyle,
+    this.gap = 2,
+  });
+
+  final String title;
+  final String sub;
+  final TextStyle? titleStyle;
+  final TextStyle? subStyle;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: titleStyle ?? AppText.of(16, weight: W.bold)),
+        SizedBox(height: gap),
+        Text(sub, style: subStyle ?? AppText.of(13, color: AppColors.sub)),
+      ],
+    );
+  }
+}
+
+/// 섹션 제목 + 오른쪽 화살표
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({super.key, required this.title, this.onTap});
+
+  final String title;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, style: AppText.of(21, weight: W.heavy)),
+          ),
+          const AppIcon(AppIconData.chevronRight, size: 24),
+        ],
+      ),
+    );
+  }
+}
+
+/// 출석 도장 원 (도장 / 남은 날 / 7일째 선물)
+enum StampState { done, upcoming, gift }
+
+class AttendanceStamp extends StatelessWidget {
+  const AttendanceStamp({
+    super.key,
+    required this.state,
+    required this.size,
+    this.upcomingLabel = '',
+    this.upcomingFontWeight = W.heavy,
+  });
+
+  final StampState state;
+  final double size;
+  final String upcomingLabel;
+  final FontWeight upcomingFontWeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, child) = switch (state) {
+      StampState.done => (
+        AppColors.primaryTint,
+        DuckFootStamp(size: size * 0.68) as Widget,
+      ),
+      StampState.upcoming => (
+        AppColors.bg,
+        Text(
+          upcomingLabel,
+          style: AppText.of(
+            13,
+            weight: upcomingFontWeight,
+            color: AppColors.sub,
+          ),
+        ),
+      ),
+      StampState.gift => (
+        AppColors.primary,
+        Emoji(EmojiAsset.wrappedGift, size: size * 0.64),
+      ),
+    };
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: child,
+    );
+  }
+}
+
+/// 숫자에 천 단위 쉼표
+String formatNumber(int value) {
+  final s = value.abs().toString();
+  final buf = StringBuffer(value < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
+    buf.write(s[i]);
+  }
+  return buf.toString();
+}
+
+String formatPoint(int value) => '${formatNumber(value)}P';
+
+/// 점선 테두리 상자 (시안의 border: dashed)
+class DashedBorderBox extends StatelessWidget {
+  const DashedBorderBox({
+    super.key,
+    required this.child,
+    this.color = AppColors.dashed,
+    this.radius = AppRadius.card,
+    this.strokeWidth = 1.5,
+    this.dash = 5,
+    this.gap = 4,
+  });
+
+  final Widget child;
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+  final double dash;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: _DashedRRectPainter(
+        color: color,
+        radius: radius,
+        strokeWidth: strokeWidth,
+        dash: dash,
+        gap: gap,
+      ),
+      child: child,
+    );
+  }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  _DashedRRectPainter({
+    required this.color,
+    required this.radius,
+    required this.strokeWidth,
+    required this.dash,
+    required this.gap,
+  });
+
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+  final double dash;
+  final double gap;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inset = strokeWidth / 2;
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        inset,
+        inset,
+        size.width - strokeWidth,
+        size.height - strokeWidth,
+      ),
+      Radius.circular(radius),
+    );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + dash), paint);
+        d += dash + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRectPainter old) =>
+      old.color != color || old.radius != radius;
+}
+
+/// 가로로 넘기는 목록에서 한 칸씩 멈추게 한다
+class SnapScrollPhysics extends ScrollPhysics {
+  const SnapScrollPhysics({required this.itemExtent, super.parent});
+
+  final double itemExtent;
+
+  @override
+  SnapScrollPhysics applyTo(ScrollPhysics? ancestor) =>
+      SnapScrollPhysics(itemExtent: itemExtent, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if ((velocity <= 0 && position.pixels <= position.minScrollExtent) ||
+        (velocity >= 0 && position.pixels >= position.maxScrollExtent)) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final tolerance = toleranceFor(position);
+    var page = position.pixels / itemExtent;
+    if (velocity < -tolerance.velocity) {
+      page -= 0.5;
+    } else if (velocity > tolerance.velocity) {
+      page += 0.5;
+    }
+    final target = (page.roundToDouble() * itemExtent).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (target == position.pixels) return null;
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
+}

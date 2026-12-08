@@ -1,0 +1,169 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../application/catalog.dart';
+
+/// 교환한 기프티콘 바코드 (시안 FlowCoupon)
+class CouponScreen extends ConsumerWidget {
+  const CouponScreen({super.key, required this.couponId});
+
+  final String couponId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final coupons = ref.watch(couponProvider.select((c) => c.coupons));
+    final coupon = coupons.where((c) => c.id == couponId).firstOrNull;
+    void close() => context.closeFlow(AppRoutes.my);
+
+    if (coupon == null) {
+      return FlowScaffold(
+        title: '기프티콘',
+        onLeading: close,
+        body: Padding(
+          padding: const EdgeInsets.only(top: 120),
+          child: Center(
+            child: Text(
+              '기프티콘을 찾을 수 없어요',
+              style: AppText.of(16, color: AppColors.sub),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final p = coupon.product;
+    final until = coupon.validUntil;
+
+    return FlowScaffold(
+      title: '기프티콘',
+      onLeading: close,
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        child: Column(
+          children: [
+            Opacity(
+              opacity: coupon.used ? 0.4 : 1,
+              child: EmojiTile(
+                emoji: p.emoji,
+                color: p.tile,
+                size: 180,
+                emojiSize: 112,
+                radius: 28,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(p.brand, style: AppText.of(15, color: AppColors.sub)),
+            const SizedBox(height: 4),
+            Text(p.name, style: AppText.of(22, weight: W.heavy)),
+            const SizedBox(height: 22),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: AppColors.borderSoft),
+              ),
+              child: Column(
+                children: [
+                  Opacity(
+                    opacity: coupon.used ? 0.25 : 1,
+                    child: Semantics(
+                      label: '바코드',
+                      child: CustomPaint(
+                        size: const Size(220, 72),
+                        painter: _BarcodePainter(coupon.barcode),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    coupon.barcode,
+                    style: AppText.of(
+                      17,
+                      weight: W.bold,
+                      letterSpacingEm: 0,
+                    ).copyWith(letterSpacing: 3),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      coupon.used ? '상태' : '쓸 수 있는 기간',
+                      style: AppText.of(15, color: AppColors.sub),
+                    ),
+                  ),
+                  Text(
+                    coupon.used
+                        ? '사용 완료'
+                        : '${until.year}년 ${until.month}월 ${until.day}일까지',
+                    style: AppText.of(15, weight: W.bold),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '매장에서 바코드를 보여주세요. 다 쓰면 기프티콘함에서 사용 완료로 바뀌어요.',
+              textAlign: TextAlign.center,
+              style: AppText.of(14, color: AppColors.sub, lineHeight: 21),
+            ),
+          ],
+        ),
+      ),
+      bottom: PrimaryCta(
+        label: coupon.used ? '사용 완료된 기프티콘이에요' : '사용 완료로 표시하기',
+        onPressed: coupon.used
+            ? null
+            : () {
+                ref.read(couponProvider.notifier).markUsed(coupon.id);
+                close();
+              },
+      ),
+    );
+  }
+}
+
+/// 바코드 모양 (실제 스캔용이 아닌 표시용). 발급 연동 시 공급사 바코드 이미지로 바꾼다.
+class _BarcodePainter extends CustomPainter {
+  _BarcodePainter(this.code);
+
+  final String code;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final digits = code.replaceAll(RegExp(r'\D'), '');
+    final widths = <double>[];
+    for (var i = 0; i < 48; i++) {
+      final d = digits.isEmpty
+          ? i
+          : digits.codeUnitAt(i % digits.length) + i * 7;
+      widths.add(1.0 + d % 4);
+    }
+    final total = widths.fold<double>(0, (a, b) => a + b);
+    final scale = size.width / total;
+    final paint = Paint()..color = AppColors.ink;
+    var x = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      final w = widths[i] * scale;
+      if (i.isEven) canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint);
+      x += w;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarcodePainter old) => old.code != code;
+}
