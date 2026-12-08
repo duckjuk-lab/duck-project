@@ -1,0 +1,39 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/config/env.dart';
+import '../firebase_options.dart';
+import 'app.dart';
+
+/// 앱 시작 시 한 번 실행되는 초기화.
+///
+/// 환경값은 `--dart-define-from-file=env/<환경>.json` 으로 전달한다 (docs/setup.md).
+Future<void> bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (Env.firebaseEnabled) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  }
+
+  if (Env.hasSupabase) {
+    await Supabase.initialize(
+      url: Env.supabaseUrl,
+      publishableKey: Env.supabasePublishableKey,
+    );
+  } else {
+    debugPrint('[bootstrap] SUPABASE_URL 미설정 — 서버 기능 없이 실행합니다.');
+  }
+
+  runApp(const ProviderScope(child: DuckApp()));
+}

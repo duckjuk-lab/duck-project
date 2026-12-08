@@ -1,0 +1,11 @@
+# FVM: SDK 심볼릭 링크·캐시는 커밋하지 않고 .fvmrc 만 커밋
+.fvm/
+
+.DS_Store
+.idea/
+*.iml
+
+# 비밀 값
+.env
+.env.*
+!.env.example
