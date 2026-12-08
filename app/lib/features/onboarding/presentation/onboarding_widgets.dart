@@ -1,0 +1,125 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/app_icon.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+
+const onboardingSteps = 4;
+
+/// 온보딩 단계 머리: 뒤로(건너뛰기) + "N / 4" + 단계 막대.
+/// 시안대로 뒤로 버튼은 온보딩을 건너뛰고 홈으로 간다.
+class StepHeader extends StatelessWidget {
+  const StepHeader({super.key, required this.step});
+
+  final int step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              HeaderIconButton(
+                icon: AppIconData.back,
+                label: '건너뛰기',
+                onTap: () => context.go(AppRoutes.home),
+              ),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text(
+                  '$step / $onboardingSteps',
+                  style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: Row(
+              children: [
+                for (var i = 1; i <= onboardingSteps; i++) ...[
+                  Expanded(
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: i <= step ? AppColors.primary : AppColors.line,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                    ),
+                  ),
+                  if (i < onboardingSteps) const SizedBox(width: 4),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 온보딩 제목 + 설명
+class OnboardingTitle extends StatelessWidget {
+  const OnboardingTitle({super.key, required this.title, this.description});
+
+  final String title;
+  final String? description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: AppText.of(26, weight: W.heavy, lineHeight: 35)),
+        if (description != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            description!,
+            style: AppText.of(16, color: AppColors.sub, lineHeight: 24),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// 둥근 네모 체크박스 (24, r7)
+class SquareCheck extends StatelessWidget {
+  const SquareCheck({super.key, required this.checked});
+
+  final bool checked;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: checked ? AppColors.primary : AppColors.surface,
+        borderRadius: BorderRadius.circular(7),
+        border: checked
+            ? null
+            : Border.all(color: AppColors.checkboxBorder, width: 1.5),
+      ),
+      child: checked
+          ? const AppIcon(
+              AppIconData.check,
+              size: 16,
+              color: AppColors.surface,
+              strokeWidth: 3,
+            )
+          : null,
+    );
+  }
+}
+
+/// 고른 항목 표시 (연한 배경 + 2px 테두리)
+BoxBorder? selectedBorder(bool selected) =>
+    selected ? Border.all(color: AppColors.primary, width: 2) : null;

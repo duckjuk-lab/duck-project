@@ -1,63 +1,152 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/auth/presentation/auth_screen.dart';
-import '../features/duck/presentation/duck_screen.dart';
+import '../features/benefit/presentation/benefit_screen.dart';
 import '../features/home/presentation/home_screen.dart';
-import '../features/missions/presentation/missions_screen.dart';
-import '../features/pets/presentation/pets_screen.dart';
-import '../features/redemption/presentation/redemption_screen.dart';
-import '../features/rewards/presentation/rewards_screen.dart';
-import '../features/settings/presentation/settings_screen.dart';
+import '../features/my/presentation/my_screen.dart';
+import '../features/onboarding/presentation/first_point_screen.dart';
+import '../features/onboarding/presentation/guardian_screen.dart';
+import '../features/onboarding/presentation/login_screen.dart';
+import '../features/onboarding/presentation/pet_name_screen.dart';
+import '../features/onboarding/presentation/pet_pick_screen.dart';
+import '../features/onboarding/presentation/terms_screen.dart';
+import '../features/pet/presentation/pet_screen.dart';
+import '../features/quiz/application/quiz.dart';
+import '../features/quiz/presentation/quiz_screen.dart';
+import '../features/redemption/presentation/coupon_screen.dart';
+import '../features/redemption/presentation/exchange_screen.dart';
+import '../features/rewards/presentation/ad_bonus_screen.dart';
+import '../features/rewards/presentation/attendance_reward_screen.dart';
+import 'shell.dart';
 
 abstract final class AppRoutes {
-  static const home = '/';
+  // 온보딩
   static const login = '/login';
-  static const duck = '/duck';
-  static const rewards = '/rewards';
-  static const missions = '/missions';
-  static const redemption = '/redemption';
-  static const pets = '/pets';
-  static const settings = '/settings';
+  static const terms = '/onboarding/terms';
+  static const guardian = '/onboarding/guardian';
+  static const petPick = '/onboarding/pet';
+  static const petName = '/onboarding/name';
+  static const firstPoint = '/onboarding/start';
+
+  // 하단 탭
+  static const home = '/home';
+  static const benefit = '/benefit';
+  static const pet = '/pet';
+  static const my = '/my';
+
+  // 탭 위 전체 화면
+  static const attendanceReward = '/reward/attendance';
+  static const adBonus = '/reward/ad';
+  static String quiz(QuizKind kind) => '/quiz/${kind.name}';
+  static String exchange(String productId) => '/exchange/$productId';
+  static String coupon(String couponId) => '/coupon/$couponId';
 }
 
-/// 로그인 여부에 따른 redirect 는 S1(가입·로그인)에서 추가한다.
+/// 로그인 여부에 따른 redirect 는 인증 연동 때 추가한다. 지금은 매번 로그인 화면부터 시작.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: AppRoutes.login,
     routes: [
       GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
-      ),
-      GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const AuthScreen(),
+        builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
-        path: AppRoutes.duck,
-        builder: (context, state) => const DuckScreen(),
+        path: AppRoutes.terms,
+        builder: (context, state) => const TermsScreen(),
       ),
       GoRoute(
-        path: AppRoutes.rewards,
-        builder: (context, state) => const RewardsScreen(),
+        path: AppRoutes.guardian,
+        builder: (context, state) => const GuardianScreen(),
       ),
       GoRoute(
-        path: AppRoutes.missions,
-        builder: (context, state) => const MissionsScreen(),
+        path: AppRoutes.petPick,
+        builder: (context, state) => const PetPickScreen(),
       ),
       GoRoute(
-        path: AppRoutes.redemption,
-        builder: (context, state) => const RedemptionScreen(),
+        path: AppRoutes.petName,
+        builder: (context, state) => const PetNameScreen(),
       ),
       GoRoute(
-        path: AppRoutes.pets,
-        builder: (context, state) => const PetsScreen(),
+        path: AppRoutes.firstPoint,
+        builder: (context, state) => const FirstPointScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.benefit,
+                builder: (context, state) => const BenefitScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.pet,
+                builder: (context, state) => const PetScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.my,
+                builder: (context, state) => const MyScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
-        path: AppRoutes.settings,
-        builder: (context, state) => const SettingsScreen(),
+        path: AppRoutes.attendanceReward,
+        builder: (context, state) => const AttendanceRewardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.adBonus,
+        builder: (context, state) => const AdBonusScreen(),
+      ),
+      GoRoute(
+        path: '/quiz/:kind',
+        builder: (context, state) => QuizScreen(
+          kind: QuizKind.values.firstWhere(
+            (k) => k.name == state.pathParameters['kind'],
+            orElse: () => QuizKind.daily,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/exchange/:productId',
+        builder: (context, state) =>
+            ExchangeScreen(productId: state.pathParameters['productId']!),
+      ),
+      GoRoute(
+        path: '/coupon/:couponId',
+        builder: (context, state) =>
+            CouponScreen(couponId: state.pathParameters['couponId']!),
       ),
     ],
   );
 });
+
+/// 전체 화면 흐름 닫기: 쌓인 화면이 있으면 pop, 없으면(딥링크 등) [fallback] 으로
+extension FlowNavigation on BuildContext {
+  void closeFlow([String fallback = AppRoutes.home]) {
+    if (canPop()) {
+      pop();
+    } else {
+      go(fallback);
+    }
+  }
+}

@@ -1,0 +1,585 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/clock.dart';
+import '../../../core/design/app_icon.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../quiz/application/quiz.dart';
+import '../../rewards/application/wallet.dart';
+import '../application/pet.dart';
+
+/// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
+class PetScreen extends ConsumerWidget {
+  const PetScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final topInset = MediaQuery.viewPaddingOf(context).top;
+    final pet = ref.watch(petProvider);
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Column(
+        children: [
+          Container(height: topInset, color: AppColors.bg),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    color: AppColors.bg,
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          '${pet.name}의 방',
+                          style: AppText.of(24, weight: W.heavy),
+                        ),
+                        const SizedBox(height: 12),
+                        const _Room(),
+                        const SizedBox(height: 12),
+                        const _ActionButtons(),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _GoalCard(days: pet.daysToFullyGrown),
+                        const SizedBox(height: 32),
+                        Text(
+                          '오늘 ${pet.name} 미션',
+                          style: AppText.of(21, weight: W.heavy),
+                        ),
+                        const _Missions(),
+                        const SizedBox(height: 36),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${pet.name} 꾸미기',
+                                style: AppText.of(21, weight: W.heavy),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => showComingSoon(context),
+                              child: Text(
+                                '전체 보기',
+                                style: AppText.of(14, color: AppColors.sub),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                    ),
+                  ),
+                  const _DecorList(),
+                  const SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _translucent = Color(0xF0FFFFFF);
+
+class _Room extends ConsumerWidget {
+  const _Room();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pet = ref.watch(petProvider);
+    final foodToday = ref.watch(walletProvider.select((w) => w.foodToday));
+    final now = ref.watch(clockProvider)();
+    final hunger = pet.hunger(now);
+    final hoursAgo = now.difference(pet.lastFedAt).inHours;
+    final foodLeft = math.max(0, dailyFoodGoal - foodToday);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.cardLg),
+      child: SizedBox(
+        height: 360,
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final mid = c.maxWidth / 2;
+            return Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: AppColors.tilePowder),
+                ),
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 128,
+                  child: ColoredBox(color: Color(0xFFE9C9A0)),
+                ),
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 128,
+                  height: 6,
+                  child: ColoredBox(color: Color(0xFFD6B086)),
+                ),
+                const Positioned(
+                  left: 24,
+                  top: 72,
+                  child: Emoji(EmojiAsset.window, size: 100),
+                ),
+                const Positioned(
+                  right: 22,
+                  bottom: 112,
+                  child: Emoji(EmojiAsset.pottedPlant, size: 78),
+                ),
+                Positioned(
+                  left: mid - 110,
+                  bottom: 40,
+                  width: 220,
+                  height: 44,
+                  child: const DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: Color(0xFFF4A38C),
+                      shape: OvalBorder(),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: mid - 88,
+                  bottom: 46,
+                  child: Emoji(
+                    pet.species.body,
+                    size: 176,
+                    semanticLabel: pet.name,
+                  ),
+                ),
+                const Positioned(
+                  right: 26,
+                  bottom: 22,
+                  child: Emoji(
+                    EmojiAsset.bowlWithSpoon,
+                    size: 56,
+                    semanticLabel: '밥그릇',
+                  ),
+                ),
+                // 성장 단계
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: 16,
+                  height: 44,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: _translucent,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          '${pet.stage}단계',
+                          style: AppText.of(
+                            14,
+                            weight: W.heavy,
+                            color: AppColors.primaryStrong,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          pet.stageName,
+                          style: AppText.of(14, weight: W.bold),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: ProgressBar(value: pet.stageProgress)),
+                        const SizedBox(width: 10),
+                        Text(
+                          foodLeft == 0 ? '오늘 다 모았어요' : '먹이 $foodLeft개 더',
+                          style: AppText.of(
+                            13,
+                            weight: W.bold,
+                            color: AppColors.sub,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // 배부름
+                Positioned(
+                  left: 16,
+                  bottom: 16,
+                  height: 40,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: _translucent,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Row(
+                      children: [
+                        Text('배부름', style: AppText.of(13, weight: W.heavy)),
+                        const SizedBox(width: 8),
+                        ProgressBar(
+                          value: pet.fullness(now),
+                          width: 72,
+                          color: hunger == Hunger.hungry
+                              ? AppColors.danger
+                              : AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          hoursAgo < 1 ? '방금 먹음' : '$hoursAgo시간 전에 먹음',
+                          style: AppText.of(
+                            12,
+                            weight: W.bold,
+                            color: AppColors.sub,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // 말풍선
+                Positioned(
+                  left: mid + 57,
+                  top: 128,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(16),
+                        topRight: Radius.circular(16),
+                        bottomRight: Radius.circular(16),
+                        bottomLeft: Radius.circular(4),
+                      ),
+                    ),
+                    child: Text(
+                      hunger.label,
+                      style: AppText.of(14, weight: W.bold),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionButtons extends ConsumerWidget {
+  const _ActionButtons();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final food = ref.watch(walletProvider.select((w) => w.food));
+    final name = ref.watch(petProvider.select((p) => p.name));
+
+    void feed() {
+      final ok = ref.read(petProvider.notifier).feed();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(ok ? '$name에게 먹이를 줬어요' : '먹이가 없어요. 미션으로 모아 보세요'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+
+    Widget whiteButton(EmojiAsset emoji, String label) => Expanded(
+      flex: 10,
+      child: Pressable(
+        onTap: () => showComingSoon(context),
+        height: 96,
+        radius: 22,
+        color: AppColors.surface,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Emoji(emoji, size: 34),
+            const SizedBox(height: 8),
+            Text(label, style: AppText.of(16, weight: W.bold)),
+          ],
+        ),
+      ),
+    );
+
+    return Row(
+      children: [
+        Expanded(
+          flex: 13,
+          child: Pressable(
+            onTap: feed,
+            height: 96,
+            radius: 22,
+            color: AppColors.primary,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const AppIcon(
+                  AppIconData.bowl,
+                  size: 30,
+                  color: AppColors.surface,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '먹이 주기',
+                  style: AppText.of(
+                    17,
+                    weight: W.heavy,
+                    color: AppColors.surface,
+                  ),
+                ),
+                Text(
+                  '$food개 남음',
+                  style: AppText.of(
+                    12,
+                    weight: W.bold,
+                    color: AppColors.onPrimarySub,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        whiteButton(EmojiAsset.personWalking, '걸음 보상'),
+        const SizedBox(width: 10),
+        whiteButton(EmojiAsset.tShirt, '꾸미기'),
+      ],
+    );
+  }
+}
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({required this.days});
+
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryTint,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '다 키우면',
+            style: AppText.of(
+              13,
+              weight: W.bold,
+              color: AppColors.primaryStrong,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '제휴 간식 쿠폰',
+            style: AppText.of(17, weight: W.heavy, lineHeight: 23),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '매일 오면 약 $days일 남았어요',
+            style: AppText.of(13, color: AppColors.sub),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Missions extends ConsumerWidget {
+  const _Missions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fedToday = ref.watch(petProvider.select((p) => p.fedToday));
+    final steps = ref.watch(todayStepsProvider);
+    final quizRight = ref.watch(
+      quizProvider(QuizKind.daily).select((q) => q.rewarded),
+    );
+    final claimed = ref.watch(claimedMissionsProvider);
+
+    final missions = [
+      PetMission(
+        id: 'feed-3',
+        title: '먹이 3번 주기',
+        current: math.min(fedToday, 3),
+        goal: 3,
+        rewardFood: 1,
+      ),
+      PetMission(
+        id: 'steps-5000',
+        title: '걸음 5,000보 걷기',
+        current: math.min(steps, 5000),
+        goal: 5000,
+        rewardFood: 3,
+        format: formatNumber,
+      ),
+      PetMission(
+        id: 'quiz-1',
+        title: '퀴즈 1개 맞히기',
+        current: quizRight ? 1 : 0,
+        goal: 1,
+        rewardFood: 1,
+      ),
+    ];
+
+    return Column(
+      children: [
+        for (final m in missions)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.line)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(m.title, style: AppText.of(16, weight: W.bold)),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ProgressBar(value: m.progress, height: 6),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${m.format(m.current)}/${m.format(m.goal)}',
+                            style: AppText.of(
+                              13,
+                              weight: W.bold,
+                              color: AppColors.sub,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                if (claimed.contains(m.id))
+                  Text(
+                    '받았어요',
+                    style: AppText.of(15, weight: W.bold, color: AppColors.sub),
+                  )
+                else if (m.done)
+                  SmallPrimaryButton(
+                    label: '받기',
+                    height: 34,
+                    horizontalPadding: 12,
+                    onTap: () => ref
+                        .read(claimedMissionsProvider.notifier)
+                        .claim(m.id, m.rewardFood),
+                  )
+                else
+                  Text(
+                    '먹이 +${m.rewardFood}',
+                    style: AppText.of(
+                      17,
+                      weight: W.heavy,
+                      color: AppColors.primary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DecorList extends StatelessWidget {
+  const _DecorList();
+
+  static const _items = [
+    (
+      emoji: EmojiAsset.billedCap,
+      name: '오리 모자',
+      tile: AppColors.primaryTint,
+      price: '300P',
+      owned: false,
+    ),
+    (
+      emoji: EmojiAsset.scarf,
+      name: '체크 스카프',
+      tile: AppColors.tileBlue,
+      price: '보유 중',
+      owned: true,
+    ),
+    (
+      emoji: EmojiAsset.teddyBear,
+      name: '곰돌이 인형',
+      tile: AppColors.tileLilac,
+      price: '800P',
+      owned: false,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final item in _items) ...[
+            GestureDetector(
+              onTap: () => showComingSoon(context),
+              child: SizedBox(
+                width: 120,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    EmojiTile(
+                      emoji: item.emoji,
+                      color: item.tile,
+                      size: 120,
+                      emojiSize: 72,
+                      radius: AppRadius.card,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(item.name, style: AppText.of(15, weight: W.semibold)),
+                    Text(
+                      item.price,
+                      style: item.owned
+                          ? AppText.of(14, weight: W.bold, color: AppColors.sub)
+                          : AppText.of(16, weight: W.heavy),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (item != _items.last) const SizedBox(width: 12),
+          ],
+        ],
+      ),
+    );
+  }
+}

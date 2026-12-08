@@ -1,37 +1,660 @@
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
-import '../../../core/config/env.dart';
+import '../../../core/clock.dart';
+import '../../../core/design/app_icon.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../../core/korean.dart';
+import '../../pet/application/pet.dart';
+import '../../quiz/application/quiz.dart';
+import '../../redemption/application/catalog.dart';
+import '../../rewards/application/ads.dart';
+import '../../rewards/application/attendance.dart';
+import '../../rewards/application/wallet.dart';
 
+/// 홈 (시안 Main)
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const _entries = [
-    (label: '오리', route: AppRoutes.duck, icon: Icons.egg_alt_outlined),
-    (label: '미션', route: AppRoutes.missions, icon: Icons.task_alt),
-    (label: '포인트', route: AppRoutes.rewards, icon: Icons.savings_outlined),
-    (label: '교환소', route: AppRoutes.redemption, icon: Icons.redeem),
-    (label: '반려동물', route: AppRoutes.pets, icon: Icons.pets),
-    (label: '로그인', route: AppRoutes.login, icon: Icons.login),
-    (label: '설정', route: AppRoutes.settings, icon: Icons.settings_outlined),
-  ];
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.viewPaddingOf(context).top;
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Column(
+        children: [
+          Container(height: topInset, color: AppColors.bg),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: const [
+                  _TopArea(),
+                  SizedBox(height: 32),
+                  _PopularCarousel(),
+                  SizedBox(height: 40),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopArea extends StatelessWidget {
+  const _TopArea();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('홈 · ${Env.appEnv.name}')),
-      body: ListView(
+    return Container(
+      color: AppColors.bg,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final entry in _entries)
-            ListTile(
-              leading: Icon(entry.icon),
-              title: Text(entry.label),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(entry.route),
+          Row(
+            children: [
+              const Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Pressable(
+                onTap: () => showComingSoon(context),
+                width: 48,
+                height: 48,
+                radius: 24,
+                color: AppColors.surface,
+                semanticLabel: '알림',
+                child: const Center(
+                  child: AppIcon(
+                    AppIconData.bell,
+                    size: 22,
+                    color: AppColors.bell,
+                    filled: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const SizedBox(
+            height: 250,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _PetTile()),
+                SizedBox(width: 12),
+                Expanded(child: _PointTile()),
+              ],
             ),
+          ),
+          const SizedBox(height: 12),
+          const _TodayFoodCard(),
+          const SizedBox(height: 16),
+          const _AdBanner(),
         ],
       ),
+    );
+  }
+}
+
+class _PetTile extends ConsumerWidget {
+  const _PetTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pet = ref.watch(petProvider);
+    final food = ref.watch(walletProvider.select((w) => w.food));
+    final now = ref.watch(clockProvider)();
+
+    void feed() {
+      final ok = ref.read(petProvider.notifier).feed();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              ok ? '${pet.name}에게 먹이를 줬어요' : '먹이가 없어요. 미션으로 모아 보세요',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+
+    return Pressable(
+      onTap: () => context.go(AppRoutes.pet),
+      color: AppColors.primary,
+      radius: AppRadius.cardLg,
+      semanticLabel: '${pet.name} 키우기',
+      child: Stack(
+        children: [
+          Positioned(
+            right: -10,
+            bottom: 66,
+            child: Emoji(pet.species.face, size: 104),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pet.name,
+                  style: AppText.of(
+                    14,
+                    weight: W.bold,
+                    color: AppColors.onPrimarySub,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  pet.hunger(now).label,
+                  style: AppText.of(
+                    26,
+                    weight: W.heavy,
+                    color: AppColors.surface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '먹이 $food개 있어요',
+                  style: AppText.of(
+                    14,
+                    weight: W.semibold,
+                    color: AppColors.onPrimarySub,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: Pressable(
+              onTap: feed,
+              height: 44,
+              radius: AppRadius.button,
+              color: AppColors.surface,
+              child: Center(
+                child: Text(
+                  '먹이 주기',
+                  style: AppText.of(
+                    16,
+                    weight: W.heavy,
+                    color: AppColors.primaryStrong,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PointTile extends ConsumerWidget {
+  const _PointTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wallet = ref.watch(walletProvider);
+    final daysToGift = ref.watch(
+      attendanceProvider.select((a) => a.daysToGift),
+    );
+    return Pressable(
+      onTap: () => context.go(AppRoutes.my),
+      color: AppColors.surface,
+      radius: AppRadius.cardLg,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '내 포인트',
+            style: AppText.of(15, weight: W.bold, color: AppColors.sub),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatPoint(wallet.points),
+              style: AppText.of(30, weight: W.heavy),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '오늘 +${formatPoint(wallet.pointsToday)}',
+            style: AppText.of(14, weight: W.bold, color: AppColors.successText),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.bg,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+            ),
+            child: Row(
+              children: [
+                const Emoji(EmojiAsset.wrappedGift, size: 30),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('선물 상자까지', style: AppText.of(13, weight: W.heavy)),
+                      Text(
+                        daysToGift <= 0 ? '오늘 받을 수 있어요' : '$daysToGift일 남았어요',
+                        style: AppText.of(13, color: AppColors.sub),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayFoodCard extends ConsumerWidget {
+  const _TodayFoodCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final foodToday = ref.watch(walletProvider.select((w) => w.foodToday));
+    final petName = ref.watch(petProvider.select((p) => p.name));
+    final attendance = ref.watch(attendanceProvider);
+    final watched = ref.watch(adProvider.select((a) => a.watchedToday));
+    final quizDone = ref.watch(
+      quizProvider(QuizKind.daily).select((q) => q.selected != null),
+    );
+    final steps = ref.watch(todayStepsProvider);
+    final left = math.max(0, dailyFoodGoal - foodToday);
+
+    void attend() {
+      ref.read(attendanceProvider.notifier).attend();
+      context.push(AppRoutes.attendanceReward);
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.cardLg),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              RingProgress(
+                value: foodToday / dailyFoodGoal,
+                child: const AppIcon(
+                  AppIconData.bowl,
+                  size: 24,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: TitleSub(
+                  title: '오늘 먹이 $foodToday개 모았어요',
+                  sub: left == 0
+                      ? '오늘 목표를 채웠어요'
+                      : '$left개 더 모으면 ${josa(petName, '가', '이')} 한 칸 자라요',
+                  titleStyle: AppText.of(19, weight: W.heavy),
+                  subStyle: AppText.of(14, color: AppColors.sub),
+                  gap: 4,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _MissionRow(
+            emoji: EmojiAsset.spiralCalendar,
+            tile: AppColors.primaryTint,
+            title: '출석체크',
+            sub: attendance.attendedToday
+                ? '${attendance.streak}일째 출석했어요'
+                : '${attendance.nextDay}일째 이어가기',
+            trailing: attendance.attendedToday
+                ? null
+                : SmallPrimaryButton(label: '출석하기', onTap: attend),
+            onTap: attendance.attendedToday
+                ? () => context.push(AppRoutes.attendanceReward)
+                : attend,
+          ),
+          _MissionRow(
+            emoji: EmojiAsset.television,
+            tile: AppColors.tileSky,
+            title: '광고 보기',
+            sub: '$adDailyLimit번 중 $watched번 봤어요',
+            onTap: () => context.go(AppRoutes.benefit),
+          ),
+          _MissionRow(
+            emoji: EmojiAsset.redQuestionMark,
+            tile: AppColors.tileYellow,
+            title: '오늘의 퀴즈',
+            sub: quizDone ? '오늘 풀었어요' : '아직 안 풀었어요',
+            onTap: () => context.push(AppRoutes.quiz(QuizKind.daily)),
+          ),
+          _MissionRow(
+            emoji: EmojiAsset.personWalking,
+            tile: AppColors.tileMint,
+            title: '걸음 수',
+            sub: '${formatNumber(steps)}걸음',
+            showDivider: false,
+            onTap: () => context.go(AppRoutes.pet),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MissionRow extends StatelessWidget {
+  const _MissionRow({
+    required this.emoji,
+    required this.tile,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+    this.trailing,
+    this.showDivider = true,
+  });
+
+  final EmojiAsset emoji;
+  final Color tile;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+  final Widget? trailing;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    return DividedRow(
+      onTap: onTap,
+      showDivider: showDivider,
+      child: Row(
+        children: [
+          EmojiTile(
+            emoji: emoji,
+            color: tile,
+            size: 40,
+            emojiSize: 28,
+            radius: 12,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: TitleSub(title: title, sub: sub),
+          ),
+          trailing ??
+              const AppIcon(
+                AppIconData.chevronRight,
+                size: 20,
+                color: AppColors.chevron,
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdBanner extends StatelessWidget {
+  const _AdBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: () => context.go(AppRoutes.benefit),
+      height: 116,
+      color: AppColors.navy,
+      radius: AppRadius.cardLg,
+      semanticLabel: '제휴 광고: 펫보험 견적만 받아도 3,000P 적립',
+      child: Stack(
+        children: [
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 120,
+            child: Container(
+              color: AppColors.navySide,
+              alignment: Alignment.center,
+              child: const Emoji(EmojiAsset.shield, size: 72),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 22, 130, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '펫보험 견적만 받아도\n3,000P 적립',
+                  maxLines: 2,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  style: AppText.of(
+                    20,
+                    weight: W.heavy,
+                    color: AppColors.surface,
+                    lineHeight: 26,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '제휴 광고 자리',
+                  style: AppText.of(
+                    13,
+                    weight: W.semibold,
+                    color: AppColors.navySub,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 12,
+            bottom: 12,
+            child: Container(
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0x59000000),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Text(
+                '1 / 3 +',
+                style: AppText.of(12, weight: W.bold, color: AppColors.surface),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 가로로 넘기는 인기 상품 두 묶음
+class _PopularCarousel extends ConsumerWidget {
+  const _PopularCarousel();
+
+  static const _pageWidth = 330.0;
+  static const _gap = 16.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final species = ref.watch(petProvider.select((p) => p.species));
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const SnapScrollPhysics(itemExtent: _pageWidth + _gap),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: _pageWidth,
+            child: _PopularPage(
+              title: '${species.label} 보호자들이\n포인트로 많이 바꾼 간식',
+              products: popularSnacks,
+              heroAccent: EmojiAsset.poultryLeg,
+              heroEmoji: EmojiAsset.bone,
+            ),
+          ),
+          const SizedBox(width: _gap),
+          SizedBox(
+            width: _pageWidth,
+            child: _PopularPage(
+              title: '요즘 제일 많이\n바꾸는 기프티콘',
+              products: popularGifticons,
+              heroAccent: EmojiAsset.hotBeverage,
+              heroEmoji: EmojiAsset.cupWithStraw,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PopularPage extends StatelessWidget {
+  const _PopularPage({
+    required this.title,
+    required this.products,
+    required this.heroEmoji,
+    required this.heroAccent,
+  });
+
+  final String title;
+  final List<Product> products;
+  final EmojiAsset heroEmoji;
+  final EmojiAsset heroAccent;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = products.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: AppText.of(23, weight: W.heavy, lineHeight: 31)),
+        const SizedBox(height: 18),
+        Pressable(
+          onTap: () => context.push(AppRoutes.exchange(top.id)),
+          height: 200,
+          color: AppColors.primaryTint,
+          radius: AppRadius.cardSm,
+          semanticLabel: '이번 주 1위 ${top.name} ${formatPoint(top.price)}',
+          child: Stack(
+            children: [
+              Positioned(
+                right: 18,
+                bottom: 14,
+                child: Transform.rotate(
+                  angle: -12 * math.pi / 180,
+                  child: Emoji(heroEmoji, size: 132),
+                ),
+              ),
+              Positioned(
+                right: 120,
+                bottom: 18,
+                child: Emoji(heroAccent, size: 56),
+              ),
+              Positioned(
+                left: 20,
+                top: 20,
+                width: 150,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '이번 주 1위',
+                      style: AppText.of(
+                        14,
+                        weight: W.semibold,
+                        color: AppColors.primaryStrong,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      top.name,
+                      style: AppText.of(20, weight: W.heavy, lineHeight: 27),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      formatPoint(top.price),
+                      style: AppText.of(
+                        16,
+                        weight: W.heavy,
+                        color: AppColors.primaryStrong,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        for (var i = 0; i < products.length; i++)
+          DividedRow(
+            onTap: () => context.push(AppRoutes.exchange(products[i].id)),
+            showDivider: i < products.length - 1,
+            child: Row(
+              children: [
+                EmojiTile(
+                  emoji: products[i].emoji,
+                  color: products[i].tile,
+                  size: AppSize.listThumb,
+                  emojiSize: 44,
+                  radius: AppRadius.button,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        products[i].category,
+                        style: AppText.of(14, color: AppColors.sub),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        products[i].name,
+                        style: AppText.of(17, weight: W.medium),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        formatPoint(products[i].price),
+                        style: AppText.of(19, weight: W.heavy),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        GrayWideButton(
+          label: '더보기',
+          onTap: () => context.go(AppRoutes.benefit),
+        ),
+      ],
     );
   }
 }

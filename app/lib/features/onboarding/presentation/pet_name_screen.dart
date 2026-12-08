@@ -1,0 +1,137 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../../core/korean.dart';
+import '../../pet/application/pet.dart';
+import '../application/onboarding.dart';
+import 'onboarding_widgets.dart';
+
+/// 펫 이름 짓기 (시안 OnbName, 3/4)
+class PetNameScreen extends ConsumerStatefulWidget {
+  const PetNameScreen({super.key});
+
+  @override
+  ConsumerState<PetNameScreen> createState() => _PetNameScreenState();
+}
+
+class _PetNameScreenState extends ConsumerState<PetNameScreen> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: ref.read(onboardingProvider).name,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(onboardingProvider);
+    final species = state.species ?? PetSpecies.dog;
+    final name = state.name.trim();
+
+    void submit() {
+      if (name.isEmpty) return;
+      ref.read(onboardingProvider.notifier).finish();
+      context.go(AppRoutes.firstPoint);
+    }
+
+    return FlowScaffold(
+      header: const StepHeader(step: 3),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OnboardingTitle(title: '${species.label} 이름을 지어주세요'),
+            const SizedBox(height: 28),
+            Center(
+              child: Container(
+                width: 180,
+                height: 160,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryTint,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Emoji(species.face, size: 150),
+              ),
+            ),
+            const SizedBox(height: 28),
+            Text(
+              '이름',
+              style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _controller,
+              onChanged: ref.read(onboardingProvider.notifier).setName,
+              onSubmitted: (_) => submit(),
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(petNameMaxLength),
+              ],
+              style: AppText.of(19, weight: W.bold),
+              cursorColor: AppColors.primary,
+              decoration: InputDecoration(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 17,
+                ),
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Text(
+                    '${state.name.characters.length}/$petNameMaxLength',
+                    style: AppText.of(
+                      14,
+                      weight: W.semibold,
+                      color: AppColors.sub,
+                    ),
+                  ),
+                ),
+                suffixIconConstraints: const BoxConstraints(),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  borderSide: const BorderSide(
+                    color: AppColors.border,
+                    width: 1.5,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  borderSide: const BorderSide(
+                    color: AppColors.primary,
+                    width: 2,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '나중에 MY에서 바꿀 수 있어요',
+              style: AppText.of(14, color: AppColors.sub),
+            ),
+          ],
+        ),
+      ),
+      bottom: PrimaryCta(
+        label: name.isEmpty ? '이름을 입력해 주세요' : '${josaRo(name)} 할게요',
+        onPressed: name.isEmpty ? null : submit,
+      ),
+    );
+  }
+}

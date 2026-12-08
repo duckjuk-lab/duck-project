@@ -1,0 +1,218 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/app_icon.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../rewards/application/ads.dart';
+import '../application/quiz.dart';
+
+/// 퀴즈 (시안 FlowQuizRight / FlowQuizWrong)
+class QuizScreen extends ConsumerWidget {
+  const QuizScreen({super.key, required this.kind});
+
+  final QuizKind kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(quizProvider(kind));
+    final controller = ref.read(quizProvider(kind).notifier);
+    final quiz = controller.quiz;
+    final answered = state.selected != null;
+    final correct = state.selected == quiz.answerIndex;
+
+    void close() => context.closeFlow(AppRoutes.benefit);
+
+    Widget? bottom;
+    if (answered && correct) {
+      bottom = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PrimaryCta(
+            label: '광고 보고 보너스 받기',
+            caption: '1~10P 더, 확률 공개',
+            fontSize: 18,
+            onPressed: () {
+              // 광고 SDK 연동 전: 시청 완료로 바로 처리
+              ref.read(adProvider.notifier).completeWatch();
+              context.pushReplacement(AppRoutes.adBonus);
+            },
+          ),
+          const SizedBox(height: 10),
+          SubtleButton(label: '다음에 할게요', onPressed: close),
+        ],
+      );
+    } else if (answered) {
+      bottom = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PrimaryCta(
+            label: state.retried ? '오늘 다시 풀기를 썼어요' : '광고 보고 다시 풀기',
+            fontSize: 18,
+            onPressed: state.retried ? null : controller.retry,
+          ),
+          const SizedBox(height: 10),
+          SubtleButton(label: '괜찮아요, 내일 풀게요', onPressed: close),
+        ],
+      );
+    }
+
+    return FlowScaffold(
+      title: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
+      leading: FlowLeading.close,
+      onLeading: close,
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              quiz.category,
+              style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              quiz.question,
+              style: AppText.of(24, weight: W.heavy, lineHeight: 33),
+            ),
+            const SizedBox(height: 22),
+            for (var i = 0; i < quiz.options.length; i++) ...[
+              _Option(
+                index: i,
+                label: quiz.options[i],
+                mark: !answered
+                    ? _Mark.none
+                    : i == state.selected
+                    ? (correct ? _Mark.right : _Mark.wrong)
+                    : _Mark.none,
+                onTap: answered ? null : () => controller.answer(i),
+              ),
+              if (i < quiz.options.length - 1) const SizedBox(height: 10),
+            ],
+            if (answered) ...[
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: correct ? AppColors.primaryTint : AppColors.bg,
+                  borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                ),
+                child: TitleSub(
+                  title: correct
+                      ? '정답이에요, ${quiz.rewardPoints}P와 먹이 1개!'
+                      : '아쉽게 틀렸어요',
+                  sub: correct
+                      ? quiz.explanation
+                      : state.retried
+                      ? '내일 새 문제로 다시 만나요.'
+                      : '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.',
+                  titleStyle: AppText.of(18, weight: W.heavy),
+                  subStyle: AppText.of(
+                    14,
+                    color: AppColors.sub,
+                    lineHeight: 20,
+                  ),
+                  gap: 6,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottom: bottom,
+    );
+  }
+}
+
+enum _Mark { none, right, wrong }
+
+class _Option extends StatelessWidget {
+  const _Option({
+    required this.index,
+    required this.label,
+    required this.mark,
+    required this.onTap,
+  });
+
+  final int index;
+  final String label;
+  final _Mark mark;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, border, textColor, weight) = switch (mark) {
+      _Mark.none => (
+        AppColors.surface,
+        Border.all(color: AppColors.border),
+        AppColors.ink,
+        W.regular,
+      ),
+      _Mark.right => (
+        AppColors.rightTint,
+        Border.all(color: AppColors.success, width: 2),
+        AppColors.rightText,
+        W.heavy,
+      ),
+      _Mark.wrong => (
+        AppColors.wrongTint,
+        Border.all(color: AppColors.wrong, width: 2),
+        AppColors.wrongText,
+        W.bold,
+      ),
+    };
+
+    final badge = switch (mark) {
+      _Mark.none => Container(
+        width: 26,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: AppColors.bg,
+          shape: BoxShape.circle,
+        ),
+        child: Text('${index + 1}', style: AppText.of(13, weight: W.heavy)),
+      ),
+      _Mark.right => _circleIcon(AppColors.success, AppIconData.check, 16),
+      _Mark.wrong => _circleIcon(AppColors.wrong, AppIconData.close, 14),
+    };
+
+    return Pressable(
+      onTap: onTap,
+      height: 58,
+      radius: AppRadius.button,
+      color: bg,
+      border: border,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      semanticLabel: '${index + 1}번 $label',
+      child: Row(
+        children: [
+          badge,
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: AppText.of(17, weight: weight, color: textColor),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _circleIcon(Color color, AppIconData icon, double size) {
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: AppIcon(
+        icon,
+        size: size,
+        color: AppColors.surface,
+        strokeWidth: 3,
+      ),
+    );
+  }
+}
