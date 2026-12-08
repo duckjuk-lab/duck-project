@@ -1,0 +1,100 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import 'tokens.dart';
+
+/// 시안의 선 아이콘 (24x24 viewBox, 둥근 선 끝).
+enum AppIconData {
+  home(
+    '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',
+  ),
+  gift(
+    '<rect x="4" y="9" width="16" height="11" rx="2"/>'
+    '<path d="M3 9h18M12 9v11M12 9c-1.5-3-5-4-5-1.5S10 9 12 9c2 0 5 0 5-1.5S13.5 6 12 9"/>',
+  ),
+  duckFoot(
+    '<path d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>',
+  ),
+  person(
+    '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6"/>',
+  ),
+  bell(
+    '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/>',
+  ),
+  chevronRight('<path d="M9 5l7 7-7 7"/>'),
+  back('<path d="M15 5l-7 7 7 7"/>'),
+  close('<path d="M6 6l12 12M18 6L6 18"/>'),
+  check('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  plus('<path d="M12 5v14M5 12h14"/>'),
+  bowl(
+    '<path d="M3.5 12h17a8.5 6 0 0 1-17 0z"/>'
+    '<path d="M7 12c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5"/>',
+  ),
+  settings(
+    '<circle cx="12" cy="12" r="3"/>'
+    '<path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  ),
+  notice('<path d="M4 5h16v11H9l-5 4z"/>'),
+  ticket(
+    '<path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z"/><path d="M10 9v6"/>',
+  ),
+  calendarCheck(
+    '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/>'
+    '<path d="M8 3.5v4M16 3.5v4M9 13l2 2 4-4"/>',
+  );
+
+  const AppIconData(this.markup);
+  final String markup;
+}
+
+class AppIcon extends StatelessWidget {
+  const AppIcon(
+    this.icon, {
+    super.key,
+    this.size = 24,
+    this.color = AppColors.ink,
+    this.strokeWidth = 2,
+    this.filled = false,
+  });
+
+  final AppIconData icon;
+  final double size;
+  final Color color;
+  final double strokeWidth;
+
+  /// 하단 탭 선택 상태처럼 안을 채운 모양
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final hex = _hex(color);
+    final svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        '<g fill="${filled ? hex : 'none'}" stroke="$hex" stroke-width="$strokeWidth" '
+        'stroke-linecap="round" stroke-linejoin="round">${icon.markup}</g></svg>';
+    return SvgPicture.string(svg, width: size, height: size);
+  }
+}
+
+/// 출석 도장으로 쓰는 오리발 (파란 발 + 흰 물갈퀴 선)
+class DuckFootStamp extends StatelessWidget {
+  const DuckFootStamp({super.key, this.size = 26});
+
+  final double size;
+
+  static const _svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+      '<path fill="#4B5CF0" d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>'
+      '<path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke="#FFFFFF" stroke-width="1.1" '
+      'fill="none" stroke-linecap="round"/></svg>';
+
+  @override
+  Widget build(BuildContext context) =>
+      SvgPicture.string(_svg, width: size, height: size);
+}
+
+String _hex(Color c) {
+  String two(double v) =>
+      (v * 255).round().clamp(0, 255).toRadixString(16).padLeft(2, '0');
+  return '#${two(c.r)}${two(c.g)}${two(c.b)}';
+}
