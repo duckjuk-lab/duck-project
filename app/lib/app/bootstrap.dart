@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -14,6 +15,8 @@ import 'app.dart';
 /// 환경값은 `--dart-define-from-file=env/<환경>.json` 으로 전달한다 (docs/setup.md).
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 카드 높이가 세로 화면 기준이라 세로로 고정한다
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   if (Env.firebaseEnabled) {
     await Firebase.initializeApp(
