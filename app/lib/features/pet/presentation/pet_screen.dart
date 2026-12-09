@@ -487,40 +487,58 @@ class _Missions extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 14),
-                if (claimed.contains(m.id))
-                  Text(
-                    '받았어요',
-                    style: AppText.of(15, weight: W.bold, color: AppColors.sub),
-                  )
-                else if (m.done)
-                  SmallPrimaryButton(
-                    label: '받기',
-                    height: 34,
-                    horizontalPadding: 12,
-                    onTap: () {
-                      ref
-                          .read(claimedMissionsProvider.notifier)
-                          .claim(m.id, m.rewardFood);
-                      rewardHaptic();
-                      showToast(context, '먹이 ${m.rewardFood}개를 받았어요');
-                    },
-                  )
-                else
-                  Text(
-                    '먹이 +${m.rewardFood}',
-                    style: AppText.of(
-                      17,
-                      weight: W.heavy,
-                      color: AppColors.primary,
+                // 상태마다 폭·높이가 달라 진행 바 끝이 들쭉날쭉했다. 같은 크기 칸에 오른쪽 정렬로 둔다.
+                SizedBox(
+                  width: _missionTrailingWidth,
+                  height: 34,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: _trailing(context, ref, m, claimed),
                     ),
                   ),
+                ),
               ],
             ),
           ),
       ],
     );
   }
+
+  Widget _trailing(
+    BuildContext context,
+    WidgetRef ref,
+    PetMission m,
+    Set<String> claimed,
+  ) {
+    if (claimed.contains(m.id)) {
+      return Text(
+        '받았어요',
+        style: AppText.of(15, weight: W.bold, color: AppColors.sub),
+      );
+    }
+    if (m.done) {
+      return SmallPrimaryButton(
+        label: '받기',
+        height: 34,
+        horizontalPadding: 12,
+        onTap: () {
+          ref.read(claimedMissionsProvider.notifier).claim(m.id, m.rewardFood);
+          rewardHaptic();
+          showToast(context, '먹이 ${m.rewardFood}개를 받았어요');
+        },
+      );
+    }
+    return Text(
+      '먹이 +${m.rewardFood}',
+      style: AppText.of(17, weight: W.heavy, color: AppColors.primary),
+    );
+  }
 }
+
+/// 미션 오른쪽 칸 폭. '받았어요'(15pt)가 들어가는 크기.
+const double _missionTrailingWidth = 64;
 
 class _DecorList extends StatelessWidget {
   const _DecorList();
