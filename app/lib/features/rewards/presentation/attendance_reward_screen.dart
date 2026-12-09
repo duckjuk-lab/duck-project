@@ -116,18 +116,8 @@ class AttendanceRewardScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const FeedNowCta(),
-            const SizedBox(height: 14),
-            GestureDetector(
-              onTap: () => showComingSoon(context),
-              child: Text(
-                '보상 확률 보기',
-                style: AppText.of(14, color: AppColors.sub).copyWith(
-                  decoration: TextDecoration.underline,
-                  decorationColor: AppColors.sub,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
+            TextLink('보상 확률 보기', onTap: () => showComingSoon(context)),
           ],
         ),
       ),

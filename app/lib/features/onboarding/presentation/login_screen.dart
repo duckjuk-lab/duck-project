@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/design/brand_logos.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
@@ -54,7 +55,7 @@ class LoginScreen extends StatelessWidget {
             label: '카카오 로그인',
             color: AppColors.kakao,
             textColor: const Color(0xD9000000),
-            logoBorder: const Color(0x66000000),
+            logo: const KakaoSymbol(),
             onTap: next,
           ),
           const SizedBox(height: 10),
@@ -62,7 +63,7 @@ class LoginScreen extends StatelessWidget {
             label: 'Google 계정으로 로그인',
             color: AppColors.surface,
             textColor: AppColors.ink,
-            logoBorder: AppColors.chevron,
+            logo: const GoogleG(),
             border: Border.all(color: const Color(0xFFDADADA)),
             onTap: next,
           ),
@@ -83,7 +84,7 @@ class _LoginButton extends StatelessWidget {
     required this.label,
     required this.color,
     required this.textColor,
-    required this.logoBorder,
+    required this.logo,
     required this.onTap,
     this.border,
   });
@@ -92,8 +93,7 @@ class _LoginButton extends StatelessWidget {
   final Color color;
   final Color textColor;
 
-  /// 로고 자리 (브랜드 로고는 아직 없음)
-  final Color logoBorder;
+  final Widget logo;
   final BoxBorder? border;
   final VoidCallback onTap;
 
@@ -108,13 +108,7 @@ class _LoginButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          DashedBorderBox(
-            color: logoBorder,
-            radius: 4,
-            dash: 3,
-            gap: 2,
-            child: const SizedBox(width: 22, height: 22),
-          ),
+          SizedBox.square(dimension: 22, child: Center(child: logo)),
           const SizedBox(width: 8),
           Flexible(
             child: FittedBox(

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_icon.dart';
@@ -83,7 +84,132 @@ class _PressableState extends State<Pressable> {
     if (w.semanticLabel != null) {
       content = Semantics(label: w.semanticLabel, button: true, child: content);
     }
+    // 보이는 크기가 48dp 보다 작아도 누르는 영역은 48dp 로 (Android 접근성 기준)
+    if (w.onTap != null &&
+        ((w.height ?? kMinTapSize) < kMinTapSize ||
+            (w.width ?? kMinTapSize) < kMinTapSize)) {
+      content = Semantics(
+        container: true,
+        child: TapTargetPadding(child: content),
+      );
+    }
     return content;
+  }
+}
+
+/// 누를 수 있는 곳의 최소 크기 (Material·Android 접근성 기준)
+const double kMinTapSize = 48;
+
+/// 보이는 크기는 그대로 두고, 누를 수 있는 영역만 [minSize] 까지 넓힌다.
+/// Material 버튼의 padded tap target 과 같은 방식.
+class TapTargetPadding extends SingleChildRenderObjectWidget {
+  const TapTargetPadding({
+    super.key,
+    super.child,
+    this.minSize = const Size(kMinTapSize, kMinTapSize),
+  });
+
+  final Size minSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTapTargetPadding(minSize);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderTapTargetPadding).minSize = minSize;
+  }
+}
+
+class _RenderTapTargetPadding extends RenderShiftedBox {
+  _RenderTapTargetPadding(this._minSize) : super(null);
+
+  Size _minSize;
+  set minSize(Size value) {
+    if (value == _minSize) return;
+    _minSize = value;
+    markNeedsLayout();
+  }
+
+  Size _sizeFor(Size childSize, BoxConstraints constraints) =>
+      constraints.constrain(
+        Size(
+          math.max(childSize.width, _minSize.width),
+          math.max(childSize.height, _minSize.height),
+        ),
+      );
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.constrain(_minSize);
+    return _sizeFor(c.getDryLayout(constraints), constraints);
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.constrain(_minSize);
+      return;
+    }
+    c.layout(constraints, parentUsesSize: true);
+    size = _sizeFor(c.size, constraints);
+    final data = c.parentData! as BoxParentData;
+    data.offset = Alignment.center.alongOffset(size - c.size as Offset);
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (super.hitTest(result, position: position)) return true;
+    final c = child;
+    if (c == null || !size.contains(position)) return false;
+    // 넓힌 테두리를 누르면 가운데를 누른 것으로 본다
+    final center = c.size.center(Offset.zero);
+    return result.addWithRawTransform(
+      transform: MatrixUtils.forceToPoint(center),
+      position: center,
+      hitTest: (result, position) => c.hitTest(result, position: center),
+    );
+  }
+}
+
+/// 밑줄 친 글자 링크. 누르는 영역은 48dp 이상.
+class TextLink extends StatelessWidget {
+  const TextLink(
+    this.label, {
+    super.key,
+    required this.onTap,
+    this.fontSize = 14,
+    this.color = AppColors.sub,
+    this.weight = W.regular,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final double fontSize;
+  final Color color;
+  final FontWeight weight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      child: TapTargetPadding(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Text(
+            label,
+            style: AppText.of(fontSize, weight: weight, color: color).copyWith(
+              decoration: TextDecoration.underline,
+              decorationColor: color,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
