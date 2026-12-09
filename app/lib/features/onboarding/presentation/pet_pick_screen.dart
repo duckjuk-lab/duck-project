@@ -48,6 +48,7 @@ class PetPickScreen extends ConsumerWidget {
                       border: selectedBorder(s == selected),
                       padding: const EdgeInsets.fromLTRB(0, 18, 0, 14),
                       semanticLabel: s.label,
+                      selected: s == selected,
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [

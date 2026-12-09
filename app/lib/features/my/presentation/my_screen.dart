@@ -41,7 +41,10 @@ class MyScreen extends ConsumerWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Text('MY', style: AppText.of(20, weight: W.heavy)),
+                  Semantics(
+                    header: true,
+                    child: Text('MY', style: AppText.of(20, weight: W.heavy)),
+                  ),
                   Positioned(
                     right: 12,
                     child: HeaderIconButton(
@@ -252,7 +255,7 @@ class _Pets extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        GestureDetector(
+        PlainTap(
           onTap: () => showComingSoon(context),
           child: DashedBorderBox(
             child: SizedBox(

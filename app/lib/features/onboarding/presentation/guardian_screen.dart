@@ -40,6 +40,7 @@ class GuardianScreen extends ConsumerWidget {
                 border: selectedBorder(g == selected),
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 semanticLabel: g.label,
+                selected: g == selected,
                 child: Row(
                   children: [
                     Expanded(

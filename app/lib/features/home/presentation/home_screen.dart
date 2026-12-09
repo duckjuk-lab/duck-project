@@ -126,7 +126,6 @@ class _PetTile extends ConsumerWidget {
       onTap: () => context.go(AppRoutes.pet),
       color: AppColors.primary,
       radius: AppRadius.cardLg,
-      semanticLabel: '${pet.name} 키우기',
       child: Stack(
         children: [
           Positioned(
@@ -664,6 +663,7 @@ class _PopularPage extends StatelessWidget {
         const SizedBox(height: 8),
         GrayWideButton(
           label: '더보기',
+          semanticLabel: '${title.replaceAll('\n', ' ')} 더보기',
           onTap: () => context.push(AppRoutes.products),
         ),
       ],
