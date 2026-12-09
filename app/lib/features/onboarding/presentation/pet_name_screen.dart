@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/design/app_icon.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
@@ -93,23 +94,51 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
                   vertical: 17,
                 ),
                 suffixIcon: Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Text(
-                    '${state.name.characters.length}/$petNameMaxLength',
-                    style: AppText.of(
-                      14,
-                      weight: W.semibold,
-                      color: AppColors.sub,
-                    ),
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (state.name.isNotEmpty)
+                        IconButton(
+                          tooltip: '지우기',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            _controller.clear();
+                            ref.read(onboardingProvider.notifier).setName('');
+                          },
+                          icon: Container(
+                            width: 20,
+                            height: 20,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: AppColors.chevron,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const AppIcon(
+                              AppIconData.close,
+                              size: 12,
+                              color: AppColors.surface,
+                              strokeWidth: 3,
+                            ),
+                          ),
+                        ),
+                      Text(
+                        '${state.name.characters.length}/$petNameMaxLength',
+                        style: AppText.of(
+                          14,
+                          weight: W.semibold,
+                          color: AppColors.sub,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 suffixIconConstraints: const BoxConstraints(),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button),
-                  borderSide: const BorderSide(
-                    color: AppColors.border,
-                    width: 1.5,
-                  ),
+                  borderSide: state.name.isEmpty
+                      ? const BorderSide(color: AppColors.border, width: 1.5)
+                      : const BorderSide(color: AppColors.primary, width: 2),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.button),

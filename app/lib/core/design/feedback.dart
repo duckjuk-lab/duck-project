@@ -1,0 +1,409 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'emoji.dart';
+import 'tokens.dart';
+import 'widgets.dart';
+
+/// 화면 아래에 잠깐 뜨는 안내
+void showToast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+}
+
+/// 보상·먹이 주기처럼 손에 느낌이 필요한 순간
+void rewardHaptic() => HapticFeedback.lightImpact();
+
+/// 숫자가 이전 값에서 새 값으로 올라가며 바뀐다 (포인트, 먹이)
+class CountUpText extends StatefulWidget {
+  const CountUpText({
+    super.key,
+    required this.value,
+    required this.format,
+    required this.style,
+    this.duration = const Duration(milliseconds: 700),
+    this.begin,
+  });
+
+  /// 처음 보일 때 이 값부터 올라간다 (없으면 바로 [value])
+  final int? begin;
+  final int value;
+  final String Function(int) format;
+  final TextStyle style;
+  final Duration duration;
+
+  @override
+  State<CountUpText> createState() => _CountUpTextState();
+}
+
+class _CountUpTextState extends State<CountUpText> {
+  late int _from = widget.begin ?? widget.value;
+
+  @override
+  void didUpdateWidget(CountUpText old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _from = old.value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(widget.value),
+      tween: Tween(begin: _from.toDouble(), end: widget.value.toDouble()),
+      duration: _from == widget.value ? Duration.zero : widget.duration,
+      curve: Curves.easeOutCubic,
+      builder: (context, v, _) => Text(
+        widget.format(v.round()),
+        style: widget.style,
+        semanticsLabel: widget.format(widget.value),
+      ),
+    );
+  }
+}
+
+/// 처음 나타날 때 통통 튀며 커진다 (보상 결과, 도장)
+class PopIn extends StatelessWidget {
+  const PopIn({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 520),
+  });
+
+  final Widget child;
+  final Duration delay;
+  final Duration duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = delay + duration;
+    final start = total.inMilliseconds == 0
+        ? 0.0
+        : delay.inMilliseconds / total.inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total,
+      builder: (context, t, child) {
+        final local = start >= 1
+            ? 1.0
+            : ((t - start) / (1 - start)).clamp(0.0, 1.0);
+        final scale = Curves.elasticOut.transform(local) * 0.4 + 0.6 * local;
+        return Opacity(
+          opacity: Curves.easeOut.transform(local),
+          child: Transform.scale(scale: local == 0 ? 0.6 : scale, child: child),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// 아래에서 살짝 올라오며 나타난다
+class RiseIn extends StatelessWidget {
+  const RiseIn({super.key, required this.child, this.delay = Duration.zero});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  Widget build(BuildContext context) {
+    const duration = Duration(milliseconds: 420);
+    final total = delay + duration;
+    final start = delay.inMilliseconds / total.inMilliseconds;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: total,
+      builder: (context, t, child) {
+        final local = Curves.easeOutCubic.transform(
+          ((t - start) / (1 - start)).clamp(0.0, 1.0),
+        );
+        return Opacity(
+          opacity: local,
+          child: Transform.translate(
+            offset: Offset(0, 16 * (1 - local)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+/// 공통 바텀시트 틀: 손잡이 + 내용 + 아래 버튼
+Future<T?> showAppSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    // 탭 바 위로 덮이도록 루트 네비게이터에 띄운다
+    useRootNavigator: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppRadius.cardLg),
+      ),
+    ),
+    builder: (context) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.line,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          builder(context),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 되돌리기 어려운 행동 전에 한 번 더 묻는다. 확인하면 true.
+Future<bool> showConfirmSheet(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  String cancelLabel = '취소',
+  Widget? leading,
+}) async {
+  final result = await showAppSheet<bool>(
+    context,
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (leading != null) ...[
+          Center(child: leading),
+          const SizedBox(height: 16),
+        ],
+        Text(title, style: AppText.of(20, weight: W.heavy, lineHeight: 28)),
+        const SizedBox(height: 8),
+        Text(
+          message,
+          style: AppText.of(15, color: AppColors.sub, lineHeight: 22),
+        ),
+        const SizedBox(height: 24),
+        PrimaryCta(
+          label: confirmLabel,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+        const SizedBox(height: 6),
+        SubtleButton(
+          label: cancelLabel,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// 목록이 비었을 때
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.emoji,
+    required this.title,
+    this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final EmojiAsset emoji;
+  final String title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          EmojiCircle(
+            emoji: emoji,
+            color: AppColors.bg,
+            size: 96,
+            emojiSize: 60,
+          ),
+          const SizedBox(height: 20),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppText.of(18, weight: W.heavy),
+          ),
+          if (message != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              message!,
+              textAlign: TextAlign.center,
+              style: AppText.of(15, color: AppColors.sub, lineHeight: 22),
+            ),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 20),
+            SmallPrimaryButton(
+              label: actionLabel!,
+              onTap: onAction!,
+              height: 44,
+              radius: AppRadius.button,
+              fontSize: 15,
+              horizontalPadding: 20,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// [trigger] 값이 바뀔 때마다 한 번 통통 튄다 (먹이를 먹은 펫)
+class Bounce extends StatefulWidget {
+  const Bounce({super.key, required this.trigger, required this.child});
+
+  final Object? trigger;
+  final Widget child;
+
+  @override
+  State<Bounce> createState() => _BounceState();
+}
+
+class _BounceState extends State<Bounce> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+
+  @override
+  void didUpdateWidget(Bounce old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) {
+        final t = _c.value;
+        final s = 1 + 0.12 * math.sin(math.pi * t) * (1 - t * 0.5);
+        return Transform.scale(
+          scale: s,
+          alignment: Alignment.bottomCenter,
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// [trigger] 가 바뀌면 [flash] 를 잠깐 보여주고 [normal] 로 돌아간다
+class FlashText extends StatefulWidget {
+  const FlashText({
+    super.key,
+    required this.trigger,
+    required this.normal,
+    required this.flash,
+    required this.style,
+  });
+
+  final Object? trigger;
+  final String normal;
+  final String flash;
+  final TextStyle style;
+
+  @override
+  State<FlashText> createState() => _FlashTextState();
+}
+
+class _FlashTextState extends State<FlashText> {
+  Timer? _timer;
+  bool _flashing = false;
+
+  @override
+  void didUpdateWidget(FlashText old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger) {
+      _timer?.cancel();
+      setState(() => _flashing = true);
+      _timer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _flashing = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _flashing ? widget.flash : widget.normal;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+      child: Text(text, key: ValueKey(text), style: widget.style),
+    );
+  }
+}
+
+/// 화면이 처음 보일 때 진동 한 번 (보상 결과 화면)
+class HapticOnShow extends StatefulWidget {
+  const HapticOnShow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<HapticOnShow> createState() => _HapticOnShowState();
+}
+
+class _HapticOnShowState extends State<HapticOnShow> {
+  @override
+  void initState() {
+    super.initState();
+    rewardHaptic();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

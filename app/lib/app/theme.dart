@@ -1,4 +1,5 @@
-import 'package:flutter/services.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/design/tokens.dart';
@@ -14,8 +15,15 @@ ThemeData buildAppTheme() {
     ),
     scaffoldBackgroundColor: AppColors.surface,
     splashFactory: InkRipple.splashFactory,
+    // 화면 이동은 플랫폼과 상관없이 옆으로 밀리는 방식으로 통일
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
+      systemOverlayStyle: appOverlayStyle,
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
     ),

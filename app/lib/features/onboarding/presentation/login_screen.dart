@@ -116,9 +116,14 @@ class _LoginButton extends StatelessWidget {
             child: const SizedBox(width: 22, height: 22),
           ),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: AppText.of(17, weight: W.bold, color: textColor),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: AppText.of(17, weight: W.bold, color: textColor),
+              ),
+            ),
           ),
         ],
       ),

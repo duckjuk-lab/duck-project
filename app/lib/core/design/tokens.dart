@@ -1,4 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+
+/// 상태바는 투명(화면 배경이 비침), 아래 내비게이션 바는 흰색, 아이콘은 진하게
+const appOverlayStyle = SystemUiOverlayStyle(
+  statusBarColor: Color(0x00000000),
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemNavigationBarColor: Color(0xFFFFFFFF),
+  systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarDividerColor: Color(0x00000000),
+);
 
 /// 시안 tokens.json 을 옮긴 값. 화면 코드에서는 색·크기를 직접 쓰지 않고 여기 값을 쓴다.
 abstract final class AppColors {

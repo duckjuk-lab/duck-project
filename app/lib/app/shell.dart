@@ -24,7 +24,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: appOverlayStyle,
       child: Scaffold(
         body: shell,
         bottomNavigationBar: DecoratedBox(

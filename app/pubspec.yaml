@@ -44,6 +44,7 @@ dependencies:
   firebase_messaging: ^17.1.0
   uuid: ^4.6.0
   flutter_svg: ^2.5.1
+  cupertino_ui: ^1.1.8
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -7,7 +7,7 @@ import 'emoji.dart';
 import 'tokens.dart';
 
 /// 누를 수 있는 영역. 배경·모서리를 가진 카드에 물결 효과를 준다.
-class Pressable extends StatelessWidget {
+class Pressable extends StatefulWidget {
   const Pressable({
     super.key,
     required this.child,
@@ -19,6 +19,7 @@ class Pressable extends StatelessWidget {
     this.width,
     this.border,
     this.semanticLabel,
+    this.scaleOnPress = false,
   });
 
   final Widget child;
@@ -31,30 +32,56 @@ class Pressable extends StatelessWidget {
   final BoxBorder? border;
   final String? semanticLabel;
 
+  /// 누르는 동안 살짝 작아진다 (카드·주 버튼용)
+  final bool scaleOnPress;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _pressed = false;
+
   @override
   Widget build(BuildContext context) {
+    final w = widget;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(w.radius),
     );
     Widget content = Ink(
-      height: height,
-      width: width,
-      padding: padding,
+      height: w.height,
+      width: w.width,
+      padding: w.padding,
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius),
-        border: border,
+        color: w.color,
+        borderRadius: BorderRadius.circular(w.radius),
+        border: w.border,
       ),
-      child: child,
+      child: w.child,
     );
     content = Material(
       type: MaterialType.transparency,
       shape: shape,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, customBorder: shape, child: content),
+      child: InkWell(
+        onTap: w.onTap,
+        customBorder: shape,
+        onHighlightChanged: w.scaleOnPress
+            ? (v) => setState(() => _pressed = v)
+            : null,
+        child: content,
+      ),
     );
-    if (semanticLabel != null) {
-      content = Semantics(label: semanticLabel, button: true, child: content);
+    if (w.scaleOnPress) {
+      content = AnimatedScale(
+        scale: _pressed ? 0.97 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: content,
+      );
+    }
+    if (w.semanticLabel != null) {
+      content = Semantics(label: w.semanticLabel, button: true, child: content);
     }
     return content;
   }
@@ -154,29 +181,34 @@ class PrimaryCta extends StatelessWidget {
       height: AppSize.ctaHeight,
       width: double.infinity,
       radius: 16,
+      scaleOnPress: true,
       color: enabled ? AppColors.primary : AppColors.bg,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: AppText.of(
-                fontSize,
-                weight: W.heavy,
-                color: enabled ? AppColors.surface : AppColors.sub,
-              ),
-            ),
-            if (caption != null)
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Text(
-                caption!,
+                label,
                 style: AppText.of(
-                  12,
-                  weight: W.bold,
-                  color: AppColors.onPrimarySub,
+                  fontSize,
+                  weight: W.heavy,
+                  color: enabled ? AppColors.surface : AppColors.sub,
                 ),
               ),
-          ],
+              if (caption != null)
+                Text(
+                  caption!,
+                  style: AppText.of(
+                    12,
+                    weight: W.bold,
+                    color: AppColors.onPrimarySub,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -296,16 +328,22 @@ class ProgressBar extends StatelessWidget {
           color: trackColor,
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: value.clamp(0, 1),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: value.clamp(0, 1).toDouble()),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, _) => Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: v,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                height: height,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
               ),
-              child: SizedBox(height: height),
             ),
           ),
         ),
@@ -334,8 +372,12 @@ class RingProgress extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _RingPainter(value.clamp(0, 1), strokeWidth),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: value.clamp(0, 1).toDouble()),
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, child) =>
+            CustomPaint(painter: _RingPainter(v, strokeWidth), child: child),
         child: Center(child: child),
       ),
     );
@@ -705,4 +747,61 @@ class SnapScrollPhysics extends ScrollPhysics {
 
   @override
   bool get allowImplicitScrolling => false;
+}
+
+/// 고르기 칩 한 줄 (전체 / 적립 / 사용 …). 선택은 진한 배경, 나머지는 테두리만.
+class ChoiceChipRow<T> extends StatelessWidget {
+  const ChoiceChipRow({
+    super.key,
+    required this.values,
+    required this.selected,
+    required this.label,
+    required this.onSelected,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T) label;
+  final ValueChanged<T> onSelected;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: padding,
+      child: Row(
+        children: [
+          for (final v in values) ...[
+            Semantics(
+              selected: v == selected,
+              child: Pressable(
+                onTap: () => onSelected(v),
+                height: 36,
+                radius: AppRadius.pill,
+                color: v == selected ? AppColors.ink : AppColors.surface,
+                border: v == selected
+                    ? null
+                    : Border.all(color: AppColors.border),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label(v),
+                    style: AppText.of(
+                      14,
+                      weight: W.bold,
+                      color: v == selected ? AppColors.surface : AppColors.ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (v != values.last) const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
 }
