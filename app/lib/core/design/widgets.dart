@@ -20,6 +20,7 @@ class Pressable extends StatefulWidget {
     this.width,
     this.border,
     this.semanticLabel,
+    this.selected,
     this.scaleOnPress = false,
   });
 
@@ -31,7 +32,12 @@ class Pressable extends StatefulWidget {
   final double? height;
   final double? width;
   final BoxBorder? border;
+
+  /// 화면 낭독기가 읽을 이름. 주면 안쪽 글자 대신 이것만 읽는다.
   final String? semanticLabel;
+
+  /// 고르는 카드라면 선택 여부 (화면 낭독기가 '선택됨' 으로 읽는다)
+  final bool? selected;
 
   /// 누르는 동안 살짝 작아진다 (카드·주 버튼용)
   final bool scaleOnPress;
@@ -81,19 +87,21 @@ class _PressableState extends State<Pressable> {
         child: content,
       );
     }
-    if (w.semanticLabel != null) {
-      content = Semantics(label: w.semanticLabel, button: true, child: content);
-    }
+    if (w.onTap == null) return content;
     // 보이는 크기가 48dp 보다 작아도 누르는 영역은 48dp 로 (Android 접근성 기준)
-    if (w.onTap != null &&
-        ((w.height ?? kMinTapSize) < kMinTapSize ||
-            (w.width ?? kMinTapSize) < kMinTapSize)) {
-      content = Semantics(
-        container: true,
-        child: TapTargetPadding(child: content),
-      );
+    if ((w.height ?? kMinTapSize) < kMinTapSize ||
+        (w.width ?? kMinTapSize) < kMinTapSize) {
+      content = TapTargetPadding(child: content);
     }
-    return content;
+    // 화면 낭독기가 '버튼' 으로 읽도록 한 덩어리로 묶는다
+    return Semantics(
+      container: true,
+      button: true,
+      selected: w.selected,
+      label: w.semanticLabel,
+      excludeSemantics: w.semanticLabel != null,
+      child: content,
+    );
   }
 }
 
@@ -170,6 +178,30 @@ class _RenderTapTargetPadding extends RenderShiftedBox {
       transform: MatrixUtils.forceToPoint(center),
       position: center,
       hitTest: (result, position) => c.hitTest(result, position: center),
+    );
+  }
+}
+
+/// 물결 효과 없이 누를 수 있는 영역 (상품 타일 등).
+/// 화면 낭독기가 버튼으로 읽고, 누르는 영역은 48dp 이상.
+class PlainTap extends StatelessWidget {
+  const PlainTap({super.key, required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      child: TapTargetPadding(
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -302,7 +334,7 @@ class PrimaryCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    return Pressable(
+    final button = Pressable(
       onTap: onPressed,
       height: AppSize.ctaHeight,
       width: double.infinity,
@@ -338,6 +370,13 @@ class PrimaryCta extends StatelessWidget {
         ),
       ),
     );
+    if (enabled) return button;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: false,
+      child: button,
+    );
   }
 }
 
@@ -366,10 +405,18 @@ class SubtleButton extends StatelessWidget {
 
 /// 넓은 회색 버튼 (더보기)
 class GrayWideButton extends StatelessWidget {
-  const GrayWideButton({super.key, required this.label, required this.onTap});
+  const GrayWideButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.semanticLabel,
+  });
 
   final String label;
   final VoidCallback onTap;
+
+  /// 같은 화면에 같은 글자 버튼이 여럿일 때 구분할 이름
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -378,6 +425,7 @@ class GrayWideButton extends StatelessWidget {
       height: AppSize.buttonHeight,
       radius: AppRadius.tile,
       color: AppColors.bg,
+      semanticLabel: semanticLabel,
       child: Center(
         child: Text(label, style: AppText.of(17, weight: W.bold)),
       ),
@@ -711,7 +759,10 @@ class AttendanceStamp extends StatelessWidget {
     final (color, child) = switch (state) {
       StampState.done => (
         AppColors.primaryTint,
-        DuckFootStamp(size: size * 0.68) as Widget,
+        Semantics(
+          label: '출석함',
+          child: DuckFootStamp(size: size * 0.68),
+        ) as Widget,
       ),
       StampState.upcoming => (
         AppColors.bg,
@@ -726,7 +777,11 @@ class AttendanceStamp extends StatelessWidget {
       ),
       StampState.gift => (
         AppColors.primary,
-        Emoji(EmojiAsset.wrappedGift, size: size * 0.64),
+        Emoji(
+          EmojiAsset.wrappedGift,
+          size: size * 0.64,
+          semanticLabel: '선물 상자',
+        ),
       ),
     };
     return Container(

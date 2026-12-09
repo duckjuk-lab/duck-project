@@ -38,7 +38,13 @@ class BenefitScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('혜택', style: AppText.of(24, weight: W.heavy)),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            '혜택',
+                            style: AppText.of(24, weight: W.heavy),
+                          ),
+                        ),
                         const SizedBox(height: 14),
                         const Align(
                           alignment: Alignment.centerLeft,
@@ -478,7 +484,7 @@ class _PartnerProducts extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final p in partnerProducts) ...[
-            GestureDetector(
+            PlainTap(
               onTap: () => context.push(AppRoutes.exchange(p.id)),
               child: SizedBox(
                 width: 140,
@@ -552,7 +558,7 @@ class _Cashback extends StatelessWidget {
       children: [
         for (final item in _items)
           Expanded(
-            child: GestureDetector(
+            child: PlainTap(
               onTap: () => showComingSoon(context),
               child: Column(
                 children: [

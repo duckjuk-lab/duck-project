@@ -30,9 +30,12 @@ enum AppIconData {
     '<path d="M3.5 12h17a8.5 6 0 0 1-17 0z"/>'
     '<path d="M7 12c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5"/>',
   ),
+
+  /// 톱니바퀴 (톱니 8개)
   settings(
-    '<circle cx="12" cy="12" r="3"/>'
-    '<path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    '<path d="M9.87 5.12L10.39 2.64L13.61 2.64L14.13 5.12L15.36 5.63L17.48 4.24L19.76 6.52L18.37 8.64L18.88 9.87L21.36 10.39L21.36 13.61L18.88 14.13L18.37 15.36L19.76 17.48L17.48 19.76L15.36 18.37'
+    'L14.13 18.88L13.61 21.36L10.39 21.36L9.87 18.88L8.64 18.37L6.52 19.76L4.24 17.48L5.63 15.36L5.12 14.13L2.64 13.61L2.64 10.39L5.12 9.87L5.63 8.64L4.24 6.52L6.52 4.24L8.64 5.63Z"/>'
+    '<circle cx="12" cy="12" r="3"/>',
   ),
   notice('<path d="M4 5h16v11H9l-5 4z"/>'),
   ticket(
@@ -72,7 +75,12 @@ class AppIcon extends StatelessWidget {
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
         '<g fill="${filled ? hex : 'none'}" stroke="$hex" stroke-width="$strokeWidth" '
         'stroke-linecap="round" stroke-linejoin="round">${icon.markup}</g></svg>';
-    return SvgPicture.string(svg, width: size, height: size);
+    return SvgPicture.string(
+      svg,
+      width: size,
+      height: size,
+      excludeFromSemantics: true,
+    );
   }
 }
 
@@ -89,8 +97,12 @@ class DuckFootStamp extends StatelessWidget {
       'fill="none" stroke-linecap="round"/></svg>';
 
   @override
-  Widget build(BuildContext context) =>
-      SvgPicture.string(_svg, width: size, height: size);
+  Widget build(BuildContext context) => SvgPicture.string(
+    _svg,
+    width: size,
+    height: size,
+    excludeFromSemantics: true,
+  );
 }
 
 String _hex(Color c) {

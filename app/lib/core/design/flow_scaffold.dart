@@ -83,7 +83,10 @@ class FlowHeader extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           if (title.isNotEmpty)
-            Text(title, style: AppText.of(18, weight: W.heavy)),
+            Semantics(
+              header: true,
+              child: Text(title, style: AppText.of(18, weight: W.heavy)),
+            ),
           if (leading != FlowLeading.none)
             Positioned(
               left: 8,

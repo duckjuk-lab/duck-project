@@ -83,38 +83,42 @@ class _NoticeTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          notice.title,
-                          style: AppText.of(17, weight: W.semibold),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${d.year}.${d.month}.${d.day}',
-                          style: AppText.of(13, color: AppColors.sub),
-                        ),
-                      ],
+          Semantics(
+            container: true,
+            button: true,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            notice.title,
+                            style: AppText.of(17, weight: W.semibold),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${d.year}.${d.month}.${d.day}',
+                            style: AppText.of(13, color: AppColors.sub),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  AnimatedRotation(
-                    turns: open ? 0.25 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: const AppIcon(
-                      AppIconData.chevronRight,
-                      size: 20,
-                      color: AppColors.chevron,
+                    AnimatedRotation(
+                      turns: open ? 0.25 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: const AppIcon(
+                        AppIconData.chevronRight,
+                        size: 20,
+                        color: AppColors.chevron,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

@@ -115,7 +115,7 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return PlainTap(
       onTap: () => context.push(AppRoutes.exchange(product.id)),
       child: SizedBox(
         width: width,

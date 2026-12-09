@@ -38,9 +38,12 @@ class PetScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          '${pet.name}의 방',
-                          style: AppText.of(24, weight: W.heavy),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            '${pet.name}의 방',
+                            style: AppText.of(24, weight: W.heavy),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         const _Room(),
@@ -72,7 +75,7 @@ class PetScreen extends ConsumerWidget {
                                 style: AppText.of(21, weight: W.heavy),
                               ),
                             ),
-                            GestureDetector(
+                            PlainTap(
                               onTap: () => showComingSoon(context),
                               child: Text(
                                 '전체 보기',
@@ -465,12 +468,16 @@ class _Missions extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(m.title, style: AppText.of(16, weight: W.bold)),
-                      const SizedBox(height: 8),
+                      // 숫자 길이가 달라도 진행 바가 모두 같은 길이가 되도록 숫자는 제목 줄에 둔다
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
                         children: [
                           Expanded(
-                            child: ProgressBar(value: m.progress, height: 6),
+                            child: Text(
+                              m.title,
+                              style: AppText.of(16, weight: W.bold),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -483,6 +490,8 @@ class _Missions extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 10),
+                      ProgressBar(value: m.progress, height: 6),
                     ],
                   ),
                 ),
@@ -490,7 +499,8 @@ class _Missions extends ConsumerWidget {
                 // 상태마다 폭·높이가 달라 진행 바 끝이 들쭉날쭉했다. 같은 크기 칸에 오른쪽 정렬로 둔다.
                 SizedBox(
                   width: _missionTrailingWidth,
-                  height: 34,
+                  // 받기 버튼의 누르는 영역(48dp)까지 담아야 버튼이 줄어들지 않는다
+                  height: kMinTapSize,
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: FittedBox(
@@ -576,7 +586,7 @@ class _DecorList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final item in _items) ...[
-            GestureDetector(
+            PlainTap(
               onTap: () => showComingSoon(context),
               child: SizedBox(
                 width: 120,
