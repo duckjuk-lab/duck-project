@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/design/app_icon.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../../core/korean.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/catalog.dart';
 
@@ -24,10 +26,26 @@ class ExchangeScreen extends ConsumerWidget {
     final after = points - product.price;
     final enough = after >= 0;
 
-    void exchange() {
+    Future<void> exchange() async {
+      final ok = await showConfirmSheet(
+        context,
+        leading: EmojiTile(
+          emoji: product.emoji,
+          color: product.tile,
+          size: 72,
+          emojiSize: 46,
+          radius: AppRadius.tile,
+        ),
+        title:
+            '${formatPoint(product.price)}로\n${josa(product.name, '를', '을')} 받을까요?',
+        message: '교환하면 포인트가 바로 빠지고, 기프티콘함에 들어가요.',
+        confirmLabel: '교환하기',
+      );
+      if (!ok || !context.mounted) return;
       // 본인인증은 인증 연동 때 붙인다. 지금은 바로 교환 처리.
       final coupon = ref.read(couponProvider.notifier).exchange(product);
       if (coupon == null) return;
+      rewardHaptic();
       context.pushReplacement(AppRoutes.coupon(coupon.id));
     }
 
@@ -96,6 +114,34 @@ class ExchangeScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (!enough) ...[
+              const SizedBox(height: 12),
+              Pressable(
+                onTap: () => context.go(AppRoutes.benefit),
+                color: AppColors.primaryTint,
+                radius: AppRadius.tile,
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TitleSub(
+                        title: '${formatPoint(-after)}가 모자라요',
+                        sub: '출석, 광고, 퀴즈로 포인트를 모아 보세요',
+                        titleStyle: AppText.of(16, weight: W.heavy),
+                      ),
+                    ),
+                    Text(
+                      '모으러 가기',
+                      style: AppText.of(
+                        14,
+                        weight: W.heavy,
+                        color: AppColors.primaryStrong,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Text(
               '1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.',

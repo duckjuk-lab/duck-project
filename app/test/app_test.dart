@@ -101,9 +101,65 @@ void main() {
     await _tap(tester, '아이스 아메리카노 T');
     expect(find.text('7,782P'), findsOneWidget);
     await _tap(tester, '본인인증하고 교환하기');
+    // 확인 시트에서 한 번 더 누른다
+    expect(find.text('교환하면 포인트가 바로 빠지고, 기프티콘함에 들어가요.'), findsOneWidget);
+    // 화면 제목에도 '교환하기' 가 있어 시트 버튼(마지막)을 누른다
+    await tester.tap(find.text('교환하기').last);
+    await tester.pumpAndSettle();
 
     expect(find.text('기프티콘'), findsOneWidget);
     await _tap(tester, '사용 완료로 표시하기');
+    await _tap(tester, '사용 완료로 표시');
     expect(find.text('7,782P'), findsOneWidget);
+  });
+
+  testWidgets('MY 에서 포인트 내역과 기프티콘함을 연다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, '카카오 로그인');
+    await _tap(tester, '필수 항목 모두 동의');
+    await _tap(tester, '다음');
+    await tester.tap(find.bySemanticsLabel('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, '출석하기');
+    await tester.tap(find.bySemanticsLabel('닫기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('MY'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '포인트 내역');
+    expect(find.text('출석체크'), findsWidgets);
+    expect(find.text('+5P'), findsWidgets);
+    await _tap(tester, '사용');
+    expect(find.text('카페 라떼 T 교환'), findsOneWidget);
+    expect(find.text('출석체크'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel('뒤로'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '기프티콘함');
+    expect(find.text('사용 가능 1'), findsOneWidget);
+    await _tap(tester, '사용 완료');
+    expect(find.text('다 쓴 기프티콘이 없어요'), findsOneWidget);
+  });
+
+  testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, '카카오 로그인');
+    await _tap(tester, '필수 항목 모두 동의');
+    await _tap(tester, '다음');
+    await tester.tap(find.bySemanticsLabel('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    // 먹이 12개를 다 쓴다
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(find.text('먹이 주기'));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('먹이가 없어요'), findsOneWidget);
+
+    await tester.tap(find.text('먹이 주기'));
+    await tester.pumpAndSettle();
+    expect(find.text('먹이가 다 떨어졌어요'), findsOneWidget);
   });
 }

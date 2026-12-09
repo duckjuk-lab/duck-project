@@ -1,0 +1,137 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../../quiz/application/quiz.dart';
+import '../../rewards/application/attendance.dart';
+import '../application/pet.dart';
+
+/// 먹이 1개 주기. 주었으면 true, 먹이가 없으면 모으는 방법을 보여주고 false.
+bool feedPet(BuildContext context, WidgetRef ref) {
+  if (ref.read(petProvider.notifier).feed()) {
+    rewardHaptic();
+    return true;
+  }
+  showNoFoodSheet(context, ref);
+  return false;
+}
+
+void showNoFoodSheet(BuildContext context, WidgetRef ref) {
+  final attended = ref.read(attendanceProvider).attendedToday;
+  final quizDone = ref.read(quizProvider(QuizKind.daily)).selected != null;
+
+  showAppSheet<void>(
+    context,
+    builder: (sheet) {
+      void go(void Function() action) {
+        Navigator.of(sheet).pop();
+        action();
+      }
+
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: EmojiCircle(
+              emoji: EmojiAsset.bowlWithSpoon,
+              color: AppColors.bg,
+              size: 80,
+              emojiSize: 52,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '먹이가 다 떨어졌어요',
+            textAlign: TextAlign.center,
+            style: AppText.of(20, weight: W.heavy),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '출석, 광고, 퀴즈로 먹이를 모을 수 있어요',
+            textAlign: TextAlign.center,
+            style: AppText.of(15, color: AppColors.sub),
+          ),
+          const SizedBox(height: 20),
+          if (!attended)
+            _Shortcut(
+              emoji: EmojiAsset.spiralCalendar,
+              tile: AppColors.primaryTint,
+              title: '출석체크',
+              sub: '먹이 1개',
+              onTap: () => go(() {
+                ref.read(attendanceProvider.notifier).attend();
+                context.push(AppRoutes.attendanceReward);
+              }),
+            ),
+          _Shortcut(
+            emoji: EmojiAsset.television,
+            tile: AppColors.tileSky,
+            title: '광고 보기',
+            sub: '먹이 1개 + 포인트',
+            onTap: () => go(() => context.go(AppRoutes.benefit)),
+          ),
+          if (!quizDone)
+            _Shortcut(
+              emoji: EmojiAsset.redQuestionMark,
+              tile: AppColors.tileYellow,
+              title: '오늘의 퀴즈',
+              sub: '맞히면 먹이 1개 + 포인트',
+              onTap: () =>
+                  go(() => context.push(AppRoutes.quiz(QuizKind.daily))),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.emoji,
+    required this.tile,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+
+  final EmojiAsset emoji;
+  final Color tile;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Pressable(
+        onTap: onTap,
+        color: AppColors.bg,
+        radius: AppRadius.tile,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            EmojiTile(
+              emoji: emoji,
+              color: tile,
+              size: 40,
+              emojiSize: 28,
+              radius: 12,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: TitleSub(title: title, sub: sub),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.chevron),
+          ],
+        ),
+      ),
+    );
+  }
+}
