@@ -179,7 +179,9 @@ class CouponController extends Notifier<CouponState> {
   /// 교환. 포인트가 부족하면 null.
   /// 서버 연동 시 request_redemption RPC → 공급사 발급 결과로 바꾼다.
   Coupon? exchange(Product product) {
-    if (!ref.read(walletProvider.notifier).spendPoints(product.price)) {
+    if (!ref
+        .read(walletProvider.notifier)
+        .spendPoints(product.price, title: '${product.name} 교환')) {
       return null;
     }
     final n = state.coupons.length + 1;

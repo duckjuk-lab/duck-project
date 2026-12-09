@@ -29,7 +29,9 @@ class AttendanceController extends Notifier<AttendanceState> {
   bool attend() {
     if (state.attendedToday) return false;
     state = AttendanceState(streak: state.streak + 1, attendedToday: true);
-    ref.read(walletProvider.notifier).earn(points: attendancePoints, food: 1);
+    ref
+        .read(walletProvider.notifier)
+        .earn(points: attendancePoints, food: 1, title: '출석체크');
     return true;
   }
 }

@@ -77,7 +77,11 @@ class QuizController extends Notifier<QuizState> {
     if (correct) {
       ref
           .read(walletProvider.notifier)
-          .earn(points: quiz.rewardPoints, food: 1);
+          .earn(
+            points: quiz.rewardPoints,
+            food: 1,
+            title: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
+          );
     }
   }
 
