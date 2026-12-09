@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/pet.dart';
+import 'feed_action.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -160,10 +162,13 @@ class _Room extends ConsumerWidget {
                 Positioned(
                   left: mid - 88,
                   bottom: 46,
-                  child: Emoji(
-                    pet.species.body,
-                    size: 176,
-                    semanticLabel: pet.name,
+                  child: Bounce(
+                    trigger: pet.fedToday,
+                    child: Emoji(
+                      pet.species.body,
+                      size: 176,
+                      semanticLabel: pet.name,
+                    ),
                   ),
                 ),
                 const Positioned(
@@ -270,8 +275,10 @@ class _Room extends ConsumerWidget {
                         bottomLeft: Radius.circular(4),
                       ),
                     ),
-                    child: Text(
-                      hunger.label,
+                    child: FlashText(
+                      trigger: pet.fedToday,
+                      normal: hunger.label,
+                      flash: '냠냠, 맛있어요!',
                       style: AppText.of(14, weight: W.bold),
                     ),
                   ),
@@ -291,19 +298,8 @@ class _ActionButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final food = ref.watch(walletProvider.select((w) => w.food));
-    final name = ref.watch(petProvider.select((p) => p.name));
 
-    void feed() {
-      final ok = ref.read(petProvider.notifier).feed();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(ok ? '$name에게 먹이를 줬어요' : '먹이가 없어요. 미션으로 모아 보세요'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-    }
+    void feed() => feedPet(context, ref);
 
     Widget whiteButton(EmojiAsset emoji, String label) => Expanded(
       flex: 10,
@@ -312,13 +308,17 @@ class _ActionButtons extends ConsumerWidget {
         height: 96,
         radius: 22,
         color: AppColors.surface,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Emoji(emoji, size: 34),
-            const SizedBox(height: 8),
-            Text(label, style: AppText.of(16, weight: W.bold)),
-          ],
+        padding: const EdgeInsets.all(8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Emoji(emoji, size: 34),
+              const SizedBox(height: 8),
+              Text(label, style: AppText.of(16, weight: W.bold)),
+            ],
+          ),
         ),
       ),
     );
@@ -332,32 +332,36 @@ class _ActionButtons extends ConsumerWidget {
             height: 96,
             radius: 22,
             color: AppColors.primary,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const AppIcon(
-                  AppIconData.bowl,
-                  size: 30,
-                  color: AppColors.surface,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '먹이 주기',
-                  style: AppText.of(
-                    17,
-                    weight: W.heavy,
+            padding: const EdgeInsets.all(8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const AppIcon(
+                    AppIconData.bowl,
+                    size: 30,
                     color: AppColors.surface,
                   ),
-                ),
-                Text(
-                  '$food개 남음',
-                  style: AppText.of(
-                    12,
-                    weight: W.bold,
-                    color: AppColors.onPrimarySub,
+                  const SizedBox(height: 6),
+                  Text(
+                    '먹이 주기',
+                    style: AppText.of(
+                      17,
+                      weight: W.heavy,
+                      color: AppColors.surface,
+                    ),
                   ),
-                ),
-              ],
+                  Text(
+                    food == 0 ? '먹이 없음' : '$food개 남음',
+                    style: AppText.of(
+                      12,
+                      weight: W.bold,
+                      color: AppColors.onPrimarySub,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -493,9 +497,13 @@ class _Missions extends ConsumerWidget {
                     label: '받기',
                     height: 34,
                     horizontalPadding: 12,
-                    onTap: () => ref
-                        .read(claimedMissionsProvider.notifier)
-                        .claim(m.id, m.rewardFood),
+                    onTap: () {
+                      ref
+                          .read(claimedMissionsProvider.notifier)
+                          .claim(m.id, m.rewardFood);
+                      rewardHaptic();
+                      showToast(context, '먹이 ${m.rewardFood}개를 받았어요');
+                    },
                   )
                 else
                   Text(

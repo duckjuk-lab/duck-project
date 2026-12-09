@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
@@ -128,7 +129,14 @@ class CouponScreen extends ConsumerWidget {
         label: coupon.used ? '사용 완료된 기프티콘이에요' : '사용 완료로 표시하기',
         onPressed: coupon.used
             ? null
-            : () {
+            : () async {
+                final ok = await showConfirmSheet(
+                  context,
+                  title: '사용 완료로 표시할까요?',
+                  message: '매장에서 쓰고 난 뒤에 눌러 주세요. 기프티콘함의 사용 완료 목록으로 옮겨져요.',
+                  confirmLabel: '사용 완료로 표시',
+                );
+                if (!ok || !context.mounted) return;
                 ref.read(couponProvider.notifier).markUsed(coupon.id);
                 close();
               },

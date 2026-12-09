@@ -1,0 +1,172 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/clock.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../application/wallet.dart';
+
+enum _Filter {
+  all('전체'),
+  earned('적립'),
+  spent('사용');
+
+  const _Filter(this.label);
+  final String label;
+}
+
+/// 포인트 내역
+class PointsScreen extends ConsumerStatefulWidget {
+  const PointsScreen({super.key});
+
+  @override
+  ConsumerState<PointsScreen> createState() => _PointsScreenState();
+}
+
+class _PointsScreenState extends ConsumerState<PointsScreen> {
+  var _filter = _Filter.all;
+
+  @override
+  Widget build(BuildContext context) {
+    final wallet = ref.watch(walletProvider);
+    final now = ref.watch(clockProvider)();
+    final entries = wallet.history.where(
+      (e) => switch (_filter) {
+        _Filter.all => true,
+        _Filter.earned => e.points > 0,
+        _Filter.spent => e.points < 0,
+      },
+    );
+
+    // 날짜별로 묶기 (최근 날짜가 위)
+    final groups = <DateTime, List<PointEntry>>{};
+    for (final e in entries) {
+      groups
+          .putIfAbsent(DateTime(e.at.year, e.at.month, e.at.day), () => [])
+          .add(e);
+    }
+
+    String dayLabel(DateTime d) {
+      final today = DateTime(now.year, now.month, now.day);
+      final diff = today.difference(d).inDays;
+      final base = '${d.month}월 ${d.day}일';
+      return diff == 0
+          ? '$base 오늘'
+          : diff == 1
+          ? '$base 어제'
+          : base;
+    }
+
+    String time(DateTime t) =>
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+    return FlowScaffold(
+      title: '포인트 내역',
+      onLeading: () => context.closeFlow(AppRoutes.my),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppRadius.cardLg),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '내 포인트',
+                    style: AppText.of(
+                      15,
+                      weight: W.semibold,
+                      color: AppColors.sub,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  CountUpText(
+                    value: wallet.points,
+                    format: formatPoint,
+                    style: AppText.of(30, weight: W.heavy),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${formatPoint(wallet.expiringPoints)}는 '
+                    '${wallet.expiringOn.month}월 ${wallet.expiringOn.day}일에 사라져요',
+                    style: AppText.of(13, color: AppColors.sub),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          ChoiceChipRow<_Filter>(
+            values: _Filter.values,
+            selected: _filter,
+            label: (f) => f.label,
+            onSelected: (f) => setState(() => _filter = f),
+          ),
+          if (groups.isEmpty)
+            EmptyState(
+              emoji: EmojiAsset.moneyBag,
+              title: _filter == _Filter.spent ? '아직 쓴 포인트가 없어요' : '아직 내역이 없어요',
+            )
+          else
+            for (final g in groups.entries)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      dayLabel(g.key),
+                      style: AppText.of(
+                        14,
+                        weight: W.bold,
+                        color: AppColors.sub,
+                      ),
+                    ),
+                    for (final e in g.value)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          border: e == g.value.last
+                              ? null
+                              : const Border(
+                                  bottom: BorderSide(color: AppColors.line),
+                                ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TitleSub(title: e.title, sub: time(e.at)),
+                            ),
+                            Text(
+                              e.points > 0
+                                  ? '+${formatPoint(e.points)}'
+                                  : '−${formatPoint(-e.points)}',
+                              style: AppText.of(
+                                17,
+                                weight: W.heavy,
+                                color: e.points > 0
+                                    ? AppColors.primaryStrong
+                                    : AppColors.ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+}

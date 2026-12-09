@@ -34,7 +34,7 @@ class FlowScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: appOverlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.surface,
         body: SafeArea(

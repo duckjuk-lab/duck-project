@@ -1,0 +1,130 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/router.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
+import '../../../core/design/flow_scaffold.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets.dart';
+import '../application/catalog.dart';
+
+enum _CouponTab {
+  usable('사용 가능'),
+  used('사용 완료');
+
+  const _CouponTab(this.label);
+  final String label;
+}
+
+/// 기프티콘함: 교환한 기프티콘 목록
+class CouponsScreen extends ConsumerStatefulWidget {
+  const CouponsScreen({super.key});
+
+  @override
+  ConsumerState<CouponsScreen> createState() => _CouponsScreenState();
+}
+
+class _CouponsScreenState extends ConsumerState<CouponsScreen> {
+  var _tab = _CouponTab.usable;
+
+  @override
+  Widget build(BuildContext context) {
+    final coupons = ref.watch(couponProvider.select((c) => c.coupons));
+    final shown = coupons
+        .where((c) => c.used == (_tab == _CouponTab.used))
+        .toList();
+    final usableCount = coupons.where((c) => !c.used).length;
+
+    return FlowScaffold(
+      title: '기프티콘함',
+      onLeading: () => context.closeFlow(AppRoutes.my),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 8),
+          ChoiceChipRow<_CouponTab>(
+            values: _CouponTab.values,
+            selected: _tab,
+            label: (t) => t == _CouponTab.usable && usableCount > 0
+                ? '${t.label} $usableCount'
+                : t.label,
+            onSelected: (t) => setState(() => _tab = t),
+          ),
+          const SizedBox(height: 8),
+          if (shown.isEmpty)
+            _tab == _CouponTab.usable
+                ? EmptyState(
+                    emoji: EmojiAsset.ticket,
+                    title: '쓸 수 있는 기프티콘이 없어요',
+                    message: '포인트로 교환하면 여기에 모여요',
+                    actionLabel: '교환하러 가기',
+                    onAction: () => context.push(AppRoutes.products),
+                  )
+                : const EmptyState(
+                    emoji: EmojiAsset.ticket,
+                    title: '다 쓴 기프티콘이 없어요',
+                  )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                children: [
+                  for (final c in shown)
+                    DividedRow(
+                      onTap: () => context.push(AppRoutes.coupon(c.id)),
+                      showDivider: c != shown.last,
+                      child: Opacity(
+                        opacity: c.used ? 0.5 : 1,
+                        child: Row(
+                          children: [
+                            EmojiTile(
+                              emoji: c.product.emoji,
+                              color: c.product.tile,
+                              size: AppSize.listThumb,
+                              emojiSize: 44,
+                              radius: AppRadius.button,
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c.product.brand,
+                                    style: AppText.of(14, color: AppColors.sub),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c.product.name,
+                                    style: AppText.of(17, weight: W.semibold),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c.used
+                                        ? '사용 완료'
+                                        : '${c.validUntil.year}.${c.validUntil.month}.${c.validUntil.day}까지',
+                                    style: AppText.of(
+                                      14,
+                                      weight: W.bold,
+                                      color: c.used
+                                          ? AppColors.sub
+                                          : AppColors.primaryStrong,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

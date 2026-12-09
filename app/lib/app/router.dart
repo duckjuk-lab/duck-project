@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../features/benefit/presentation/benefit_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/my/presentation/my_screen.dart';
+import '../features/onboarding/application/onboarding.dart';
 import '../features/onboarding/presentation/first_point_screen.dart';
 import '../features/onboarding/presentation/guardian_screen.dart';
 import '../features/onboarding/presentation/login_screen.dart';
@@ -15,9 +17,14 @@ import '../features/pet/presentation/pet_screen.dart';
 import '../features/quiz/application/quiz.dart';
 import '../features/quiz/presentation/quiz_screen.dart';
 import '../features/redemption/presentation/coupon_screen.dart';
+import '../features/redemption/presentation/coupons_screen.dart';
 import '../features/redemption/presentation/exchange_screen.dart';
+import '../features/redemption/presentation/products_screen.dart';
 import '../features/rewards/presentation/ad_bonus_screen.dart';
 import '../features/rewards/presentation/attendance_reward_screen.dart';
+import '../features/rewards/presentation/points_screen.dart';
+import '../features/settings/presentation/notices_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
 import 'shell.dart';
 
 abstract final class AppRoutes {
@@ -41,6 +48,17 @@ abstract final class AppRoutes {
   static String quiz(QuizKind kind) => '/quiz/${kind.name}';
   static String exchange(String productId) => '/exchange/$productId';
   static String coupon(String couponId) => '/coupon/$couponId';
+
+  // MY·설정에서 여는 화면
+  static const coupons = '/coupons';
+  static const points = '/points';
+  static const products = '/products';
+  static const inbox = '/inbox';
+  static const settings = '/settings';
+  static const notificationSettings = '/settings/notifications';
+  static const notices = '/notices';
+  static const termsList = '/terms';
+  static String termsDetail(TermsItem item) => '/terms/${item.name}';
 }
 
 /// 로그인 여부에 따른 redirect 는 인증 연동 때 추가한다. 지금은 매번 로그인 화면부터 시작.
@@ -111,18 +129,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.attendanceReward,
-        builder: (context, state) => const AttendanceRewardScreen(),
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const AttendanceRewardScreen()),
       ),
       GoRoute(
         path: AppRoutes.adBonus,
-        builder: (context, state) => const AdBonusScreen(),
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const AdBonusScreen()),
       ),
       GoRoute(
         path: '/quiz/:kind',
-        builder: (context, state) => QuizScreen(
-          kind: QuizKind.values.firstWhere(
-            (k) => k.name == state.pathParameters['kind'],
-            orElse: () => QuizKind.daily,
+        pageBuilder: (context, state) => _rewardPage(
+          state,
+          QuizScreen(
+            kind: QuizKind.values.firstWhere(
+              (k) => k.name == state.pathParameters['kind'],
+              orElse: () => QuizKind.daily,
+            ),
           ),
         ),
       ),
@@ -135,6 +158,47 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/coupon/:couponId',
         builder: (context, state) =>
             CouponScreen(couponId: state.pathParameters['couponId']!),
+      ),
+      GoRoute(
+        path: AppRoutes.coupons,
+        builder: (context, state) => const CouponsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.points,
+        builder: (context, state) => const PointsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.products,
+        builder: (context, state) => const ProductsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.inbox,
+        builder: (context, state) => const InboxScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notificationSettings,
+        builder: (context, state) => const NotificationSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notices,
+        builder: (context, state) => const NoticesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.termsList,
+        builder: (context, state) => const TermsListScreen(),
+      ),
+      GoRoute(
+        path: '/terms/:item',
+        builder: (context, state) => TermsDetailScreen(
+          item: TermsItem.values.firstWhere(
+            (t) => t.name == state.pathParameters['item'],
+            orElse: () => TermsItem.service,
+          ),
+        ),
       ),
     ],
   );
@@ -149,4 +213,28 @@ extension FlowNavigation on BuildContext {
       go(fallback);
     }
   }
+}
+
+/// 보상·퀴즈처럼 잠깐 열었다 닫는 화면은 아래에서 올라온다
+CustomTransitionPage<void> _rewardPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 360),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 1),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      );
+    },
+  );
 }

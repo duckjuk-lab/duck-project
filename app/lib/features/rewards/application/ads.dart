@@ -61,7 +61,9 @@ class AdController extends Notifier<AdState> {
       nextAvailableAt: now.add(adCooldown),
       lastBonus: bonus,
     );
-    ref.read(walletProvider.notifier).earn(points: bonus, food: 1);
+    ref
+        .read(walletProvider.notifier)
+        .earn(points: bonus, food: 1, title: '광고 보너스');
   }
 }
 

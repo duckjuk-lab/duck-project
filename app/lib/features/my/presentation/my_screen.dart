@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/design/app_icon.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../pet/application/pet.dart';
-import '../../redemption/application/catalog.dart';
 import '../../rewards/application/wallet.dart';
 
 /// 초대 코드 (예시)
@@ -23,20 +23,8 @@ class MyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wallet = ref.watch(walletProvider);
     final pet = ref.watch(petProvider);
-    final coupons = ref.watch(couponProvider.select((c) => c.coupons));
 
-    void openCoupons() {
-      if (coupons.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('아직 교환한 기프티콘이 없어요'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      context.push(AppRoutes.coupon(coupons.first.id));
-    }
+    void openCoupons() => context.push(AppRoutes.coupons);
 
     return ColoredBox(
       color: AppColors.surface,
@@ -59,7 +47,7 @@ class MyScreen extends ConsumerWidget {
                     child: HeaderIconButton(
                       icon: AppIconData.settings,
                       label: '설정',
-                      onTap: () => showComingSoon(context),
+                      onTap: () => context.push(AppRoutes.settings),
                     ),
                   ),
                 ],
@@ -121,8 +109,9 @@ class MyScreen extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 2),
-                                  Text(
-                                    formatPoint(wallet.points),
+                                  CountUpText(
+                                    value: wallet.points,
+                                    format: formatPoint,
                                     style: AppText.of(30, weight: W.heavy),
                                   ),
                                   const SizedBox(height: 4),
@@ -140,7 +129,7 @@ class MyScreen extends ConsumerWidget {
                               radius: AppRadius.button,
                               fontSize: 16,
                               horizontalPadding: 18,
-                              onTap: () => context.go(AppRoutes.benefit),
+                              onTap: () => context.push(AppRoutes.products),
                             ),
                           ],
                         ),
@@ -212,7 +201,7 @@ class _QuickLinks extends StatelessWidget {
           link(
             AppIconData.calendarCheck,
             '포인트 내역',
-            () => showComingSoon(context),
+            () => context.push(AppRoutes.points),
           ),
         ],
       ),
@@ -376,8 +365,9 @@ class _Menu extends StatelessWidget {
       String label,
       String trailing,
       bool divider,
+      String route,
     ) => DividedRow(
-      onTap: () => showComingSoon(context),
+      onTap: () => context.push(route),
       showDivider: divider,
       padding: const EdgeInsets.symmetric(vertical: 18),
       child: Row(
@@ -392,8 +382,14 @@ class _Menu extends StatelessWidget {
 
     return Column(
       children: [
-        item(AppIconData.bell, '알림 설정', '하루 최대 3번', true),
-        item(AppIconData.notice, '공지사항', '', false),
+        item(
+          AppIconData.bell,
+          '알림 설정',
+          '하루 최대 3번',
+          true,
+          AppRoutes.notificationSettings,
+        ),
+        item(AppIconData.notice, '공지사항', '', false, AppRoutes.notices),
       ],
     );
   }

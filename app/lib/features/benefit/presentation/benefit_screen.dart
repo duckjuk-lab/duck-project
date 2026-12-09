@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/clock.dart';
+import '../../../core/design/app_icon.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
@@ -93,7 +94,7 @@ class BenefitScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: SectionHeader(
                       title: '포인트로 바로 사는 제휴 상품',
-                      onTap: () => showComingSoon(context),
+                      onTap: () => context.push(AppRoutes.products),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -230,7 +231,11 @@ class _AdTileState extends ConsumerState<_AdTile> {
               color: AppColors.surface,
               child: Center(
                 child: Text(
-                  ready ? '광고 보기' : '되면 알려주세요',
+                  ad.reachedLimit
+                      ? '내일 다시 볼 수 있어요'
+                      : ready
+                      ? '광고 보기'
+                      : '되면 알려주세요',
                   style: AppText.of(
                     15,
                     weight: W.heavy,
@@ -271,15 +276,39 @@ class _QuizTile extends ConsumerWidget {
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.all(18),
-            child: TitleSub(
-              title: title,
-              sub: solved ? '오늘 풀었어요' : sub,
-              titleStyle: AppText.of(19, weight: W.heavy),
-              gap: 4,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 44),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: TitleSub(
+                title: title,
+                sub: solved ? '오늘 풀었어요' : sub,
+                titleStyle: AppText.of(19, weight: W.heavy),
+                gap: 4,
+              ),
             ),
           ),
-          Positioned(right: 12, bottom: 12, child: Emoji(emoji, size: 36)),
+          Positioned(
+            right: 12,
+            bottom: 12,
+            child: solved
+                ? Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryTint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const AppIcon(
+                      AppIconData.check,
+                      size: 18,
+                      color: AppColors.primary,
+                      strokeWidth: 2.6,
+                    ),
+                  )
+                : Emoji(emoji, size: 36),
+          ),
         ],
       ),
     );
@@ -310,9 +339,13 @@ class _AttendanceCard extends ConsumerWidget {
               Expanded(
                 child: Text('출석체크', style: AppText.of(19, weight: W.heavy)),
               ),
-              Text(
-                '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
-                style: AppText.of(14, color: AppColors.sub),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
+                  textAlign: TextAlign.right,
+                  style: AppText.of(14, color: AppColors.sub),
+                ),
               ),
             ],
           ),
