@@ -1,4 +1,4 @@
-package com.example.duck_app
+package com.duckjuk.dukbune
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -6,7 +6,7 @@
 - 백엔드: Supabase(PostgreSQL) — Auth, Data API, RPC, Edge Functions
 - 분석·푸시·오류: Firebase Analytics, FCM, Crashlytics (데이터 원장은 Supabase 에만)
 - 재화 분리: `care`(육성 재화) / `point`(교환 포인트). `point` 는 앱 요청 미션으로 지급 불가(DB check 제약)
-- 앱 ID: 임시값 `com.example.duck_app` (아래 교체 절차)
+- 앱 ID: `com.duckjuk.dukbune` (Android `applicationId`, iOS 번들 ID 동일. 2026-12-09 확정, Play·App Store 첫 업로드 후에는 바꿀 수 없음)
 
 ## 착수 시 공동 확정할 것
 
@@ -17,7 +17,7 @@
 - [ ] 만보기 포함 여부
 - [ ] 역할 분담·출시 일정
 
-## 앱 ID 교체 절차 (Play 등록 전 1회)
+## 앱 ID 교체 절차 (Play 등록 전에만 가능, 2026-12-09 1회 수행)
 
 1. `app/android/app/build.gradle.kts` 의 `namespace`, `applicationId`
 2. `app/android/app/src/main/kotlin/...` 패키지 경로와 `MainActivity.kt` 의 `package`

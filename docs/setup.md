@@ -97,7 +97,7 @@ supabase db push            # 마이그레이션 적용 (스테이징 검증 후
 firebase login
 cd app
 flutterfire configure --project=<firebase-project-id> --platforms=android,ios \
-  --android-package-name=com.example.duck_app --ios-bundle-id=com.example.duckApp
+  --android-package-name=com.duckjuk.dukbune --ios-bundle-id=com.duckjuk.dukbune
 ```
 
 `lib/firebase_options.dart` 가 덮어써진다. 그 뒤 `env/<환경>.json` 의 `FIREBASE_ENABLED` 를 `true` 로 바꾼다.
