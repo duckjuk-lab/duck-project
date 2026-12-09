@@ -20,7 +20,8 @@ abstract final class AppColors {
   static const onPrimarySub = Color(0xFFE3E6FD);
   static const mascotTint = Color(0xFFFFF1C9);
   static const ink = Color(0xFF222222);
-  static const sub = Color(0xFF767676);
+  // #767676 은 흰 바탕만 4.5:1 을 넘어서, 회색·연보라 바탕에서도 넘도록 조금 진하게
+  static const sub = Color(0xFF6B6B6B);
   static const bg = Color(0xFFF4F4F4);
   static const line = Color(0xFFEEEEEE);
   static const surface = Color(0xFFFFFFFF);

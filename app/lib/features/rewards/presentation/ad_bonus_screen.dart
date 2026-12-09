@@ -139,39 +139,24 @@ class AdBonusScreen extends ConsumerWidget {
         bottom: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text.rich(
-              TextSpan(
-                text: '다음 광고는 ${adCooldown.inMinutes}분 뒤에 볼 수 있어요. ',
-                children: [
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.baseline,
-                    baseline: TextBaseline.alphabetic,
-                    child: GestureDetector(
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('다시 볼 수 있을 때 알려드릴게요'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      ),
-                      child: Text(
-                        '다 되면 알림 받기',
-                        style:
-                            AppText.of(
-                              14,
-                              weight: W.bold,
-                              color: AppColors.primaryStrong,
-                            ).copyWith(
-                              decoration: TextDecoration.underline,
-                              decorationColor: AppColors.primaryStrong,
-                            ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              style: AppText.of(14, color: AppColors.sub),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              children: [
+                Text(
+                  '다음 광고는 ${adCooldown.inMinutes}분 뒤에 볼 수 있어요.',
+                  style: AppText.of(14, color: AppColors.sub),
+                ),
+                TextLink(
+                  '다 되면 알림 받기',
+                  weight: W.bold,
+                  color: AppColors.primaryStrong,
+                  onTap: () => showToast(context, '다시 볼 수 있을 때 알려드릴게요'),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
             const FeedNowCta(),
           ],
         ),

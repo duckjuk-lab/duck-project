@@ -1,42 +1,13 @@
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/core/clock.dart';
-import 'package:duck_app/features/onboarding/application/onboarding.dart';
-import 'package:duck_app/features/quiz/application/quiz.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 모든 화면이 작은 기기 + 큰 글씨에서도 넘치지 않는지 본다.
-final _routes = [
-  AppRoutes.login,
-  AppRoutes.terms,
-  AppRoutes.guardian,
-  AppRoutes.petPick,
-  AppRoutes.petName,
-  AppRoutes.firstPoint,
-  AppRoutes.home,
-  AppRoutes.benefit,
-  AppRoutes.pet,
-  AppRoutes.my,
-  AppRoutes.attendanceReward,
-  AppRoutes.adBonus,
-  AppRoutes.quiz(QuizKind.daily),
-  AppRoutes.quiz(QuizKind.brand),
-  AppRoutes.exchange('iced-americano'),
-  AppRoutes.exchange('joint-chewable'),
-  AppRoutes.coupon('sample-1'),
-  AppRoutes.coupons,
-  AppRoutes.points,
-  AppRoutes.products,
-  AppRoutes.inbox,
-  AppRoutes.settings,
-  AppRoutes.notificationSettings,
-  AppRoutes.notices,
-  AppRoutes.termsList,
-  AppRoutes.termsDetail(TermsItem.privacy),
-];
+import 'support/routes.dart';
 
+/// 모든 화면이 작은 기기 + 큰 글씨에서도 넘치지 않는지 본다.
 void main() {
   final sizes = {
     '작은 화면 360x640': const Size(360, 640),
@@ -66,7 +37,7 @@ void main() {
         ).read(routerProvider);
 
         final failures = <String>[];
-        for (final route in _routes) {
+        for (final route in allRoutes) {
           router.go(route);
           await tester.pumpAndSettle();
           final error = tester.takeException();

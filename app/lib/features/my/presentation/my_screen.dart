@@ -273,7 +273,7 @@ class _Pets extends StatelessWidget {
                         style: AppText.of(
                           15,
                           weight: W.semibold,
-                          color: AppColors.placeholder,
+                          color: AppColors.sub,
                         ),
                       ),
                     ),

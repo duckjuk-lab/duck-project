@@ -44,43 +44,44 @@ class TermsScreen extends ConsumerWidget {
             for (final item in TermsItem.values)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Pressable(
-                  onTap: () => controller.toggle(item),
-                  radius: AppRadius.input,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 13,
-                    horizontal: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      SquareCheck(checked: state.agreed.contains(item)),
-                      const SizedBox(width: 12),
-                      Text(
-                        item.required ? '필수' : '선택',
-                        style: AppText.of(
-                          16,
-                          weight: W.bold,
-                          color: item.required
-                              ? AppColors.primaryStrong
-                              : AppColors.sub,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Pressable(
+                        onTap: () => controller.toggle(item),
+                        radius: AppRadius.input,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 13,
+                          horizontal: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            SquareCheck(checked: state.agreed.contains(item)),
+                            const SizedBox(width: 12),
+                            Text(
+                              item.required ? '필수' : '선택',
+                              style: AppText.of(
+                                16,
+                                weight: W.bold,
+                                color: item.required
+                                    ? AppColors.primaryStrong
+                                    : AppColors.sub,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(item.label, style: AppText.of(16)),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(item.label, style: AppText.of(16))),
-                      if (item.hasDetail)
-                        GestureDetector(
-                          onTap: () => showComingSoon(context),
-                          child: Text(
-                            '보기',
-                            style: AppText.of(14, color: AppColors.sub)
-                                .copyWith(
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: AppColors.sub,
-                                ),
-                          ),
-                        ),
-                    ],
-                  ),
+                    ),
+                    if (item.hasDetail)
+                      TextLink(
+                        '보기',
+                        onTap: () => context.push(AppRoutes.termsDetail(item)),
+                      ),
+                  ],
                 ),
               ),
             Padding(

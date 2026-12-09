@@ -118,9 +118,9 @@ class HeaderIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      width: 44,
-      height: 44,
-      radius: 22,
+      width: 48,
+      height: 48,
+      radius: 24,
       semanticLabel: label,
       child: Center(child: AppIcon(icon, size: 28)),
     );

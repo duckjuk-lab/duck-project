@@ -101,7 +101,6 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
                       if (state.name.isNotEmpty)
                         IconButton(
                           tooltip: '지우기',
-                          visualDensity: VisualDensity.compact,
                           onPressed: () {
                             _controller.clear();
                             ref.read(onboardingProvider.notifier).setName('');
