@@ -433,7 +433,7 @@ class _BigMissions extends StatelessWidget {
   static const _missions = [
     (
       emoji: EmojiAsset.shield,
-      tile: AppColors.onPrimarySub,
+      tile: AppColors.tileLilac,
       hint: '신청만 하면 돼요',
       title: '펫보험 무료 견적 받기',
       points: 3000,
@@ -577,12 +577,7 @@ class _Cashback extends StatelessWidget {
   const _Cashback();
 
   static const _items = [
-    (
-      emoji: EmojiAsset.bone,
-      tile: AppColors.onPrimarySub,
-      label: '반려용품',
-      rate: 5,
-    ),
+    (emoji: EmojiAsset.bone, tile: AppColors.tileRose, label: '반려용품', rate: 5),
     (
       emoji: EmojiAsset.hotBeverage,
       tile: AppColors.tileLatte,
