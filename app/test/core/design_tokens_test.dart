@@ -34,6 +34,10 @@ void main() {
     ),
     '아이콘 선 굵기 숫자': RegExp(r'\bstrokeWidth\s*:\s*\d'),
     '줄 높이 숫자': RegExp(r'\bleading\s*:\s*\d'),
+    // 그림 타일 바탕은 그림용 파스텔(tile*)이나 연한 바탕색만. 글자색(on*)을 쓰면 브랜드를 바꿀 때 흰색이 될 수 있다
+    '그림 타일에 그림용이 아닌 색': RegExp(
+      r'\btile\s*:\s*AppColors\.(?!(?:tile\w+|primaryTint|primarySoft|mascotTint|bg)\b)\w+',
+    ),
     '애니메이션 시간 숫자 Duration': RegExp(
       r'Duration\(\s*(?:milliseconds|seconds)\s*:\s*\d',
     ),
