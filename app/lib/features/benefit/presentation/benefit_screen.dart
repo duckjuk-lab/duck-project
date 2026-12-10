@@ -105,6 +105,8 @@ class BenefitScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpace.s12),
                         const _AttendanceCard(),
+                        const SizedBox(height: AppSpace.s12),
+                        const _InviteCard(),
                       ],
                     ),
                   ),
@@ -348,6 +350,44 @@ class _QuizTile extends ConsumerWidget {
                     ),
                   )
                 : Emoji(emoji, size: _quizEmojiSize),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 친구 초대 (친구 3일 출석 → 나 300P, 친구 먹이 300개)
+class _InviteCard extends StatelessWidget {
+  const _InviteCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: () => context.push(AppRoutes.invite),
+      color: AppColors.surface,
+      radius: AppRadius.cardLg,
+      padding: const EdgeInsets.all(AppSpace.cardPad),
+      child: Row(
+        children: [
+          const EmojiTile(
+            emoji: EmojiAsset.wrappedGift,
+            color: AppColors.tileRose,
+            size: _inviteTileSize,
+            emojiSize: 28,
+            radius: AppRadius.tile,
+          ),
+          const SizedBox(width: AppSpace.s14),
+          Expanded(
+            child: TitleSub(
+              title: '친구 초대하고 ${formatPoint(inviterPoints)}',
+              sub: '친구가 $inviteAttendDays일 출석하면 친구도 먹이 $inviteeFood개',
+            ),
+          ),
+          const AppIcon(
+            AppIconData.chevronRight,
+            size: AppIconSize.sm,
+            color: AppColors.chevron,
           ),
         ],
       ),
@@ -659,3 +699,6 @@ const _productTileSize = 140.0;
 
 /// 아이템 원
 const _itemCircleSize = 68.0;
+
+/// 친구 초대 카드 그림
+const _inviteTileSize = 48.0;
