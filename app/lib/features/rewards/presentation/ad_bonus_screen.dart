@@ -29,7 +29,12 @@ class AdBonusScreen extends ConsumerWidget {
         leading: FlowLeading.close,
         onLeading: () => context.closeFlow(AppRoutes.benefit),
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.s20,
+            AppSpace.s8,
+            AppSpace.s20,
+            0,
+          ),
           child: Column(
             children: [
               Container(
@@ -38,38 +43,42 @@ class AdBonusScreen extends ConsumerWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(32),
+                  borderRadius: BorderRadius.circular(AppRadius.artLg),
                 ),
                 child: const PopIn(
                   child: Emoji(EmojiAsset.wrappedGift, size: 76),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Text(
                 '보너스 상자를 열었어요',
                 style: AppText.of(
-                  16,
+                  AppFontSize.bodyLarge,
                   weight: W.bold,
                   color: AppColors.primaryStrong,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.s6),
               CountUpText(
                 begin: 0,
                 value: ad.lastBonus ?? 0,
                 format: (v) => '+${v}P',
-                style: AppText.of(44, weight: W.heavy, lineHeight: 52),
+                style: AppText.of(
+                  AppFontSize.hero,
+                  weight: W.heavy,
+                  lineHeight: 52,
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.s6),
               Text(
                 '$petName 먹이 1개도 함께 받았어요',
-                style: AppText.of(16, color: AppColors.sub),
+                style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
+                  horizontal: AppSpace.s16,
+                  vertical: AppSpace.s14,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.bg,
@@ -80,33 +89,36 @@ class AdBonusScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         '오늘 본 광고',
-                        style: AppText.of(15, weight: W.bold),
+                        style: AppText.of(AppFontSize.body, weight: W.bold),
                       ),
                     ),
                     Text(
                       '${ad.watchedToday} / $adDailyLimit',
-                      style: AppText.of(15, weight: W.bold),
+                      style: AppText.of(AppFontSize.body, weight: W.bold),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text('보너스 확률', style: AppText.of(17, weight: W.heavy)),
+                child: Text(
+                  '보너스 확률',
+                  style: AppText.of(AppFontSize.subtitle, weight: W.heavy),
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpace.s4),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '${d.year}년 ${d.month}월 ${d.day}일 기준이에요. 매주 바뀔 수 있어요.',
-                  style: AppText.of(13, color: AppColors.sub),
+                  style: AppText.of(AppFontSize.caption, color: AppColors.sub),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpace.s6),
               for (final o in adBonusOdds)
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
                   decoration: const BoxDecoration(
                     border: Border(bottom: BorderSide(color: AppColors.line)),
                   ),
@@ -116,18 +128,18 @@ class AdBonusScreen extends ConsumerWidget {
                         width: 52,
                         child: Text(
                           o.label,
-                          style: AppText.of(15, weight: W.bold),
+                          style: AppText.of(AppFontSize.body, weight: W.bold),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpace.s10),
                       Expanded(child: ProgressBar(value: o.percent / 100)),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpace.s10),
                       SizedBox(
                         width: 40,
                         child: Text(
                           '${o.percent}%',
                           textAlign: TextAlign.right,
-                          style: AppText.of(15, weight: W.bold),
+                          style: AppText.of(AppFontSize.body, weight: W.bold),
                         ),
                       ),
                     ],
@@ -146,7 +158,7 @@ class AdBonusScreen extends ConsumerWidget {
               children: [
                 Text(
                   '다음 광고는 ${adCooldown.inMinutes}분 뒤에 볼 수 있어요.',
-                  style: AppText.of(14, color: AppColors.sub),
+                  style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),
                 TextLink(
                   '다 되면 알림 받기',
@@ -156,7 +168,7 @@ class AdBonusScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             const FeedNowCta(),
           ],
         ),

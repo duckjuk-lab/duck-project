@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_icon.dart';
 import 'emoji.dart';
 import 'tokens.dart';
+import '../korean.dart';
 
 /// 누를 수 있는 영역. 배경·모서리를 가진 카드에 물결 효과를 준다.
 class Pressable extends StatefulWidget {
@@ -212,7 +213,7 @@ class TextLink extends StatelessWidget {
     this.label, {
     super.key,
     required this.onTap,
-    this.fontSize = 14,
+    this.fontSize = AppFontSize.label,
     this.color = AppColors.sub,
     this.weight = W.regular,
   });
@@ -274,22 +275,30 @@ class MascotBubble extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const MascotAvatar(),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.s10),
         Flexible(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.s14,
+              vertical: AppSpace.s10,
+            ),
             decoration: BoxDecoration(
               color: bubbleColor,
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-                bottomRight: Radius.circular(16),
-                bottomLeft: Radius.circular(4),
+                topLeft: Radius.circular(AppRadius.bubble),
+                topRight: Radius.circular(AppRadius.bubble),
+                bottomRight: Radius.circular(AppRadius.bubble),
+                bottomLeft: Radius.circular(AppRadius.bubbleTail),
               ),
             ),
             child: Text(
-              message,
-              style: AppText.of(15, weight: W.semibold, lineHeight: 21),
+              keepAll(message),
+              semanticsLabel: message,
+              style: AppText.of(
+                AppFontSize.body,
+                weight: W.semibold,
+                lineHeight: 21,
+              ),
             ),
           ),
         ),
@@ -323,7 +332,7 @@ class PrimaryCta extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.caption,
-    this.fontSize = 19,
+    this.fontSize = AppFontSize.title4,
   });
 
   final String label;
@@ -338,10 +347,13 @@ class PrimaryCta extends StatelessWidget {
       onTap: onPressed,
       height: AppSize.ctaHeight,
       width: double.infinity,
-      radius: 16,
+      radius: AppRadius.cta,
       scaleOnPress: true,
       color: enabled ? AppColors.primary : AppColors.bg,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s12,
+        vertical: AppSpace.s4,
+      ),
       child: Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -353,14 +365,14 @@ class PrimaryCta extends StatelessWidget {
                 style: AppText.of(
                   fontSize,
                   weight: W.heavy,
-                  color: enabled ? AppColors.surface : AppColors.sub,
+                  color: enabled ? AppColors.onPrimary : AppColors.sub,
                 ),
               ),
               if (caption != null)
                 Text(
                   caption!,
                   style: AppText.of(
-                    12,
+                    AppFontSize.caption2,
                     weight: W.bold,
                     color: AppColors.onPrimarySub,
                   ),
@@ -392,11 +404,15 @@ class SubtleButton extends StatelessWidget {
     return Pressable(
       onTap: onPressed,
       height: 48,
-      radius: 12,
+      radius: AppRadius.buttonSm,
       child: Center(
         child: Text(
           label,
-          style: AppText.of(16, weight: W.bold, color: AppColors.sub),
+          style: AppText.of(
+            AppFontSize.bodyLarge,
+            weight: W.bold,
+            color: AppColors.sub,
+          ),
         ),
       ),
     );
@@ -427,7 +443,10 @@ class GrayWideButton extends StatelessWidget {
       color: AppColors.bg,
       semanticLabel: semanticLabel,
       child: Center(
-        child: Text(label, style: AppText.of(17, weight: W.bold)),
+        child: Text(
+          label,
+          style: AppText.of(AppFontSize.subtitle, weight: W.bold),
+        ),
       ),
     );
   }
@@ -441,7 +460,7 @@ class SmallPrimaryButton extends StatelessWidget {
     required this.onTap,
     this.height = 36,
     this.radius = AppRadius.chip,
-    this.fontSize = 14,
+    this.fontSize = AppFontSize.label,
     this.horizontalPadding = 14,
   });
 
@@ -466,8 +485,9 @@ class SmallPrimaryButton extends StatelessWidget {
           label,
           style: AppText.of(
             fontSize,
-            weight: W.heavy,
-            color: AppColors.surface,
+            // 흰 글자 명암비가 3:1 대인 밝은 브랜드색에서도 '큰 글자'(14 이상 굵게)로 판정되도록 w700
+            weight: W.bold,
+            color: AppColors.onPrimary,
           ),
         ),
       ),
@@ -662,7 +682,7 @@ class DividedRow extends StatelessWidget {
     required this.child,
     this.onTap,
     this.showDivider = true,
-    this.padding = const EdgeInsets.symmetric(vertical: 14),
+    this.padding = const EdgeInsets.symmetric(vertical: AppSpace.s14),
   });
 
   final Widget child;
@@ -706,9 +726,17 @@ class TitleSub extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, style: titleStyle ?? AppText.of(16, weight: W.bold)),
+        Text(
+          title,
+          style:
+              titleStyle ?? AppText.of(AppFontSize.bodyLarge, weight: W.bold),
+        ),
         SizedBox(height: gap),
-        Text(sub, style: subStyle ?? AppText.of(13, color: AppColors.sub)),
+        Text(
+          sub,
+          style:
+              subStyle ?? AppText.of(AppFontSize.caption, color: AppColors.sub),
+        ),
       ],
     );
   }
@@ -728,7 +756,10 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(title, style: AppText.of(21, weight: W.heavy)),
+            child: Text(
+              title,
+              style: AppText.of(AppFontSize.title2, weight: W.heavy),
+            ),
           ),
           const AppIcon(AppIconData.chevronRight, size: 24),
         ],
@@ -769,7 +800,7 @@ class AttendanceStamp extends StatelessWidget {
         Text(
           upcomingLabel,
           style: AppText.of(
-            13,
+            AppFontSize.caption,
             weight: upcomingFontWeight,
             color: AppColors.sub,
           ),
@@ -938,7 +969,7 @@ class ChoiceChipRow<T> extends StatelessWidget {
     required this.selected,
     required this.label,
     required this.onSelected,
-    this.padding = const EdgeInsets.symmetric(horizontal: 20),
+    this.padding = const EdgeInsets.symmetric(horizontal: AppSpace.s20),
   });
 
   final List<T> values;
@@ -965,21 +996,21 @@ class ChoiceChipRow<T> extends StatelessWidget {
                 border: v == selected
                     ? null
                     : Border.all(color: AppColors.border),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14),
                 child: Center(
                   widthFactor: 1,
                   child: Text(
                     label(v),
                     style: AppText.of(
-                      14,
+                      AppFontSize.label,
                       weight: W.bold,
-                      color: v == selected ? AppColors.surface : AppColors.ink,
+                      color: v == selected ? AppColors.onFill : AppColors.ink,
                     ),
                   ),
                 ),
               ),
             ),
-            if (v != values.last) const SizedBox(width: 8),
+            if (v != values.last) const SizedBox(width: AppSpace.s8),
           ],
         ],
       ),

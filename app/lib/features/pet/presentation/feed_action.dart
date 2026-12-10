@@ -10,6 +10,7 @@ import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../../rewards/application/attendance.dart';
 import '../application/pet.dart';
+import '../../rewards/presentation/watch_ad.dart';
 
 /// 먹이 1개 주기. 주었으면 true, 먹이가 없으면 모으는 방법을 보여주고 false.
 bool feedPet(BuildContext context, WidgetRef ref) {
@@ -45,19 +46,19 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
               emojiSize: 52,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           Text(
             '먹이가 다 떨어졌어요',
             textAlign: TextAlign.center,
-            style: AppText.of(20, weight: W.heavy),
+            style: AppText.of(AppFontSize.title3, weight: W.heavy),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.s6),
           Text(
             '출석, 광고, 퀴즈로 먹이를 모을 수 있어요',
             textAlign: TextAlign.center,
-            style: AppText.of(15, color: AppColors.sub),
+            style: AppText.of(AppFontSize.body, color: AppColors.sub),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           if (!attended)
             _Shortcut(
               emoji: EmojiAsset.spiralCalendar,
@@ -74,7 +75,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
             tile: AppColors.tileSky,
             title: '광고 보기',
             sub: '먹이 1개 + 포인트',
-            onTap: () => go(() => context.go(AppRoutes.benefit)),
+            onTap: () => go(() => watchAd(context, ref)),
           ),
           if (!quizDone)
             _Shortcut(
@@ -109,12 +110,12 @@ class _Shortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpace.s8),
       child: Pressable(
         onTap: onTap,
         color: AppColors.bg,
         radius: AppRadius.tile,
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpace.s14),
         child: Row(
           children: [
             EmojiTile(
@@ -122,9 +123,9 @@ class _Shortcut extends StatelessWidget {
               color: tile,
               size: 40,
               emojiSize: 28,
-              radius: 12,
+              radius: AppRadius.tileSm,
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpace.s14),
             Expanded(
               child: TitleSub(title: title, sub: sub),
             ),

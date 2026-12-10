@@ -19,6 +19,7 @@ import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
+import '../../rewards/presentation/watch_ad.dart';
 
 /// 홈 (시안 Main)
 class HomeScreen extends StatelessWidget {
@@ -38,9 +39,9 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: const [
                   _TopArea(),
-                  SizedBox(height: 32),
-                  _PopularCarousel(),
-                  SizedBox(height: 40),
+                  SizedBox(height: AppSpace.s32),
+                  _PopularGifticons(),
+                  SizedBox(height: AppSpace.s40),
                 ],
               ),
             ),
@@ -51,31 +52,40 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _TopArea extends StatelessWidget {
+class _TopArea extends ConsumerWidget {
   const _TopArea();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       color: AppColors.bg,
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s16,
+        AppSpace.s18,
+        AppSpace.s16,
+        AppSpace.s24,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                  // 더기나 말풍선을 누르면 바로 광고 보기
+                  child: PlainTap(
+                    onTap: () => watchAd(context, ref),
+                    child: const MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpace.s10),
               Pressable(
                 onTap: () => context.push(AppRoutes.inbox),
                 width: 48,
                 height: 48,
-                radius: 24,
+                radius: AppRadius.pill,
                 color: AppColors.surface,
                 semanticLabel: '알림',
                 child: const Center(
@@ -89,21 +99,21 @@ class _TopArea extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           const SizedBox(
             height: 250,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: _PetTile()),
-                SizedBox(width: 12),
+                SizedBox(width: AppSpace.s12),
                 Expanded(child: _PointTile()),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s12),
           const _TodayFoodCard(),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           const _AdBanner(),
         ],
       ),
@@ -126,74 +136,85 @@ class _PetTile extends ConsumerWidget {
       onTap: () => context.go(AppRoutes.pet),
       color: AppColors.primary,
       radius: AppRadius.cardLg,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -10,
-            bottom: 66,
-            child: Bounce(
-              trigger: pet.fedToday,
-              child: Emoji(pet.species.face, size: 104),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  pet.name,
-                  style: AppText.of(
-                    14,
-                    weight: W.bold,
-                    color: AppColors.onPrimarySub,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FlashText(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // 좁은 기기(카드 폭 170 미만)에서는 펫 그림이 글자를 덮지 않게 줄여서 아래로
+          final narrow = box.maxWidth < _petTileNarrowWidth;
+          return Stack(
+            children: [
+              Positioned(
+                right: -10,
+                bottom: narrow ? 64 : 66,
+                child: Bounce(
                   trigger: pet.fedToday,
-                  normal: pet.hunger(now).label,
-                  flash: '냠냠!',
-                  style: AppText.of(
-                    26,
-                    weight: W.heavy,
-                    color: AppColors.surface,
-                  ),
+                  child: Emoji(pet.species.face, size: narrow ? 84 : 104),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요',
-                  style: AppText.of(
-                    14,
-                    weight: W.semibold,
-                    color: AppColors.onPrimarySub,
-                  ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s20,
+                  AppSpace.s22,
+                  AppSpace.s20,
+                  0,
                 ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: Pressable(
-              onTap: feed,
-              height: 44,
-              radius: AppRadius.button,
-              color: AppColors.surface,
-              child: Center(
-                child: Text(
-                  '먹이 주기',
-                  style: AppText.of(
-                    16,
-                    weight: W.heavy,
-                    color: AppColors.primaryStrong,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pet.name,
+                      style: AppText.of(
+                        AppFontSize.label,
+                        weight: W.bold,
+                        color: AppColors.onPrimarySub,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s2),
+                    FlashText(
+                      trigger: pet.fedToday,
+                      normal: pet.hunger(now).label,
+                      flash: '냠냠!',
+                      style: AppText.of(
+                        AppFontSize.headline1,
+                        weight: W.heavy,
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s4),
+                    Text(
+                      food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요',
+                      style: AppText.of(
+                        AppFontSize.label,
+                        weight: W.semibold,
+                        color: AppColors.onPrimarySub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Pressable(
+                  onTap: feed,
+                  height: 44,
+                  radius: AppRadius.button,
+                  color: AppColors.surface,
+                  child: Center(
+                    child: Text(
+                      '먹이 주기',
+                      style: AppText.of(
+                        AppFontSize.bodyLarge,
+                        weight: W.heavy,
+                        color: AppColors.primaryStrong,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -212,7 +233,7 @@ class _PointTile extends ConsumerWidget {
       onTap: () => context.go(AppRoutes.my),
       color: AppColors.surface,
       radius: AppRadius.cardLg,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -220,28 +241,36 @@ class _PointTile extends ConsumerWidget {
             '내 포인트',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.of(15, weight: W.bold, color: AppColors.sub),
+            style: AppText.of(
+              AppFontSize.body,
+              weight: W.bold,
+              color: AppColors.sub,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: CountUpText(
               value: wallet.points,
               format: formatPoint,
-              style: AppText.of(30, weight: W.heavy),
+              style: AppText.of(AppFontSize.display2, weight: W.heavy),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
           Text(
             '오늘 +${formatPoint(wallet.pointsToday)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppText.of(14, weight: W.bold, color: AppColors.successText),
+            style: AppText.of(
+              AppFontSize.label,
+              weight: W.bold,
+              color: AppColors.successText,
+            ),
           ),
           const Spacer(),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(AppSpace.s10),
             decoration: BoxDecoration(
               color: AppColors.bg,
               borderRadius: BorderRadius.circular(AppRadius.button),
@@ -249,7 +278,7 @@ class _PointTile extends ConsumerWidget {
             child: Row(
               children: [
                 const Emoji(EmojiAsset.wrappedGift, size: 30),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpace.s8),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -257,10 +286,19 @@ class _PointTile extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('선물 상자까지', style: AppText.of(13, weight: W.heavy)),
+                        Text(
+                          '선물 상자까지',
+                          style: AppText.of(
+                            AppFontSize.caption,
+                            weight: W.heavy,
+                          ),
+                        ),
                         Text(
                           daysToGift <= 0 ? '오늘 받을 수 있어요' : '$daysToGift일 남았어요',
-                          style: AppText.of(13, color: AppColors.sub),
+                          style: AppText.of(
+                            AppFontSize.caption,
+                            color: AppColors.sub,
+                          ),
                         ),
                       ],
                     ),
@@ -297,7 +335,12 @@ class _TodayFoodCard extends ConsumerWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s20,
+        AppSpace.s20,
+        AppSpace.s20,
+        AppSpace.s6,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.cardLg),
@@ -314,21 +357,21 @@ class _TodayFoodCard extends ConsumerWidget {
                   color: AppColors.primary,
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.s16),
               Expanded(
                 child: TitleSub(
                   title: '오늘 먹이 $foodToday개 모았어요',
                   sub: left == 0
                       ? '오늘 목표를 채웠어요'
                       : '$left개 더 모으면 ${josa(petName, '가', '이')} 한 칸 자라요',
-                  titleStyle: AppText.of(19, weight: W.heavy),
-                  subStyle: AppText.of(14, color: AppColors.sub),
+                  titleStyle: AppText.of(AppFontSize.title4, weight: W.heavy),
+                  subStyle: AppText.of(AppFontSize.label, color: AppColors.sub),
                   gap: 4,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           _MissionRow(
             emoji: EmojiAsset.spiralCalendar,
             tile: AppColors.primaryTint,
@@ -350,7 +393,7 @@ class _TodayFoodCard extends ConsumerWidget {
             sub: adDone
                 ? '오늘 $adDailyLimit번 다 봤어요'
                 : '$adDailyLimit번 중 $watched번 봤어요',
-            onTap: () => context.go(AppRoutes.benefit),
+            onTap: () => watchAd(context, ref),
           ),
           _MissionRow(
             emoji: EmojiAsset.redQuestionMark,
@@ -404,9 +447,9 @@ class _MissionRow extends StatelessWidget {
             color: tile,
             size: 40,
             emojiSize: 28,
-            radius: 12,
+            radius: AppRadius.tileSm,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpace.s14),
           Expanded(
             child: TitleSub(title: title, sub: sub),
           ),
@@ -430,7 +473,7 @@ class _AdBanner extends StatelessWidget {
     return Pressable(
       onTap: () => context.go(AppRoutes.benefit),
       height: 116,
-      color: AppColors.navy,
+      color: AppColors.inverse,
       radius: AppRadius.cardLg,
       semanticLabel: '제휴 광고: 펫보험 견적만 받아도 3,000P 적립',
       child: Stack(
@@ -441,13 +484,18 @@ class _AdBanner extends StatelessWidget {
             bottom: 0,
             width: 120,
             child: Container(
-              color: AppColors.navySide,
+              color: AppColors.inverseRaised,
               alignment: Alignment.center,
               child: const Emoji(EmojiAsset.shield, size: 72),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 130, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s24,
+              AppSpace.s22,
+              _bannerArtWidth,
+              AppSpace.s16,
+            ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.topLeft,
@@ -461,19 +509,19 @@ class _AdBanner extends StatelessWidget {
                     softWrap: false,
                     overflow: TextOverflow.fade,
                     style: AppText.of(
-                      20,
+                      AppFontSize.title3,
                       weight: W.heavy,
-                      color: AppColors.surface,
+                      color: AppColors.onFill,
                       lineHeight: 26,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.s6),
                   Text(
                     '제휴 광고 자리',
                     style: AppText.of(
-                      13,
+                      AppFontSize.caption,
                       weight: W.semibold,
-                      color: AppColors.navySub,
+                      color: AppColors.onInverseSub,
                     ),
                   ),
                 ],
@@ -485,15 +533,19 @@ class _AdBanner extends StatelessWidget {
             bottom: 12,
             child: Container(
               height: 24,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0x59000000),
+                color: AppColors.scrim,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
               child: Text(
                 '1 / 3 +',
-                style: AppText.of(12, weight: W.bold, color: AppColors.surface),
+                style: AppText.of(
+                  AppFontSize.caption2,
+                  weight: W.bold,
+                  color: AppColors.onFill,
+                ),
               ),
             ),
           ),
@@ -503,43 +555,19 @@ class _AdBanner extends StatelessWidget {
   }
 }
 
-/// 가로로 넘기는 인기 상품 두 묶음
-class _PopularCarousel extends ConsumerWidget {
-  const _PopularCarousel();
-
-  static const _pageWidth = 330.0;
-  static const _gap = 16.0;
+/// 인기 기프티콘 (가로로 넘기지 않고 한 묶음만)
+class _PopularGifticons extends StatelessWidget {
+  const _PopularGifticons();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final species = ref.watch(petProvider.select((p) => p.species));
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const SnapScrollPhysics(itemExtent: _pageWidth + _gap),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: _pageWidth,
-            child: _PopularPage(
-              title: '${species.label} 보호자들이\n포인트로 많이 바꾼 간식',
-              products: popularSnacks,
-              heroAccent: EmojiAsset.poultryLeg,
-              heroEmoji: EmojiAsset.bone,
-            ),
-          ),
-          const SizedBox(width: _gap),
-          SizedBox(
-            width: _pageWidth,
-            child: _PopularPage(
-              title: '요즘 제일 많이\n바꾸는 기프티콘',
-              products: popularGifticons,
-              heroAccent: EmojiAsset.hotBeverage,
-              heroEmoji: EmojiAsset.cupWithStraw,
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
+      child: _PopularPage(
+        title: '요즘 제일 많이\n바꾸는 기프티콘',
+        products: popularGifticons,
+        heroAccent: EmojiAsset.hotBeverage,
+        heroEmoji: EmojiAsset.cupWithStraw,
       ),
     );
   }
@@ -564,8 +592,15 @@ class _PopularPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: AppText.of(23, weight: W.heavy, lineHeight: 31)),
-        const SizedBox(height: 18),
+        Text(
+          title,
+          style: AppText.of(
+            AppFontSize.headline3,
+            weight: W.heavy,
+            lineHeight: 31,
+          ),
+        ),
+        const SizedBox(height: AppSpace.s18),
         Pressable(
           onTap: () => context.push(AppRoutes.exchange(top.id)),
           height: 200,
@@ -597,21 +632,25 @@ class _PopularPage extends StatelessWidget {
                     Text(
                       '이번 주 1위',
                       style: AppText.of(
-                        14,
+                        AppFontSize.label,
                         weight: W.semibold,
                         color: AppColors.primaryStrong,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.s4),
                     Text(
-                      top.name,
-                      style: AppText.of(20, weight: W.heavy, lineHeight: 27),
+                      keepAll(top.name),
+                      style: AppText.of(
+                        AppFontSize.title3,
+                        weight: W.heavy,
+                        lineHeight: 27,
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Text(
                       formatPoint(top.price),
                       style: AppText.of(
-                        16,
+                        AppFontSize.bodyLarge,
                         weight: W.heavy,
                         color: AppColors.primaryStrong,
                       ),
@@ -635,24 +674,30 @@ class _PopularPage extends StatelessWidget {
                   emojiSize: 44,
                   radius: AppRadius.button,
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpace.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         products[i].category,
-                        style: AppText.of(14, color: AppColors.sub),
+                        style: AppText.of(
+                          AppFontSize.label,
+                          color: AppColors.sub,
+                        ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.s2),
                       Text(
                         products[i].name,
-                        style: AppText.of(17, weight: W.medium),
+                        style: AppText.of(
+                          AppFontSize.subtitle,
+                          weight: W.medium,
+                        ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.s2),
                       Text(
                         formatPoint(products[i].price),
-                        style: AppText.of(19, weight: W.heavy),
+                        style: AppText.of(AppFontSize.title4, weight: W.heavy),
                       ),
                     ],
                   ),
@@ -660,7 +705,7 @@ class _PopularPage extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         GrayWideButton(
           label: '더보기',
           semanticLabel: '${title.replaceAll('\n', ' ')} 더보기',
@@ -670,3 +715,9 @@ class _PopularPage extends StatelessWidget {
     );
   }
 }
+
+/// 배너 오른쪽 그림이 차지하는 폭
+const _bannerArtWidth = 130.0;
+
+/// 홈 펫 카드가 이 폭보다 좁으면 펫 그림을 줄인다
+const _petTileNarrowWidth = 170.0;

@@ -17,7 +17,7 @@ class LoginScreen extends StatelessWidget {
     void next() => context.push(AppRoutes.terms);
 
     return FlowScaffold(
-      header: const SizedBox(height: 100),
+      header: const SizedBox(height: _headerHeight),
       body: Column(
         children: [
           Container(
@@ -26,7 +26,7 @@ class LoginScreen extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.primary,
-              borderRadius: BorderRadius.circular(36),
+              borderRadius: BorderRadius.circular(AppRadius.logo),
             ),
             child: const Emoji(
               EmojiAsset.babyChick,
@@ -34,16 +34,24 @@ class LoginScreen extends StatelessWidget {
               semanticLabel: '더기',
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpace.s28),
           Text(
             '덕분에',
-            style: AppText.of(34, weight: W.heavy, letterSpacingEm: -0.03),
+            style: AppText.of(
+              AppFontSize.display1,
+              weight: W.heavy,
+              letterSpacingEm: -0.03,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Text(
             '매일 출석하고 펫 키우면\n포인트가 쌓여요',
             textAlign: TextAlign.center,
-            style: AppText.of(17, color: AppColors.sub, lineHeight: 26),
+            style: AppText.of(
+              AppFontSize.subtitle,
+              color: AppColors.sub,
+              lineHeight: 26,
+            ),
           ),
         ],
       ),
@@ -54,24 +62,24 @@ class LoginScreen extends StatelessWidget {
           _LoginButton(
             label: '카카오 로그인',
             color: AppColors.kakao,
-            textColor: const Color(0xD9000000),
+            textColor: AppColors.kakaoLabel,
             logo: const KakaoSymbol(),
             onTap: next,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           _LoginButton(
             label: 'Google 계정으로 로그인',
             color: AppColors.surface,
             textColor: AppColors.ink,
             logo: const GoogleG(),
-            border: Border.all(color: const Color(0xFFDADADA)),
+            border: Border.all(color: AppColors.googleBorder),
             onTap: next,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.s18),
           Text(
             '만 14세 이상만 가입할 수 있어요',
             textAlign: TextAlign.center,
-            style: AppText.of(13, color: AppColors.sub),
+            style: AppText.of(AppFontSize.caption, color: AppColors.sub),
           ),
         ],
       ),
@@ -109,13 +117,17 @@ class _LoginButton extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox.square(dimension: 22, child: Center(child: logo)),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpace.s8),
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
-                style: AppText.of(17, weight: W.bold, color: textColor),
+                style: AppText.of(
+                  AppFontSize.subtitle,
+                  weight: W.bold,
+                  color: textColor,
+                ),
               ),
             ),
           ),
@@ -124,3 +136,6 @@ class _LoginButton extends StatelessWidget {
     );
   }
 }
+
+/// 로고 위 빈 헤더 높이
+const _headerHeight = 100.0;

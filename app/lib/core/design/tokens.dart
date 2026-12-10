@@ -11,44 +11,90 @@ const appOverlayStyle = SystemUiOverlayStyle(
   systemNavigationBarDividerColor: Color(0x00000000),
 );
 
-/// 시안 tokens.json 을 옮긴 값. 화면 코드에서는 색·크기를 직접 쓰지 않고 여기 값을 쓴다.
+/// 색. 화면 코드에서는 색 값을 직접 쓰지 않고 이 이름(역할)을 쓴다.
+///
+/// 테마를 바꿀 때는 아래 `BRAND` 블록만 바뀐다. 손으로 고치지 말고
+/// `python3 tool/brand.py "#RRGGBB"` 로 다시 만들면 앱 아이콘·스플래시까지 함께 바뀐다.
 abstract final class AppColors {
-  static const primary = Color(0xFF4B5CF0);
-  static const primaryStrong = Color(0xFF3D4FE0);
-  static const primaryDeep = Color(0xFF2F3FC4);
-  static const primaryTint = Color(0xFFEEF0FE);
-  static const onPrimarySub = Color(0xFFE3E6FD);
-  static const mascotTint = Color(0xFFFFF1C9);
-  static const ink = Color(0xFF222222);
-  // #767676 은 흰 바탕만 4.5:1 을 넘어서, 회색·연보라 바탕에서도 넘도록 조금 진하게
-  static const sub = Color(0xFF6B6B6B);
-  static const bg = Color(0xFFF4F4F4);
-  static const line = Color(0xFFEEEEEE);
-  static const surface = Color(0xFFFFFFFF);
-  static const navy = Color(0xFF0A0A55);
-  static const tabInactive = Color(0xFF3D404A);
-  static const danger = Color(0xFFE5484D);
-  static const success = Color(0xFF1E9A64);
+  // BRAND:START (tool/brand.py 가 다시 쓰는 구간)
+  /// 브랜드 기준색. 주 버튼, 강조 카드, 진행 바
+  static const primary = Color(0xFFF26B1D);
 
-  // 토큰에는 없지만 시안에 쓰인 보조 색
-  static const successText = Color(0xFF1E7A53);
-  static const chevron = Color(0xFFBDBDBD);
+  /// 누른 상태, 흰 바탕 위 브랜드색 글자
+  static const primaryStrong = Color(0xFFB25015);
+
+  /// 더 진한 단계 (브랜드 카드 위 겹친 요소)
+  static const primaryDeep = Color(0xFF83411C);
+
+  /// 아주 연한 바탕 (선택된 칸, 안내 박스)
+  static const primaryTint = Color(0xFFFEF4EE);
+
+  /// 연한 바탕 (아바타 원, 큰 그림 자리)
+  static const primarySoft = Color(0xFFFDECE2);
+
+  /// 브랜드색 채움 위 글자·아이콘
+  static const onPrimary = Color(0xFFFFFFFF);
+
+  /// 브랜드색 채움 위 보조 글자
+  static const onPrimarySub = Color(0xFFFFFFFF);
+
+  /// 어두운 강조 카드 (브랜드 색조의 아주 진한 색)
+  static const inverse = Color(0xFF55270C);
+
+  /// 어두운 강조 카드 안의 겹친 면
+  static const inverseRaised = Color(0xFF7B3D19);
+
+  /// 어두운 강조 카드 위 보조 글자
+  static const onInverseSub = Color(0xFFF4D8C8);
+  // BRAND:END
+
+  /// 글자·바탕 (브랜드와 상관없는 중립색)
+  static const ink = Color(0xFF222222);
+  // #767676 은 흰 바탕만 4.5:1 을 넘어서, 회색·연한 바탕에서도 넘도록 조금 진하게
+  static const sub = Color(0xFF6B6B6B);
   static const placeholder = Color(0xFF8A8A8A);
+  static const bg = Color(0xFFF4F4F4);
+  static const surface = Color(0xFFFFFFFF);
+
+  /// 사진·그림 위에 얹는 반투명 흰 판
+  static const surfaceTranslucent = Color(0xF0FFFFFF);
+
+  /// 사진·그림 위 글자 밑에 까는 반투명 검정
+  static const scrim = Color(0x59000000);
+
+  /// 브랜드색이 아닌 채움(먹색, 정답·오답 원, 회색 원) 위 흰 글자·아이콘
+  static const onFill = Color(0xFFFFFFFF);
+
+  static const tabInactive = Color(0xFF3D404A);
+
+  /// 선·테두리
+  static const line = Color(0xFFEEEEEE);
   static const border = Color(0xFFDDDDDD);
   static const borderSoft = Color(0xFFE6E6E6);
   static const checkboxBorder = Color(0xFFD0D0D0);
   static const dashed = Color(0xFFD9D9D9);
+  static const chevron = Color(0xFFBDBDBD);
   static const bell = Color(0xFFC4C4C4);
-  static const navySide = Color(0xFF1B1B7A);
-  static const navySub = Color(0xFFC9C9F2);
-  static const kakao = Color(0xFFFEE500);
+
+  /// 상태
+  static const danger = Color(0xFFE5484D);
+  static const success = Color(0xFF1E9A64);
+  static const successText = Color(0xFF1E7A53);
   static const wrong = Color(0xFFD33A5A);
   static const wrongText = Color(0xFFB42345);
   static const wrongTint = Color(0xFFFDECEF);
   static const rightText = Color(0xFF157A4D);
   static const rightTint = Color(0xFFE8F6EF);
 
-  /// 아이콘·상품 타일 배경 (시안에서 쓴 연한 색들)
+  /// 다른 회사 브랜드색 (바꾸지 않는다)
+  static const kakao = Color(0xFFFEE500);
+  static const kakaoLabel = Color(0xD9000000);
+  static const googleBorder = Color(0xFFDADADA);
+
+  /// 마스코트(병아리) 바탕
+  static const mascotTint = Color(0xFFFFF1C9);
+
+  /// 그림용 색: 아이콘·상품 타일 배경 (브랜드와 상관없는 파스텔)
   static const tileSky = Color(0xFFE3F4FD);
   static const tileYellow = Color(0xFFFFF6D6);
   static const tileMint = Color(0xFFDDF2E8);
@@ -58,30 +104,149 @@ abstract final class AppColors {
   static const tileLilac = Color(0xFFF1ECF8);
   static const tileSage = Color(0xFFEDF6EE);
   static const tileLatte = Color(0xFFEFE6DD);
+
+  /// 그림용 색: 펫 방 (벽 아래 나무 바닥, 바닥 경계선, 러그)
+  static const roomFloor = Color(0xFFE9C9A0);
+  static const roomFloorEdge = Color(0xFFD6B086);
+  static const roomRug = Color(0xFFF4A38C);
 }
 
+/// 모서리 둥글기. 화면에서는 숫자 대신 역할 이름을 쓴다.
 abstract final class AppRadius {
+  /// 체크박스
+  static const checkbox = 7.0;
   static const chip = 10.0;
   static const input = 12.0;
+
+  /// 작은 버튼 (높이 48 이하)
+  static const buttonSm = 12.0;
+
+  /// 작은 이모지 타일 (40)
+  static const tileSm = 12.0;
   static const button = 14.0;
   static const tile = 16.0;
+
+  /// 화면 아래 큰 주 버튼
+  static const cta = 16.0;
+
+  /// 말풍선 (꼬리 쪽 모서리는 bubbleTail)
+  static const bubble = 16.0;
+  static const bubbleTail = 4.0;
   static const cardSm = 18.0;
   static const card = 20.0;
+
+  /// 펫 화면의 큰 버튼 (높이 96)
+  static const buttonLg = 22.0;
   static const cardLg = 24.0;
+
+  /// 화면 가운데 큰 그림 자리 (160~180)
+  static const art = 28.0;
+
+  /// 화면 가운데 더 큰 그림 자리 (120~200, 보상 화면)
+  static const artLg = 32.0;
+
+  /// 로그인 화면 로고
+  static const logo = 36.0;
+
+  /// 둥근 끝 (원, 알약 모양)
   static const pill = 9999.0;
 }
 
+/// 간격 단계. 여백(EdgeInsets)과 사이 간격(SizedBox)은 숫자 대신 이 값을 쓴다.
+/// 단계는 이름이 곧 값이라 바꾸지 않고, 화면의 느낌을 정하는 값은 아래 역할 이름으로 바꾼다.
 abstract final class AppSpace {
-  static const screenX = 16.0;
-  static const cardPad = 20.0;
-  static const sectionGap = 44.0;
-  static const rowGap = 14.0;
+  static const s2 = 2.0;
+  static const s4 = 4.0;
+  static const s6 = 6.0;
+  static const s8 = 8.0;
+  static const s10 = 10.0;
+  static const s12 = 12.0;
+  static const s14 = 14.0;
+  static const s16 = 16.0;
+  static const s18 = 18.0;
+  static const s20 = 20.0;
+  static const s22 = 22.0;
+  static const s24 = 24.0;
+  static const s28 = 28.0;
+  static const s32 = 32.0;
+  static const s36 = 36.0;
+  static const s40 = 40.0;
+  static const s44 = 44.0;
+  static const s48 = 48.0;
+  static const s60 = 60.0;
+
+  /// 역할: 흐름 화면 좌우 여백
+  static const screenX = s16;
+
+  /// 역할: 카드 안쪽 여백
+  static const cardPad = s20;
+
+  /// 역할: 섹션 사이 간격
+  static const sectionGap = s44;
+
+  /// 역할: 목록 줄 사이 간격
+  static const rowGap = s14;
 }
 
 abstract final class AppSize {
   static const buttonHeight = 56.0;
   static const ctaHeight = 58.0;
   static const listThumb = 72.0;
+}
+
+/// 글자 크기 단계. 화면에서는 숫자 대신 이 이름을 쓴다.
+/// 단계 값을 바꾸면 그 단계를 쓰는 모든 글자가 함께 바뀐다.
+abstract final class AppFontSize {
+  /// 배지, 아주 작은 보조 글자
+  static const caption2 = 12.0;
+
+  /// 캡션, 날짜·메타 정보
+  static const caption = 13.0;
+
+  /// 보조 본문, 작은 버튼
+  static const label = 14.0;
+
+  /// 본문
+  static const body = 15.0;
+
+  /// 큰 본문, 중간 버튼
+  static const bodyLarge = 16.0;
+
+  /// 목록 제목, 큰 버튼
+  static const subtitle = 17.0;
+
+  /// 흐름 화면 제목, 목록 큰 제목
+  static const title5 = 18.0;
+
+  /// 카드·섹션 제목, 주 버튼
+  static const title4 = 19.0;
+
+  /// 시트 제목, 탭 화면 소제목
+  static const title3 = 20.0;
+
+  /// 펫 이름, 안내 카드 제목
+  static const title2 = 21.0;
+
+  /// 상품 이름 (쿠폰)
+  static const title1 = 22.0;
+
+  /// 섹션 큰 제목
+  static const headline3 = 23.0;
+
+  /// 탭 화면 제목, 퀴즈 문제
+  static const headline2 = 24.0;
+
+  /// 온보딩 화면 제목, 강조 카드 숫자
+  static const headline1 = 26.0;
+
+  /// 큰 숫자 (포인트), 보상 화면 제목
+  static const display2 = 30.0;
+
+  /// 로그인 화면 서비스 이름
+  static const display1 = 34.0;
+
+  /// 광고 보너스 큰 숫자
+  static const hero = 44.0;
 }
 
 /// 글꼴은 Pretendard 하나, 자간 -0.02em.

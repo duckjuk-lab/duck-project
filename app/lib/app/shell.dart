@@ -16,7 +16,7 @@ class AppShell extends StatelessWidget {
   static const _tabs = [
     (label: '홈', icon: AppIconData.home),
     (label: '혜택', icon: AppIconData.gift),
-    (label: '펫', icon: AppIconData.duckFoot),
+    (label: '펫', icon: AppIconData.paw),
     (label: 'MY', icon: AppIconData.person),
   ];
 
@@ -34,8 +34,8 @@ class AppShell extends StatelessWidget {
           ),
           child: Padding(
             padding: EdgeInsets.only(
-              top: 10,
-              bottom: math.max(bottomInset, 12),
+              top: AppSpace.s10,
+              bottom: math.max(bottomInset, AppSpace.s12),
             ),
             child: Row(
               children: [
@@ -82,7 +82,7 @@ class _TabItem extends StatelessWidget {
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
-        radius: 36,
+        radius: _rippleRadius,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -92,11 +92,11 @@ class _TabItem extends StatelessWidget {
               color: AppColors.tabInactive,
               filled: selected,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             Text(
               label,
               style: AppText.of(
-                13,
+                AppFontSize.caption,
                 weight: W.semibold,
                 color: AppColors.tabInactive,
               ),
@@ -107,3 +107,6 @@ class _TabItem extends StatelessWidget {
     );
   }
 }
+
+/// 탭 버튼을 눌렀을 때 물결이 퍼지는 반지름
+const _rippleRadius = 36.0;

@@ -34,14 +34,14 @@ class QuizScreen extends ConsumerWidget {
           PrimaryCta(
             label: '광고 보고 보너스 받기',
             caption: '1~10P 더, 확률 공개',
-            fontSize: 18,
+            fontSize: AppFontSize.title5,
             onPressed: () {
               // 광고 SDK 연동 전: 시청 완료로 바로 처리
               ref.read(adProvider.notifier).completeWatch();
               context.pushReplacement(AppRoutes.adBonus);
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           SubtleButton(label: '다음에 할게요', onPressed: close),
         ],
       );
@@ -51,10 +51,10 @@ class QuizScreen extends ConsumerWidget {
         children: [
           PrimaryCta(
             label: state.retried ? '오늘 다시 풀기를 썼어요' : '광고 보고 다시 풀기',
-            fontSize: 18,
+            fontSize: AppFontSize.title5,
             onPressed: state.retried ? null : controller.retry,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           SubtleButton(label: '괜찮아요, 내일 풀게요', onPressed: close),
         ],
       );
@@ -65,20 +65,33 @@ class QuizScreen extends ConsumerWidget {
       leading: FlowLeading.close,
       onLeading: close,
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s12,
+          AppSpace.s20,
+          0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               quiz.category,
-              style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+              style: AppText.of(
+                AppFontSize.label,
+                weight: W.bold,
+                color: AppColors.sub,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.s6),
             Text(
               quiz.question,
-              style: AppText.of(24, weight: W.heavy, lineHeight: 33),
+              style: AppText.of(
+                AppFontSize.headline2,
+                weight: W.heavy,
+                lineHeight: 33,
+              ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: AppSpace.s22),
             for (var i = 0; i < quiz.options.length; i++) ...[
               _Option(
                 index: i,
@@ -90,12 +103,13 @@ class QuizScreen extends ConsumerWidget {
                     : _Mark.none,
                 onTap: answered ? null : () => controller.answer(i),
               ),
-              if (i < quiz.options.length - 1) const SizedBox(height: 10),
+              if (i < quiz.options.length - 1)
+                const SizedBox(height: AppSpace.s10),
             ],
             if (answered) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(AppSpace.s18),
                 decoration: BoxDecoration(
                   color: correct ? AppColors.primaryTint : AppColors.bg,
                   borderRadius: BorderRadius.circular(AppRadius.cardSm),
@@ -109,9 +123,9 @@ class QuizScreen extends ConsumerWidget {
                       : state.retried
                       ? '내일 새 문제로 다시 만나요.'
                       : '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.',
-                  titleStyle: AppText.of(18, weight: W.heavy),
+                  titleStyle: AppText.of(AppFontSize.title5, weight: W.heavy),
                   subStyle: AppText.of(
-                    14,
+                    AppFontSize.label,
                     color: AppColors.sub,
                     lineHeight: 20,
                   ),
@@ -174,7 +188,10 @@ class _Option extends StatelessWidget {
           color: AppColors.bg,
           shape: BoxShape.circle,
         ),
-        child: Text('${index + 1}', style: AppText.of(13, weight: W.heavy)),
+        child: Text(
+          '${index + 1}',
+          style: AppText.of(AppFontSize.caption, weight: W.heavy),
+        ),
       ),
       _Mark.right => _circleIcon(AppColors.success, AppIconData.check, 16),
       _Mark.wrong => _circleIcon(AppColors.wrong, AppIconData.close, 14),
@@ -186,15 +203,19 @@ class _Option extends StatelessWidget {
       radius: AppRadius.button,
       color: bg,
       border: border,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
       semanticLabel: '${index + 1}번 $label',
       child: Row(
         children: [
           badge,
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.s12),
           Text(
             label,
-            style: AppText.of(17, weight: weight, color: textColor),
+            style: AppText.of(
+              AppFontSize.subtitle,
+              weight: weight,
+              color: textColor,
+            ),
           ),
         ],
       ),
@@ -207,12 +228,7 @@ class _Option extends StatelessWidget {
       height: 26,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: AppIcon(
-        icon,
-        size: size,
-        color: AppColors.surface,
-        strokeWidth: 3,
-      ),
+      child: AppIcon(icon, size: size, color: AppColors.onFill, strokeWidth: 3),
     );
   }
 }

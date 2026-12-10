@@ -19,4 +19,10 @@ void main() {
     expect(koreanDays(3), '사흘');
     expect(koreanDays(12), '12일');
   });
+
+  test('keepAll 은 띄어쓰기에서만 줄을 바꾸게 한다', () {
+    const wj = '\u2060';
+    expect(keepAll('먹이가 생겨요'), '먹$wj이$wj가 생$wj겨$wj요');
+    expect(keepAll('1개').replaceAll(wj, ''), '1개');
+  });
 }

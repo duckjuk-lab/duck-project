@@ -23,7 +23,7 @@ class FirstPointScreen extends ConsumerWidget {
     final pet = ref.watch(petProvider);
 
     return FlowScaffold(
-      header: const SizedBox(height: 72),
+      header: const SizedBox(height: _headerHeight),
       body: Column(
         children: [
           Container(
@@ -32,11 +32,11 @@ class FirstPointScreen extends ConsumerWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.primaryTint,
-              borderRadius: BorderRadius.circular(32),
+              borderRadius: BorderRadius.circular(AppRadius.artLg),
             ),
             child: Emoji(pet.species.face, size: 168, semanticLabel: pet.name),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpace.s28),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -44,29 +44,33 @@ class FirstPointScreen extends ConsumerWidget {
                 angle: -10 * math.pi / 180,
                 child: const DuckFootStamp(size: 22),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: AppSpace.s6),
               Text(
                 '첫 출석 완료',
                 style: AppText.of(
-                  16,
+                  AppFontSize.bodyLarge,
                   weight: W.bold,
                   color: AppColors.primaryStrong,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Text(
             '${josa(pet.name, '를', '을')} 만났어요\n${attendancePoints}P를 드릴게요',
             textAlign: TextAlign.center,
-            style: AppText.of(30, weight: W.heavy, lineHeight: 40),
+            style: AppText.of(
+              AppFontSize.display2,
+              weight: W.heavy,
+              lineHeight: 40,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Text(
             '내일도 오면 발자국이 하나 더 찍혀요',
-            style: AppText.of(16, color: AppColors.sub),
+            style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpace.s28),
           const MascotBubble(
             message: '매일 같이 키워요, 꽥!',
             bubbleColor: AppColors.bg,
@@ -80,3 +84,6 @@ class FirstPointScreen extends ConsumerWidget {
     );
   }
 }
+
+/// 헤더 자리 높이 (뒤로 가기 없는 화면)
+const _headerHeight = 72.0;

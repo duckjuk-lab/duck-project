@@ -25,11 +25,11 @@ class CouponScreen extends ConsumerWidget {
         title: '기프티콘',
         onLeading: close,
         body: Padding(
-          padding: const EdgeInsets.only(top: 120),
+          padding: const EdgeInsets.only(top: _emptyTop),
           child: Center(
             child: Text(
               '기프티콘을 찾을 수 없어요',
-              style: AppText.of(16, color: AppColors.sub),
+              style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
             ),
           ),
         ),
@@ -43,7 +43,12 @@ class CouponScreen extends ConsumerWidget {
       title: '기프티콘',
       onLeading: close,
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s8,
+          AppSpace.s20,
+          0,
+        ),
         child: Column(
           children: [
             Opacity(
@@ -53,17 +58,26 @@ class CouponScreen extends ConsumerWidget {
                 color: p.tile,
                 size: 180,
                 emojiSize: 112,
-                radius: 28,
+                radius: AppRadius.art,
               ),
             ),
-            const SizedBox(height: 18),
-            Text(p.brand, style: AppText.of(15, color: AppColors.sub)),
-            const SizedBox(height: 4),
-            Text(p.name, style: AppText.of(22, weight: W.heavy)),
-            const SizedBox(height: 22),
+            const SizedBox(height: AppSpace.s18),
+            Text(
+              p.brand,
+              style: AppText.of(AppFontSize.body, color: AppColors.sub),
+            ),
+            const SizedBox(height: AppSpace.s4),
+            Text(
+              p.name,
+              style: AppText.of(AppFontSize.title1, weight: W.heavy),
+            ),
+            const SizedBox(height: AppSpace.s22),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.s16,
+                vertical: AppSpace.s20,
+              ),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(color: AppColors.borderSoft),
@@ -80,11 +94,11 @@ class CouponScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpace.s10),
                   Text(
                     coupon.barcode,
                     style: AppText.of(
-                      17,
+                      AppFontSize.subtitle,
                       weight: W.bold,
                       letterSpacingEm: 0,
                     ).copyWith(letterSpacing: 3),
@@ -92,9 +106,12 @@ class CouponScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.s14),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.s16,
+                vertical: AppSpace.s14,
+              ),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.button),
@@ -104,23 +121,27 @@ class CouponScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       coupon.used ? '상태' : '쓸 수 있는 기간',
-                      style: AppText.of(15, color: AppColors.sub),
+                      style: AppText.of(AppFontSize.body, color: AppColors.sub),
                     ),
                   ),
                   Text(
                     coupon.used
                         ? '사용 완료'
                         : '${until.year}년 ${until.month}월 ${until.day}일까지',
-                    style: AppText.of(15, weight: W.bold),
+                    style: AppText.of(AppFontSize.body, weight: W.bold),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.s14),
             Text(
               '매장에서 바코드를 보여주세요. 다 쓰면 기프티콘함에서 사용 완료로 바뀌어요.',
               textAlign: TextAlign.center,
-              style: AppText.of(14, color: AppColors.sub, lineHeight: 21),
+              style: AppText.of(
+                AppFontSize.label,
+                color: AppColors.sub,
+                lineHeight: 21,
+              ),
             ),
           ],
         ),
@@ -175,3 +196,6 @@ class _BarcodePainter extends CustomPainter {
   @override
   bool shouldRepaint(_BarcodePainter old) => old.code != code;
 }
+
+/// 쿠폰이 없을 때 안내 문구 위 여백
+const _emptyTop = 120.0;

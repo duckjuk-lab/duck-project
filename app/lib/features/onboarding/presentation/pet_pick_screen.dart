@@ -26,7 +26,12 @@ class PetPickScreen extends ConsumerWidget {
     return FlowScaffold(
       header: const StepHeader(step: 2),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s32,
+          AppSpace.s20,
+          0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -34,7 +39,7 @@ class PetPickScreen extends ConsumerWidget {
               title: '덕분에에서 함께 키울\n친구를 골라주세요',
               description: '매일 먹이를 주면 30일쯤 다 자라요',
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: AppSpace.s32),
             Row(
               children: [
                 for (final s in PetSpecies.values) ...[
@@ -46,7 +51,12 @@ class PetPickScreen extends ConsumerWidget {
                           ? AppColors.primaryTint
                           : AppColors.bg,
                       border: selectedBorder(s == selected),
-                      padding: const EdgeInsets.fromLTRB(0, 18, 0, 14),
+                      padding: const EdgeInsets.fromLTRB(
+                        0,
+                        AppSpace.s18,
+                        0,
+                        AppSpace.s14,
+                      ),
                       semanticLabel: s.label,
                       selected: s == selected,
                       child: Stack(
@@ -56,10 +66,13 @@ class PetPickScreen extends ConsumerWidget {
                             child: Column(
                               children: [
                                 Emoji(s.face, size: 85),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: AppSpace.s6),
                                 Text(
                                   s.label,
-                                  style: AppText.of(16, weight: W.heavy),
+                                  style: AppText.of(
+                                    AppFontSize.bodyLarge,
+                                    weight: W.heavy,
+                                  ),
                                 ),
                               ],
                             ),
@@ -79,7 +92,7 @@ class PetPickScreen extends ConsumerWidget {
                                 child: const AppIcon(
                                   AppIconData.check,
                                   size: 15,
-                                  color: AppColors.surface,
+                                  color: AppColors.onPrimary,
                                   strokeWidth: 3,
                                 ),
                               ),
@@ -88,29 +101,10 @@ class PetPickScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (s != PetSpecies.values.last) const SizedBox(width: 10),
+                  if (s != PetSpecies.values.last)
+                    const SizedBox(width: AppSpace.s10),
                 ],
               ],
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.bg,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-              ),
-              child: Row(
-                children: [
-                  const MascotAvatar(),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '다 키우면 제휴 간식 쿠폰을 받아요.\n그다음엔 새 친구를 키울 수 있어요.',
-                      style: AppText.of(14, weight: W.semibold, lineHeight: 20),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
         ),
@@ -118,8 +112,10 @@ class PetPickScreen extends ConsumerWidget {
       bottom: PrimaryCta(
         label: '다음',
         onPressed: () {
-          controller.selectSpecies(selected);
-          context.push(AppRoutes.petName);
+          controller
+            ..selectSpecies(selected)
+            ..finish();
+          context.go(AppRoutes.firstPoint);
         },
       ),
     );

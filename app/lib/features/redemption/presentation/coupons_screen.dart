@@ -43,7 +43,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           ChoiceChipRow<_CouponTab>(
             values: _CouponTab.values,
             selected: _tab,
@@ -52,7 +52,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                 : t.label,
             onSelected: (t) => setState(() => _tab = t),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.s8),
           if (shown.isEmpty)
             _tab == _CouponTab.usable
                 ? EmptyState(
@@ -68,7 +68,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                   )
           else
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
               child: Column(
                 children: [
                   for (final c in shown)
@@ -86,27 +86,33 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                               emojiSize: 44,
                               radius: AppRadius.button,
                             ),
-                            const SizedBox(width: 16),
+                            const SizedBox(width: AppSpace.s16),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     c.product.brand,
-                                    style: AppText.of(14, color: AppColors.sub),
+                                    style: AppText.of(
+                                      AppFontSize.label,
+                                      color: AppColors.sub,
+                                    ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: AppSpace.s2),
                                   Text(
                                     c.product.name,
-                                    style: AppText.of(17, weight: W.semibold),
+                                    style: AppText.of(
+                                      AppFontSize.subtitle,
+                                      weight: W.semibold,
+                                    ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: AppSpace.s2),
                                   Text(
                                     c.used
                                         ? '사용 완료'
                                         : '${c.validUntil.year}.${c.validUntil.month}.${c.validUntil.day}까지',
                                     style: AppText.of(
-                                      14,
+                                      AppFontSize.label,
                                       weight: W.bold,
                                       color: c.used
                                           ? AppColors.sub

@@ -1,8 +1,10 @@
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/core/clock.dart';
+import 'package:duck_app/features/pet/application/pet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:duck_app/core/design/widgets.dart';
 
 final _now = DateTime(2026, 12, 9, 10);
 
@@ -30,7 +32,7 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('온보딩을 마치면 고른 펫 이름으로 홈이 열린다', (tester) async {
+  testWidgets('온보딩을 마치면 고른 펫의 고정 이름으로 홈이 열린다', (tester) async {
     await _pumpApp(tester);
 
     expect(find.text('덕분에'), findsOneWidget);
@@ -42,23 +44,20 @@ void main() {
     await _tap(tester, '필수 항목 모두 동의');
     await _tap(tester, '다음');
 
-    expect(find.text('1 / 4'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
     await _tap(tester, '고양이랑 살아요');
     await _tap(tester, '다음');
 
-    expect(find.text('2 / 4'), findsOneWidget);
+    // 이름은 짓지 않고 펫마다 정해진 이름을 쓴다
+    expect(find.text('2 / 3'), findsOneWidget);
     await _tap(tester, '고양이');
     await _tap(tester, '다음');
 
-    expect(find.text('고양이 이름을 지어주세요'), findsOneWidget);
-    await tester.enterText(find.byType(EditableText), '나비');
-    await tester.pumpAndSettle();
-    await _tap(tester, '나비로 할게요');
-
-    expect(find.text('나비를 만났어요\n5P를 드릴게요'), findsOneWidget);
+    final name = PetSpecies.cat.petName;
+    expect(find.text('$name를 만났어요\n5P를 드릴게요'), findsOneWidget);
     await _tap(tester, '시작하기');
 
-    expect(find.text('나비'), findsWidgets);
+    expect(find.text(name), findsWidgets);
     expect(find.text('12,480P'), findsOneWidget);
   });
 
@@ -161,5 +160,19 @@ void main() {
     await tester.tap(find.text('먹이 주기'));
     await tester.pumpAndSettle();
     expect(find.text('먹이가 다 떨어졌어요'), findsOneWidget);
+  });
+
+  testWidgets('더기 말풍선을 누르면 광고 보기로 이어진다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, '카카오 로그인');
+    await _tap(tester, '필수 항목 모두 동의');
+    await _tap(tester, '다음');
+    await tester.tap(find.bySemanticsLabel('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    // 예시 상태는 다음 광고까지 4분 12초가 남아 있다
+    await tester.tap(find.byType(MascotBubble).first);
+    await tester.pumpAndSettle();
+    expect(find.text('4분 12초 뒤에 다시 볼 수 있어요'), findsOneWidget);
   });
 }

@@ -53,7 +53,12 @@ class ExchangeScreen extends ConsumerWidget {
       title: '교환하기',
       onLeading: () => context.closeFlow(),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s8,
+          AppSpace.s20,
+          0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -66,33 +71,39 @@ class ExchangeScreen extends ConsumerWidget {
                   emojiSize: 56,
                   radius: AppRadius.cardSm,
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpace.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         product.category,
-                        style: AppText.of(14, color: AppColors.sub),
+                        style: AppText.of(
+                          AppFontSize.label,
+                          color: AppColors.sub,
+                        ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.s2),
                       Text(
                         product.name,
-                        style: AppText.of(19, weight: W.heavy),
+                        style: AppText.of(AppFontSize.title4, weight: W.heavy),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpace.s4),
                       Text(
                         formatPoint(product.price),
-                        style: AppText.of(20, weight: W.heavy),
+                        style: AppText.of(AppFontSize.title3, weight: W.heavy),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.s18,
+                vertical: AppSpace.s4,
+              ),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.cardSm),
@@ -115,25 +126,28 @@ class ExchangeScreen extends ConsumerWidget {
               ),
             ),
             if (!enough) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpace.s12),
               Pressable(
                 onTap: () => context.go(AppRoutes.benefit),
                 color: AppColors.primaryTint,
                 radius: AppRadius.tile,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(AppSpace.s16),
                 child: Row(
                   children: [
                     Expanded(
                       child: TitleSub(
                         title: '${formatPoint(-after)}가 모자라요',
                         sub: '출석, 광고, 퀴즈로 포인트를 모아 보세요',
-                        titleStyle: AppText.of(16, weight: W.heavy),
+                        titleStyle: AppText.of(
+                          AppFontSize.bodyLarge,
+                          weight: W.heavy,
+                        ),
                       ),
                     ),
                     Text(
                       '모으러 가기',
                       style: AppText.of(
-                        14,
+                        AppFontSize.label,
                         weight: W.heavy,
                         color: AppColors.primaryStrong,
                       ),
@@ -142,15 +156,15 @@ class ExchangeScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Text(
               '1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.',
-              style: AppText.of(14, color: AppColors.sub),
+              style: AppText.of(AppFontSize.label, color: AppColors.sub),
             ),
             if (!verified) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpace.s20),
               Container(
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(AppSpace.s18),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.cardSm),
                   border: Border.all(color: AppColors.borderSoft),
@@ -166,20 +180,23 @@ class ExchangeScreen extends ConsumerWidget {
                           color: AppColors.primary,
                           strokeWidth: 2.6,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.s8),
                         Expanded(
                           child: Text(
                             '처음 교환이라 본인인증이 필요해요',
-                            style: AppText.of(16, weight: W.heavy),
+                            style: AppText.of(
+                              AppFontSize.bodyLarge,
+                              weight: W.heavy,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppSpace.s8),
                     Text(
                       '휴대폰 본인인증은 첫 교환 때 한 번만 해요. 한 사람은 한 기기에서 한 계정만 쓸 수 있어요.',
                       style: AppText.of(
-                        14,
+                        AppFontSize.label,
                         color: AppColors.sub,
                         lineHeight: 21,
                       ),
@@ -219,7 +236,7 @@ class _BalanceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
       decoration: BoxDecoration(
         border: divider
             ? const Border(bottom: BorderSide(color: AppColors.borderSoft))
@@ -228,11 +245,18 @@ class _BalanceRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: AppText.of(16, color: AppColors.sub)),
+            child: Text(
+              label,
+              style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
+            ),
           ),
           Text(
             value,
-            style: AppText.of(16, weight: W.bold, color: valueColor),
+            style: AppText.of(
+              AppFontSize.bodyLarge,
+              weight: W.bold,
+              color: valueColor,
+            ),
           ),
         ],
       ),

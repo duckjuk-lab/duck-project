@@ -12,8 +12,14 @@ enum AppIconData {
     '<rect x="4" y="9" width="16" height="11" rx="2"/>'
     '<path d="M3 9h18M12 9v11M12 9c-1.5-3-5-4-5-1.5S10 9 12 9c2 0 5 0 5-1.5S13.5 6 12 9"/>',
   ),
-  duckFoot(
-    '<path d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>',
+
+  /// 발바닥 (펫 탭)
+  paw(
+    '<ellipse cx="5.4" cy="10.6" rx="1.8" ry="2.3" transform="rotate(-22 5.4 10.6)"/>'
+    '<ellipse cx="9.3" cy="6.2" rx="1.9" ry="2.5" transform="rotate(-8 9.3 6.2)"/>'
+    '<ellipse cx="14.7" cy="6.2" rx="1.9" ry="2.5" transform="rotate(8 14.7 6.2)"/>'
+    '<ellipse cx="18.6" cy="10.6" rx="1.8" ry="2.3" transform="rotate(22 18.6 10.6)"/>'
+    '<path d="M12 11.6c-2.8 0-6 3.4-6 6.1 0 1.6 1.2 2.6 2.8 2.6 1.3 0 2.1-.7 3.2-.7s1.9.7 3.2.7c1.6 0 2.8-1 2.8-2.6 0-2.7-3.2-6.1-6-6.1z"/>',
   ),
   person(
     '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-6 7.5-6s6.5 2 7.5 6"/>',
@@ -84,16 +90,16 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-/// 출석 도장으로 쓰는 오리발 (파란 발 + 흰 물갈퀴 선)
+/// 출석 도장으로 쓰는 오리발 (브랜드색 발 + 물갈퀴 선)
 class DuckFootStamp extends StatelessWidget {
   const DuckFootStamp({super.key, this.size = 26});
 
   final double size;
 
-  static const _svg =
+  static final _svg =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-      '<path fill="#4B5CF0" d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>'
-      '<path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke="#FFFFFF" stroke-width="1.1" '
+      '<path fill="${_hex(AppColors.primary)}" d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>'
+      '<path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke="${_hex(AppColors.onPrimary)}" stroke-width="1.1" '
       'fill="none" stroke-linecap="round"/></svg>';
 
   @override
