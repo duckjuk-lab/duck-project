@@ -608,12 +608,7 @@ class _Cashback extends StatelessWidget {
   const _Cashback();
 
   static const _items = [
-    (
-      emoji: EmojiAsset.bone,
-      tile: AppColors.onPrimarySub,
-      label: '반려용품',
-      rate: 5,
-    ),
+    (emoji: EmojiAsset.bone, tile: AppColors.tileRose, label: '반려용품', rate: 5),
     (
       emoji: EmojiAsset.hotBeverage,
       tile: AppColors.tileLatte,
