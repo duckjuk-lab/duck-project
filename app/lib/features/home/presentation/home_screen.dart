@@ -19,6 +19,7 @@ import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
+import '../../rewards/presentation/watch_ad.dart';
 
 /// 홈 (시안 Main)
 class HomeScreen extends StatelessWidget {
@@ -39,7 +40,7 @@ class HomeScreen extends StatelessWidget {
                 children: const [
                   _TopArea(),
                   SizedBox(height: AppSpace.s32),
-                  _PopularCarousel(),
+                  _PopularGifticons(),
                   SizedBox(height: AppSpace.s40),
                 ],
               ),
@@ -51,11 +52,11 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _TopArea extends StatelessWidget {
+class _TopArea extends ConsumerWidget {
   const _TopArea();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       color: AppColors.bg,
       padding: const EdgeInsets.fromLTRB(
@@ -69,10 +70,14 @@ class _TopArea extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                  // 더기나 말풍선을 누르면 바로 광고 보기
+                  child: PlainTap(
+                    onTap: () => watchAd(context, ref),
+                    child: const MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpace.s10),
@@ -131,79 +136,85 @@ class _PetTile extends ConsumerWidget {
       onTap: () => context.go(AppRoutes.pet),
       color: AppColors.primary,
       radius: AppRadius.cardLg,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -10,
-            bottom: 66,
-            child: Bounce(
-              trigger: pet.fedToday,
-              child: Emoji(pet.species.face, size: 104),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.s20,
-              AppSpace.s22,
-              AppSpace.s20,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  pet.name,
-                  style: AppText.of(
-                    AppFontSize.label,
-                    weight: W.bold,
-                    color: AppColors.onPrimarySub,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.s2),
-                FlashText(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // 좁은 기기(카드 폭 170 미만)에서는 펫 그림이 글자를 덮지 않게 줄여서 아래로
+          final narrow = box.maxWidth < _petTileNarrowWidth;
+          return Stack(
+            children: [
+              Positioned(
+                right: -10,
+                bottom: narrow ? 64 : 66,
+                child: Bounce(
                   trigger: pet.fedToday,
-                  normal: pet.hunger(now).label,
-                  flash: '냠냠!',
-                  style: AppText.of(
-                    AppFontSize.headline1,
-                    weight: W.heavy,
-                    color: AppColors.onPrimary,
-                  ),
+                  child: Emoji(pet.species.face, size: narrow ? 84 : 104),
                 ),
-                const SizedBox(height: AppSpace.s4),
-                Text(
-                  food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요',
-                  style: AppText.of(
-                    AppFontSize.label,
-                    weight: W.semibold,
-                    color: AppColors.onPrimarySub,
-                  ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s20,
+                  AppSpace.s22,
+                  AppSpace.s20,
+                  0,
                 ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: Pressable(
-              onTap: feed,
-              height: 44,
-              radius: AppRadius.button,
-              color: AppColors.surface,
-              child: Center(
-                child: Text(
-                  '먹이 주기',
-                  style: AppText.of(
-                    AppFontSize.bodyLarge,
-                    weight: W.heavy,
-                    color: AppColors.primaryStrong,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pet.name,
+                      style: AppText.of(
+                        AppFontSize.label,
+                        weight: W.bold,
+                        color: AppColors.onPrimarySub,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s2),
+                    FlashText(
+                      trigger: pet.fedToday,
+                      normal: pet.hunger(now).label,
+                      flash: '냠냠!',
+                      style: AppText.of(
+                        AppFontSize.headline1,
+                        weight: W.heavy,
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.s4),
+                    Text(
+                      food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요',
+                      style: AppText.of(
+                        AppFontSize.label,
+                        weight: W.semibold,
+                        color: AppColors.onPrimarySub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Pressable(
+                  onTap: feed,
+                  height: 44,
+                  radius: AppRadius.button,
+                  color: AppColors.surface,
+                  child: Center(
+                    child: Text(
+                      '먹이 주기',
+                      style: AppText.of(
+                        AppFontSize.bodyLarge,
+                        weight: W.heavy,
+                        color: AppColors.primaryStrong,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -382,7 +393,7 @@ class _TodayFoodCard extends ConsumerWidget {
             sub: adDone
                 ? '오늘 $adDailyLimit번 다 봤어요'
                 : '$adDailyLimit번 중 $watched번 봤어요',
-            onTap: () => context.go(AppRoutes.benefit),
+            onTap: () => watchAd(context, ref),
           ),
           _MissionRow(
             emoji: EmojiAsset.redQuestionMark,
@@ -544,43 +555,19 @@ class _AdBanner extends StatelessWidget {
   }
 }
 
-/// 가로로 넘기는 인기 상품 두 묶음
-class _PopularCarousel extends ConsumerWidget {
-  const _PopularCarousel();
-
-  static const _pageWidth = 330.0;
-  static const _gap = 16.0;
+/// 인기 기프티콘 (가로로 넘기지 않고 한 묶음만)
+class _PopularGifticons extends StatelessWidget {
+  const _PopularGifticons();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final species = ref.watch(petProvider.select((p) => p.species));
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const SnapScrollPhysics(itemExtent: _pageWidth + _gap),
+  Widget build(BuildContext context) {
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: _pageWidth,
-            child: _PopularPage(
-              title: '${species.label} 보호자들이\n포인트로 많이 바꾼 간식',
-              products: popularSnacks,
-              heroAccent: EmojiAsset.poultryLeg,
-              heroEmoji: EmojiAsset.bone,
-            ),
-          ),
-          const SizedBox(width: _gap),
-          SizedBox(
-            width: _pageWidth,
-            child: _PopularPage(
-              title: '요즘 제일 많이\n바꾸는 기프티콘',
-              products: popularGifticons,
-              heroAccent: EmojiAsset.hotBeverage,
-              heroEmoji: EmojiAsset.cupWithStraw,
-            ),
-          ),
-        ],
+      child: _PopularPage(
+        title: '요즘 제일 많이\n바꾸는 기프티콘',
+        products: popularGifticons,
+        heroAccent: EmojiAsset.hotBeverage,
+        heroEmoji: EmojiAsset.cupWithStraw,
       ),
     );
   }
@@ -652,7 +639,7 @@ class _PopularPage extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpace.s4),
                     Text(
-                      top.name,
+                      keepAll(top.name),
                       style: AppText.of(
                         AppFontSize.title3,
                         weight: W.heavy,
@@ -731,3 +718,6 @@ class _PopularPage extends StatelessWidget {
 
 /// 배너 오른쪽 그림이 차지하는 폭
 const _bannerArtWidth = 130.0;
+
+/// 홈 펫 카드가 이 폭보다 좁으면 펫 그림을 줄인다
+const _petTileNarrowWidth = 170.0;

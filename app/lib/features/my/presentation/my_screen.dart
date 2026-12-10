@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +10,6 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../pet/application/pet.dart';
 import '../../rewards/application/wallet.dart';
-
-/// 초대 코드 (예시)
-const _inviteCode = 'CHOCO27';
 
 /// MY 탭 (시안 My)
 class MyScreen extends ConsumerWidget {
@@ -161,8 +157,6 @@ class MyScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpace.s24),
                     _Padded(_Pets(pet: pet)),
                     const SizedBox(height: AppSpace.s24),
-                    const _Padded(_InviteCard()),
-                    const SizedBox(height: AppSpace.s16),
                     const _Padded(_Menu()),
                   ],
                 ),
@@ -308,80 +302,6 @@ class _Pets extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _InviteCard extends StatelessWidget {
-  const _InviteCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.s20),
-      decoration: BoxDecoration(
-        color: AppColors.primaryTint,
-        borderRadius: BorderRadius.circular(AppRadius.cardLg),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            '친구를 부르면\n둘 다 1,000P',
-            style: AppText.of(
-              AppFontSize.title3,
-              weight: W.heavy,
-              lineHeight: 28,
-            ),
-          ),
-          const SizedBox(height: AppSpace.s6),
-          Text(
-            '친구가 첫 출석을 하면 바로 들어와요',
-            style: AppText.of(AppFontSize.label, color: AppColors.sub),
-          ),
-          const SizedBox(height: AppSpace.s16),
-          Container(
-            height: 52,
-            padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s8, 0),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  '내 코드',
-                  style: AppText.of(AppFontSize.caption, color: AppColors.sub),
-                ),
-                const SizedBox(width: AppSpace.s10),
-                Expanded(
-                  child: Text(
-                    _inviteCode,
-                    style: AppText.of(
-                      AppFontSize.title4,
-                      weight: W.heavy,
-                      letterSpacingEm: 0,
-                    ).copyWith(letterSpacing: 1),
-                  ),
-                ),
-                SmallPrimaryButton(
-                  label: '초대하기',
-                  height: 38,
-                  onTap: () {
-                    Clipboard.setData(const ClipboardData(text: _inviteCode));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('초대 코드를 복사했어요'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -5,12 +5,14 @@ import '../../../core/design/emoji.dart';
 import '../../rewards/application/wallet.dart';
 
 enum PetSpecies {
-  dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog),
-  cat('고양이', EmojiAsset.catFace, EmojiAsset.catFace),
-  duck('오리', EmojiAsset.duck, EmojiAsset.duck);
+  // petName: 사용자가 짓지 않는 고정 이름. 회의에서 정하기 전까지 임시로 모두 '초코'
+  dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog, petName: '초코'),
+  cat('고양이', EmojiAsset.catFace, EmojiAsset.catFace, petName: '초코'),
+  duck('오리', EmojiAsset.duck, EmojiAsset.duck, petName: '초코');
 
-  const PetSpecies(this.label, this.face, this.body);
+  const PetSpecies(this.label, this.face, this.body, {required this.petName});
   final String label;
+  final String petName;
   final EmojiAsset face;
   final EmojiAsset body;
 }

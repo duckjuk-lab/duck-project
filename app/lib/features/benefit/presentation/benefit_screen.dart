@@ -14,6 +14,9 @@ import '../../quiz/application/quiz.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
+import '../../rewards/presentation/watch_ad.dart';
+import '../../../core/korean.dart';
+import '../../../core/design/feedback.dart';
 
 /// 혜택 탭 (시안 Benefit)
 class BenefitScreen extends StatelessWidget {
@@ -186,18 +189,10 @@ class _AdTileState extends ConsumerState<_AdTile> {
 
     void onButton() {
       if (ready) {
-        // 광고 SDK 연동 전: 시청 완료로 바로 처리
-        ref.read(adProvider.notifier).completeWatch();
-        context.push(AppRoutes.adBonus);
+        watchAd(context, ref);
       } else {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(
-              content: Text('다시 볼 수 있을 때 알려드릴게요'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+        // 버튼 글자가 "되면 알려주세요" 라서 시간 대신 알림 안내
+        showToast(context, '다시 볼 수 있을 때 알려드릴게요');
       }
     }
 
@@ -228,7 +223,8 @@ class _AdTileState extends ConsumerState<_AdTile> {
                 ),
                 const SizedBox(height: AppSpace.s6),
                 Text(
-                  '오늘 $adDailyLimit번 중 ${ad.watchedToday}번 봤어요',
+                  keepAll('오늘 $adDailyLimit번 중 ${ad.watchedToday}번 봤어요'),
+                  semanticsLabel: '오늘 $adDailyLimit번 중 ${ad.watchedToday}번 봤어요',
                   style: AppText.of(
                     AppFontSize.label,
                     weight: W.semibold,
@@ -382,7 +378,9 @@ class _AttendanceCard extends ConsumerWidget {
               const SizedBox(width: AppSpace.s8),
               Flexible(
                 child: Text(
-                  '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
+                  keepAll('매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자'),
+                  semanticsLabel:
+                      '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
                   textAlign: TextAlign.right,
                   style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),

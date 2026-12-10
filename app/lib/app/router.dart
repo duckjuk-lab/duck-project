@@ -10,7 +10,6 @@ import '../features/onboarding/application/onboarding.dart';
 import '../features/onboarding/presentation/first_point_screen.dart';
 import '../features/onboarding/presentation/guardian_screen.dart';
 import '../features/onboarding/presentation/login_screen.dart';
-import '../features/onboarding/presentation/pet_name_screen.dart';
 import '../features/onboarding/presentation/pet_pick_screen.dart';
 import '../features/onboarding/presentation/terms_screen.dart';
 import '../features/pet/presentation/pet_screen.dart';
@@ -33,7 +32,6 @@ abstract final class AppRoutes {
   static const terms = '/onboarding/terms';
   static const guardian = '/onboarding/guardian';
   static const petPick = '/onboarding/pet';
-  static const petName = '/onboarding/name';
   static const firstPoint = '/onboarding/start';
 
   // 하단 탭
@@ -81,10 +79,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.petPick,
         builder: (context, state) => const PetPickScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.petName,
-        builder: (context, state) => const PetNameScreen(),
       ),
       GoRoute(
         path: AppRoutes.firstPoint,

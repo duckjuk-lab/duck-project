@@ -439,7 +439,7 @@ class _GoalCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s4),
           Text(
-            '제휴 간식 쿠폰',
+            '제휴 기프티콘',
             style: AppText.of(
               AppFontSize.subtitle,
               weight: W.heavy,

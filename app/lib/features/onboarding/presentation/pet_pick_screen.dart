@@ -106,38 +106,16 @@ class PetPickScreen extends ConsumerWidget {
                 ],
               ],
             ),
-            const SizedBox(height: AppSpace.s20),
-            Container(
-              padding: const EdgeInsets.all(AppSpace.s16),
-              decoration: BoxDecoration(
-                color: AppColors.bg,
-                borderRadius: BorderRadius.circular(AppRadius.tile),
-              ),
-              child: Row(
-                children: [
-                  const MascotAvatar(),
-                  const SizedBox(width: AppSpace.s12),
-                  Expanded(
-                    child: Text(
-                      '다 키우면 제휴 간식 쿠폰을 받아요.\n그다음엔 새 친구를 키울 수 있어요.',
-                      style: AppText.of(
-                        AppFontSize.label,
-                        weight: W.semibold,
-                        lineHeight: 20,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
       bottom: PrimaryCta(
         label: '다음',
         onPressed: () {
-          controller.selectSpecies(selected);
-          context.push(AppRoutes.petName);
+          controller
+            ..selectSpecies(selected)
+            ..finish();
+          context.go(AppRoutes.firstPoint);
         },
       ),
     );

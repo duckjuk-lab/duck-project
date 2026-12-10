@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_icon.dart';
 import 'emoji.dart';
 import 'tokens.dart';
+import '../korean.dart';
 
 /// 누를 수 있는 영역. 배경·모서리를 가진 카드에 물결 효과를 준다.
 class Pressable extends StatefulWidget {
@@ -291,7 +292,8 @@ class MascotBubble extends StatelessWidget {
               ),
             ),
             child: Text(
-              message,
+              keepAll(message),
+              semanticsLabel: message,
               style: AppText.of(
                 AppFontSize.body,
                 weight: W.semibold,

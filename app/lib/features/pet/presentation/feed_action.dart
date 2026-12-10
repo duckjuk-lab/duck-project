@@ -10,6 +10,7 @@ import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../../rewards/application/attendance.dart';
 import '../application/pet.dart';
+import '../../rewards/presentation/watch_ad.dart';
 
 /// 먹이 1개 주기. 주었으면 true, 먹이가 없으면 모으는 방법을 보여주고 false.
 bool feedPet(BuildContext context, WidgetRef ref) {
@@ -74,7 +75,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
             tile: AppColors.tileSky,
             title: '광고 보기',
             sub: '먹이 1개 + 포인트',
-            onTap: () => go(() => context.go(AppRoutes.benefit)),
+            onTap: () => go(() => watchAd(context, ref)),
           ),
           if (!quizDone)
             _Shortcut(

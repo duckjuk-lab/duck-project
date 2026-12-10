@@ -16,7 +16,7 @@ class AppShell extends StatelessWidget {
   static const _tabs = [
     (label: '홈', icon: AppIconData.home),
     (label: '혜택', icon: AppIconData.gift),
-    (label: '펫', icon: AppIconData.duckFoot),
+    (label: '펫', icon: AppIconData.paw),
     (label: 'MY', icon: AppIconData.person),
   ];
 

@@ -11,10 +11,9 @@ import '../application/catalog.dart';
 
 enum _Category {
   all('전체', ''),
-  snack('간식', '간식'),
-  supplement('영양제', '영양제'),
-  toy('장난감', '장난감'),
-  gifticon('기프티콘', '기프티콘');
+  cafe('카페', '카페'),
+  store('편의점', '편의점'),
+  giftCard('상품권', '상품권');
 
   const _Category(this.label, this.keyword);
   final String label;

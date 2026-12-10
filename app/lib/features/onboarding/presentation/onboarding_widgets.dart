@@ -6,7 +6,7 @@ import '../../../core/design/app_icon.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 
-const onboardingSteps = 4;
+const onboardingSteps = 3;
 
 /// 온보딩 단계 머리: 뒤로(건너뛰기) + "N / 4" + 단계 막대.
 /// 시안대로 뒤로 버튼은 온보딩을 건너뛰고 홈으로 간다.

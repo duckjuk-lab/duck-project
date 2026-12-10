@@ -25,20 +25,12 @@ enum TermsItem {
   final bool hasDetail;
 }
 
-const petNameMaxLength = 8;
-
 class OnboardingState {
-  const OnboardingState({
-    this.agreed = const {},
-    this.guardian,
-    this.species,
-    this.name = '초코',
-  });
+  const OnboardingState({this.agreed = const {}, this.guardian, this.species});
 
   final Set<TermsItem> agreed;
   final Guardian? guardian;
   final PetSpecies? species;
-  final String name;
 
   bool get requiredAgreed =>
       TermsItem.values.where((t) => t.required).every(agreed.contains);
@@ -47,13 +39,11 @@ class OnboardingState {
     Set<TermsItem>? agreed,
     Guardian? guardian,
     PetSpecies? species,
-    String? name,
   }) {
     return OnboardingState(
       agreed: agreed ?? this.agreed,
       guardian: guardian ?? this.guardian,
       species: species ?? this.species,
-      name: name ?? this.name,
     );
   }
 }
@@ -84,16 +74,12 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   void selectSpecies(PetSpecies s) => state = state.copyWith(species: s);
 
-  void setName(String name) => state = state.copyWith(name: name);
-
   /// 마지막 단계: 고른 펫을 키우기 시작
   void finish() {
+    final species = state.species ?? PetSpecies.dog;
     ref
         .read(petProvider.notifier)
-        .adopt(
-          species: state.species ?? PetSpecies.dog,
-          name: state.name.trim().isEmpty ? '초코' : state.name.trim(),
-        );
+        .adopt(species: species, name: species.petName);
   }
 }
 

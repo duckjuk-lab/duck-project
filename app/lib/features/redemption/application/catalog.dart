@@ -28,43 +28,8 @@ class Product {
   final String brand;
 }
 
+/// 교환 상품은 기프티콘만 (현금성 재화·실물 간식은 다루지 않는다)
 const sampleProducts = <Product>[
-  Product(
-    id: 'duck-neck-jerky',
-    name: '오리 목뼈 져키 100g',
-    category: '강아지 간식',
-    price: 6320,
-    emoji: EmojiAsset.poultryLeg,
-    tile: AppColors.primaryTint,
-    brand: '제휴 펫샵',
-  ),
-  Product(
-    id: 'freeze-dried-chicken',
-    name: '동결건조 닭가슴살',
-    category: '강아지 간식',
-    price: 5900,
-    emoji: EmojiAsset.cutOfMeat,
-    tile: AppColors.tileRose,
-    brand: '제휴 펫샵',
-  ),
-  Product(
-    id: 'joint-chewable',
-    name: '관절 츄어블 30정',
-    category: '강아지 영양제',
-    price: 12800,
-    emoji: EmojiAsset.pill,
-    tile: AppColors.tileBlue,
-    brand: '제휴 펫샵',
-  ),
-  Product(
-    id: 'jerky-3',
-    name: '강아지 저키 3종',
-    category: '강아지 간식',
-    price: 8900,
-    emoji: EmojiAsset.bone,
-    tile: AppColors.primaryTint,
-    brand: '제휴 펫샵',
-  ),
   Product(
     id: 'iced-americano',
     name: '아이스 아메리카노 T',
@@ -84,15 +49,6 @@ const sampleProducts = <Product>[
     brand: '제휴 카페',
   ),
   Product(
-    id: 'nosework-toy',
-    name: '노즈워크 장난감',
-    category: '강아지 장난감',
-    price: 12000,
-    emoji: EmojiAsset.teddyBear,
-    tile: AppColors.tileSage,
-    brand: '제휴 펫샵',
-  ),
-  Product(
     id: 'store-voucher',
     name: '편의점 3천원권',
     category: '편의점 기프티콘',
@@ -101,19 +57,30 @@ const sampleProducts = <Product>[
     tile: AppColors.tilePowder,
     brand: '제휴 편의점',
   ),
+  Product(
+    id: 'store-voucher-5000',
+    name: '편의점 5천원권',
+    category: '편의점 기프티콘',
+    price: 5000,
+    emoji: EmojiAsset.convenienceStore,
+    tile: AppColors.tileMint,
+    brand: '제휴 편의점',
+  ),
+  Product(
+    id: 'gift-card-10000',
+    name: '모바일 상품권 1만원',
+    category: '상품권 기프티콘',
+    price: 10000,
+    emoji: EmojiAsset.shoppingBags,
+    tile: AppColors.tileLilac,
+    brand: '제휴 상품권',
+  ),
 ];
 
 Product productById(String id) => sampleProducts.firstWhere(
   (p) => p.id == id,
   orElse: () => sampleProducts.first,
 );
-
-/// 홈: 강아지 보호자들이 많이 바꾼 간식
-final popularSnacks = [
-  productById('duck-neck-jerky'),
-  productById('freeze-dried-chicken'),
-  productById('joint-chewable'),
-];
 
 /// 홈: 요즘 제일 많이 바꾸는 기프티콘
 final popularGifticons = [
@@ -124,9 +91,9 @@ final popularGifticons = [
 
 /// 혜택: 포인트로 바로 사는 제휴 상품
 final partnerProducts = [
-  productById('jerky-3'),
-  productById('iced-americano'),
-  productById('nosework-toy'),
+  productById('store-voucher-5000'),
+  productById('gift-card-10000'),
+  productById('hot-latte'),
 ];
 
 class Coupon {
