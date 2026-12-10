@@ -71,7 +71,7 @@ class AdBonusScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpace.s6),
               Text(
-                '$petName 먹이 1개도 함께 받았어요',
+                '$petName 먹이 $adFood개도 함께 받았어요',
                 style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
               ),
               const SizedBox(height: AppSpace.s20),

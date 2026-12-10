@@ -1,18 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
+import 'reward_rules.dart';
 import 'wallet.dart';
 
-const adDailyLimit = 10;
-const adCooldown = Duration(minutes: 5);
+export 'reward_rules.dart';
 
-/// 보너스 확률표 (시안 예시). 실제 확률·지급은 서버가 정한다.
-const adBonusOdds = [
-  (label: '1P', percent: 50),
-  (label: '2~3P', percent: 30),
-  (label: '5P', percent: 15),
-  (label: '10P', percent: 5),
-];
+const adCooldown = Duration(minutes: 5);
 
 class AdState {
   const AdState({
@@ -51,10 +47,10 @@ class AdController extends Notifier<AdState> {
     return !state.reachedLimit && state.remaining(now) == Duration.zero;
   }
 
-  /// 광고 시청 완료 처리 (예시: 5P + 먹이 1개).
+  /// 광고 시청 완료 처리 (확률표대로 1~10P + 먹이 10개).
   /// 실제로는 광고 SDK 완료 콜백 → 서버 검증 → 지급 결과를 반영한다.
   void completeWatch() {
-    const bonus = 5;
+    final bonus = ref.read(adBonusRollProvider)();
     final now = ref.read(clockProvider)();
     state = AdState(
       watchedToday: state.watchedToday + 1,
@@ -63,8 +59,21 @@ class AdController extends Notifier<AdState> {
     );
     ref
         .read(walletProvider.notifier)
-        .earn(points: bonus, food: 1, title: '광고 보너스');
+        .earn(points: bonus, food: adFood, title: '광고 보너스');
   }
 }
 
 final adProvider = NotifierProvider<AdController, AdState>(AdController.new);
+
+/// 확률표대로 보너스 포인트를 뽑는다 (서버 연동 전 예시). 테스트에서 바꿔 끼운다.
+final adBonusRollProvider = Provider<int Function()>((ref) {
+  final random = math.Random();
+  return () {
+    var roll = random.nextInt(100);
+    for (final o in adBonusOdds) {
+      if (roll < o.percent) return o.points;
+      roll -= o.percent;
+    }
+    return adBonusOdds.first.points;
+  };
+});

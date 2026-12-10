@@ -64,7 +64,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
               emoji: EmojiAsset.spiralCalendar,
               tile: AppColors.primaryTint,
               title: '출석체크',
-              sub: '먹이 1개',
+              sub: '먹이 $attendanceFood개',
               onTap: () => go(() {
                 ref.read(attendanceProvider.notifier).attend();
                 context.push(AppRoutes.attendanceReward);
@@ -74,7 +74,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
             emoji: EmojiAsset.television,
             tile: AppColors.tileSky,
             title: '광고 보기',
-            sub: '먹이 1개 + 포인트',
+            sub: '먹이 $adFood개 + 포인트',
             onTap: () => go(() => watchAd(context, ref)),
           ),
           if (!quizDone)
@@ -82,7 +82,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
               emoji: EmojiAsset.redQuestionMark,
               tile: AppColors.tileYellow,
               title: '오늘의 퀴즈',
-              sub: '맞히면 먹이 1개 + 포인트',
+              sub: '맞히면 먹이 $quizFood개 + 포인트',
               onTap: () =>
                   go(() => context.push(AppRoutes.quiz(QuizKind.daily))),
             ),

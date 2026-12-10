@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
 
 enum QuizKind { daily, brand }
@@ -33,7 +34,7 @@ const sampleQuizzes = {
     options: ['기획재정부', '한국은행', '금융위원회'],
     answerIndex: 1,
     explanation: '한국은행 금융통화위원회가 1년에 8번 기준금리를 정해요.',
-    rewardPoints: 2,
+    rewardPoints: quizPoints,
   ),
   QuizKind.brand: Quiz(
     kind: QuizKind.brand,
@@ -42,7 +43,7 @@ const sampleQuizzes = {
     options: ['사과', '포도', '블루베리'],
     answerIndex: 1,
     explanation: '포도는 소량만 먹어도 강아지 신장에 해로울 수 있어요.',
-    rewardPoints: 10,
+    rewardPoints: quizPoints,
   ),
 };
 
@@ -79,7 +80,7 @@ class QuizController extends Notifier<QuizState> {
           .read(walletProvider.notifier)
           .earn(
             points: quiz.rewardPoints,
-            food: 1,
+            food: quizFood,
             title: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
           );
     }

@@ -76,7 +76,9 @@ class _TopArea extends ConsumerWidget {
                   // 더기나 말풍선을 누르면 바로 광고 보기
                   child: PlainTap(
                     onTap: () => watchAd(context, ref),
-                    child: const MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                    child: const MascotBubble(
+                      message: '광고 하나 보면 먹이가 $adFood개 생겨요',
+                    ),
                   ),
                 ),
               ),
@@ -318,8 +320,6 @@ class _TodayFoodCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final foodToday = ref.watch(walletProvider.select((w) => w.foodToday));
-    final petName = ref.watch(petProvider.select((p) => p.name));
     final attendance = ref.watch(attendanceProvider);
     final watched = ref.watch(adProvider.select((a) => a.watchedToday));
     final adDone = watched >= adDailyLimit;
@@ -327,7 +327,6 @@ class _TodayFoodCard extends ConsumerWidget {
       quizProvider(QuizKind.daily).select((q) => q.selected != null),
     );
     final steps = ref.watch(todayStepsProvider);
-    final left = math.max(0, dailyFoodGoal - foodToday);
 
     void attend() {
       ref.read(attendanceProvider.notifier).attend();
@@ -350,7 +349,7 @@ class _TodayFoodCard extends ConsumerWidget {
           Row(
             children: [
               RingProgress(
-                value: foodToday / dailyFoodGoal,
+                value: watched / adDailyLimit,
                 child: const AppIcon(
                   AppIconData.bowl,
                   size: AppIconSize.lg,
@@ -360,10 +359,10 @@ class _TodayFoodCard extends ConsumerWidget {
               const SizedBox(width: AppSpace.s16),
               Expanded(
                 child: TitleSub(
-                  title: '오늘 먹이 $foodToday개 모았어요',
-                  sub: left == 0
-                      ? '오늘 목표를 채웠어요'
-                      : '$left개 더 모으면 ${josa(petName, '가', '이')} 한 칸 자라요',
+                  title: '더기 간식 받기 $watched/$adDailyLimit',
+                  sub: adDone
+                      ? '오늘 간식을 다 받았어요. 룰렛을 돌려 보세요'
+                      : '광고 1번에 먹이 $adFood개와 1~10P',
                   titleStyle: AppText.of(AppFontSize.title4, weight: W.heavy),
                   subStyle: AppText.of(AppFontSize.label, color: AppColors.sub),
                   gap: 4,
@@ -390,9 +389,7 @@ class _TodayFoodCard extends ConsumerWidget {
             emoji: EmojiAsset.television,
             tile: AppColors.tileSky,
             title: '광고 보기',
-            sub: adDone
-                ? '오늘 $adDailyLimit번 다 봤어요'
-                : '$adDailyLimit번 중 $watched번 봤어요',
+            sub: adDone ? '오늘 $adDailyLimit번 다 봤어요' : '먹이 $adFood개 + 1~10P',
             onTap: () => watchAd(context, ref),
           ),
           _MissionRow(

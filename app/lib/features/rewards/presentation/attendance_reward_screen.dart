@@ -68,7 +68,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpace.s8),
               Text(
-                '${pet.name} 먹이도 1개 함께 들어왔어요',
+                '${pet.name} 먹이도 $attendanceFood개 함께 들어왔어요',
                 style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
               ),
               const SizedBox(height: AppSpace.s36),

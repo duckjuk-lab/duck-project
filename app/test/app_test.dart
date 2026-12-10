@@ -54,14 +54,14 @@ void main() {
     await _tap(tester, '다음');
 
     final name = PetSpecies.cat.petName;
-    expect(find.text('$name를 만났어요\n5P를 드릴게요'), findsOneWidget);
+    expect(find.text('$name를 만났어요\n1P를 드릴게요'), findsOneWidget);
     await _tap(tester, '시작하기');
 
     expect(find.text(name), findsWidgets);
     expect(find.text('12,480P'), findsOneWidget);
   });
 
-  testWidgets('홈에서 출석하면 5P와 먹이 1개를 받는다', (tester) async {
+  testWidgets('홈에서 출석하면 1P와 먹이 5개를 받는다', (tester) async {
     await _pumpApp(tester);
     await _tap(tester, '카카오 로그인');
     await _tap(tester, '필수 항목 모두 동의');
@@ -78,8 +78,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('닫기'));
     await tester.pumpAndSettle();
-    expect(find.text('12,485P'), findsOneWidget);
-    expect(find.text('먹이 13개 있어요'), findsOneWidget);
+    expect(find.text('12,481P'), findsOneWidget);
+    expect(find.text('먹이 17개 있어요'), findsOneWidget);
     expect(find.text('4일째 출석했어요'), findsOneWidget);
   });
 
@@ -93,12 +93,12 @@ void main() {
 
     await _tap(tester, '오늘의 퀴즈');
     await _tap(tester, '한국은행');
-    expect(find.text('정답이에요, 2P와 먹이 1개!'), findsOneWidget);
+    expect(find.text('정답이에요, 1P와 먹이 5개!'), findsOneWidget);
     await _tap(tester, '다음에 할게요');
-    expect(find.text('12,482P'), findsOneWidget);
+    expect(find.text('12,481P'), findsOneWidget);
 
     await _tap(tester, '아이스 아메리카노 T');
-    expect(find.text('7,782P'), findsOneWidget);
+    expect(find.text('7,781P'), findsOneWidget);
     await _tap(tester, '본인인증하고 교환하기');
     // 확인 시트에서 한 번 더 누른다
     expect(find.text('교환하면 포인트가 바로 빠지고, 기프티콘함에 들어가요.'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
     expect(find.text('기프티콘'), findsOneWidget);
     await _tap(tester, '사용 완료로 표시하기');
     await _tap(tester, '사용 완료로 표시');
-    expect(find.text('7,782P'), findsOneWidget);
+    expect(find.text('7,781P'), findsOneWidget);
   });
 
   testWidgets('MY 에서 포인트 내역과 기프티콘함을 연다', (tester) async {
@@ -128,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, '포인트 내역');
     expect(find.text('출석체크'), findsWidgets);
-    expect(find.text('+5P'), findsWidgets);
+    expect(find.text('+1P'), findsWidgets);
     await _tap(tester, '사용');
     expect(find.text('카페 라떼 T 교환'), findsOneWidget);
     expect(find.text('출석체크'), findsNothing);

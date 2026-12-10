@@ -116,7 +116,7 @@ class QuizScreen extends ConsumerWidget {
                 ),
                 child: TitleSub(
                   title: correct
-                      ? '정답이에요, ${quiz.rewardPoints}P와 먹이 1개!'
+                      ? '정답이에요, ${quiz.rewardPoints}P와 먹이 $quizFood개!'
                       : '아쉽게 틀렸어요',
                   sub: correct
                       ? quiz.explanation

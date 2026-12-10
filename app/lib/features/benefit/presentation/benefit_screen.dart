@@ -59,7 +59,9 @@ class BenefitScreen extends StatelessWidget {
                         const SizedBox(height: AppSpace.s14),
                         const Align(
                           alignment: Alignment.centerLeft,
-                          child: MascotBubble(message: '퀴즈 하나 풀면 먹이가 1개 더 생겨요'),
+                          child: MascotBubble(
+                            message: '퀴즈 하나 풀면 먹이가 $quizFood개 생겨요',
+                          ),
                         ),
                         const SizedBox(height: AppSpace.s14),
                         const SizedBox(
@@ -78,7 +80,8 @@ class BenefitScreen extends StatelessWidget {
                                       child: _QuizTile(
                                         kind: QuizKind.daily,
                                         title: '오늘의 퀴즈',
-                                        sub: '정답이면 1~3P',
+                                        sub:
+                                            '정답이면 ${quizPoints}P + 먹이 $quizFood개',
                                         emoji: EmojiAsset.redQuestionMark,
                                       ),
                                     ),
@@ -87,7 +90,8 @@ class BenefitScreen extends StatelessWidget {
                                       child: _QuizTile(
                                         kind: QuizKind.brand,
                                         title: '브랜드 퀴즈',
-                                        sub: '정답이면 10P',
+                                        sub:
+                                            '정답이면 ${quizPoints}P + 먹이 $quizFood개',
                                         emoji: EmojiAsset.ticket,
                                       ),
                                     ),
@@ -378,9 +382,11 @@ class _AttendanceCard extends ConsumerWidget {
               const SizedBox(width: AppSpace.s8),
               Flexible(
                 child: Text(
-                  keepAll('매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자'),
+                  keepAll(
+                    '매일 ${attendancePoints}P, $attendanceCycle일째엔 ${attendanceGiftPoints}P 상자',
+                  ),
                   semanticsLabel:
-                      '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
+                      '매일 ${attendancePoints}P, $attendanceCycle일째엔 ${attendanceGiftPoints}P 상자',
                   textAlign: TextAlign.right,
                   style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),

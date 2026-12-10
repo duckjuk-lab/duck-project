@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'reward_rules.dart';
 import 'wallet.dart';
 
-const attendancePoints = 5;
-const attendanceCycle = 7;
+export 'reward_rules.dart';
 
 class AttendanceState {
   const AttendanceState({required this.streak, required this.attendedToday});
@@ -28,10 +28,16 @@ class AttendanceController extends Notifier<AttendanceState> {
   /// 서버 연동 시 claim_mission('daily_checkin') 결과로 바꾼다.
   bool attend() {
     if (state.attendedToday) return false;
-    state = AttendanceState(streak: state.streak + 1, attendedToday: true);
-    ref
-        .read(walletProvider.notifier)
-        .earn(points: attendancePoints, food: 1, title: '출석체크');
+    final streak = state.streak + 1;
+    state = AttendanceState(streak: streak, attendedToday: true);
+    final wallet = ref.read(walletProvider.notifier)
+      ..earn(points: attendancePoints, food: attendanceFood, title: '출석체크');
+    if (streak % attendanceCycle == 0) {
+      wallet.earn(
+        points: attendanceGiftPoints,
+        title: '$attendanceCycle일 출석 상자',
+      );
+    }
     return true;
   }
 }
