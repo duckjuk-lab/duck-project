@@ -63,7 +63,7 @@ class BenefitScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpace.s14),
                         const SizedBox(
-                          height: 268,
+                          height: _missionRowHeight,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -163,7 +163,7 @@ class _AdTileState extends ConsumerState<_AdTile> {
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+    _ticker = Timer.periodic(_tick, (_) {
       if (mounted) setState(() {});
     });
   }
@@ -236,9 +236,9 @@ class _AdTileState extends ConsumerState<_AdTile> {
             ),
           ),
           Positioned(
-            left: 20,
-            right: 8,
-            bottom: 74,
+            left: AppSpace.s20,
+            right: AppSpace.s8,
+            bottom: _adTextBottom,
             child: Text(
               status,
               style: AppText.of(
@@ -249,12 +249,12 @@ class _AdTileState extends ConsumerState<_AdTile> {
             ),
           ),
           Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
+            left: AppSpace.s20,
+            right: AppSpace.s20,
+            bottom: AppSpace.s18,
             child: Pressable(
               onTap: ad.reachedLimit ? null : onButton,
-              height: 40,
+              height: _adButtonHeight,
               radius: AppRadius.input,
               color: AppColors.surface,
               child: Center(
@@ -322,12 +322,12 @@ class _QuizTile extends ConsumerWidget {
             ),
           ),
           Positioned(
-            right: 12,
-            bottom: 12,
+            right: AppSpace.s12,
+            bottom: AppSpace.s12,
             child: solved
                 ? Container(
-                    width: 32,
-                    height: 32,
+                    width: _solvedBadgeSize,
+                    height: _solvedBadgeSize,
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(
                       color: AppColors.primaryTint,
@@ -335,12 +335,12 @@ class _QuizTile extends ConsumerWidget {
                     ),
                     child: const AppIcon(
                       AppIconData.check,
-                      size: 18,
+                      size: _solvedCheckSize,
                       color: AppColors.primary,
                       strokeWidth: 2.6,
                     ),
                   )
-                : Emoji(emoji, size: 36),
+                : Emoji(emoji, size: _quizEmojiSize),
           ),
         ],
       ),
@@ -361,7 +361,7 @@ class _AttendanceCard extends ConsumerWidget {
       },
       color: AppColors.surface,
       radius: AppRadius.cardLg,
-      padding: const EdgeInsets.all(AppSpace.s20),
+      padding: const EdgeInsets.all(AppSpace.cardPad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -395,7 +395,7 @@ class _AttendanceCard extends ConsumerWidget {
                 Column(
                   children: [
                     AttendanceStamp(
-                      size: 38,
+                      size: _stampSize,
                       state: day == attendanceCycle
                           ? StampState.gift
                           : day <= attendance.streak
@@ -477,7 +477,7 @@ class _BigMissions extends StatelessWidget {
                 EmojiTile(
                   emoji: m.emoji,
                   color: m.tile,
-                  size: 64,
+                  size: _missionTileSize,
                   emojiSize: 40,
                   radius: AppRadius.tile,
                 ),
@@ -538,14 +538,14 @@ class _PartnerProducts extends StatelessWidget {
             PlainTap(
               onTap: () => context.push(AppRoutes.exchange(p.id)),
               child: SizedBox(
-                width: 140,
+                width: _productTileSize,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     EmojiTile(
                       emoji: p.emoji,
                       color: p.tile,
-                      size: 140,
+                      size: _productTileSize,
                       emojiSize: 84,
                       radius: AppRadius.cardSm,
                     ),
@@ -616,7 +616,7 @@ class _Cashback extends StatelessWidget {
                   EmojiCircle(
                     emoji: item.emoji,
                     color: item.tile,
-                    size: 68,
+                    size: _itemCircleSize,
                     emojiSize: 40,
                   ),
                   const SizedBox(height: AppSpace.s8),
@@ -640,3 +640,32 @@ class _Cashback extends StatelessWidget {
     );
   }
 }
+
+/// 미션 줄 높이
+const _missionRowHeight = 268.0;
+
+/// 광고 남은 시간 갱신 주기
+const _tick = Duration(seconds: 1);
+
+/// 광고 카드 글자 아래 여백 (버튼 자리)
+const _adTextBottom = 74.0;
+const _adButtonHeight = 40.0;
+
+/// 푼 퀴즈 표시 원
+const _solvedBadgeSize = 32.0;
+const _solvedCheckSize = 18.0;
+
+/// 퀴즈 카드 그림
+const _quizEmojiSize = 36.0;
+
+/// 출석 도장
+const _stampSize = 38.0;
+
+/// 미션 타일
+const _missionTileSize = 64.0;
+
+/// 상품 타일
+const _productTileSize = 140.0;
+
+/// 아이템 원
+const _itemCircleSize = 68.0;

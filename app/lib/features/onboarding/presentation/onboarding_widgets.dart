@@ -59,7 +59,7 @@ class StepHeader extends StatelessWidget {
                 for (var i = 1; i <= onboardingSteps; i++) ...[
                   Expanded(
                     child: Container(
-                      height: 4,
+                      height: _stepBarHeight,
                       decoration: BoxDecoration(
                         color: i <= step ? AppColors.primary : AppColors.line,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -122,21 +122,24 @@ class SquareCheck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 120),
-      width: 24,
-      height: 24,
+      duration: AppDuration.press,
+      width: AppSize.check,
+      height: AppSize.check,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: checked ? AppColors.primary : AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.checkbox),
         border: checked
             ? null
-            : Border.all(color: AppColors.checkboxBorder, width: 1.5),
+            : Border.all(
+                color: AppColors.checkboxBorder,
+                width: AppStroke.checkbox,
+              ),
       ),
       child: checked
           ? const AppIcon(
               AppIconData.check,
-              size: 16,
+              size: AppIconSize.xs,
               color: AppColors.onPrimary,
               strokeWidth: 3,
             )
@@ -146,5 +149,9 @@ class SquareCheck extends StatelessWidget {
 }
 
 /// 고른 항목 표시 (연한 배경 + 2px 테두리)
-BoxBorder? selectedBorder(bool selected) =>
-    selected ? Border.all(color: AppColors.primary, width: 2) : null;
+BoxBorder? selectedBorder(bool selected) => selected
+    ? Border.all(color: AppColors.primary, width: AppStroke.selected)
+    : null;
+
+/// 단계 표시 막대 높이
+const _stepBarHeight = 4.0;

@@ -21,8 +21,8 @@ class LoginScreen extends StatelessWidget {
       body: Column(
         children: [
           Container(
-            width: 132,
-            height: 132,
+            width: _logoBoxSize,
+            height: _logoBoxSize,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.primary,
@@ -30,7 +30,7 @@ class LoginScreen extends StatelessWidget {
             ),
             child: const Emoji(
               EmojiAsset.babyChick,
-              size: 104,
+              size: _logoEmojiSize,
               semanticLabel: '더기',
             ),
           ),
@@ -116,7 +116,10 @@ class _LoginButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox.square(dimension: 22, child: Center(child: logo)),
+          SizedBox.square(
+            dimension: _brandLogoSize,
+            child: Center(child: logo),
+          ),
           const SizedBox(width: AppSpace.s8),
           Flexible(
             child: FittedBox(
@@ -139,3 +142,10 @@ class _LoginButton extends StatelessWidget {
 
 /// 로고 위 빈 헤더 높이
 const _headerHeight = 100.0;
+
+/// 로고 상자
+const _logoBoxSize = 132.0;
+const _logoEmojiSize = 104.0;
+
+/// 로그인 버튼 안 회사 로고
+const _brandLogoSize = 22.0;

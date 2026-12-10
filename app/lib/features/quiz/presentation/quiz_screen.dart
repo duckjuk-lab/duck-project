@@ -167,13 +167,13 @@ class _Option extends StatelessWidget {
       ),
       _Mark.right => (
         AppColors.rightTint,
-        Border.all(color: AppColors.success, width: 2),
+        Border.all(color: AppColors.success, width: AppStroke.selected),
         AppColors.rightText,
         W.heavy,
       ),
       _Mark.wrong => (
         AppColors.wrongTint,
-        Border.all(color: AppColors.wrong, width: 2),
+        Border.all(color: AppColors.wrong, width: AppStroke.selected),
         AppColors.wrongText,
         W.bold,
       ),
@@ -181,8 +181,8 @@ class _Option extends StatelessWidget {
 
     final badge = switch (mark) {
       _Mark.none => Container(
-        width: 26,
-        height: 26,
+        width: _markSize,
+        height: _markSize,
         alignment: Alignment.center,
         decoration: const BoxDecoration(
           color: AppColors.bg,
@@ -199,7 +199,7 @@ class _Option extends StatelessWidget {
 
     return Pressable(
       onTap: onTap,
-      height: 58,
+      height: _optionHeight,
       radius: AppRadius.button,
       color: bg,
       border: border,
@@ -224,11 +224,17 @@ class _Option extends StatelessWidget {
 
   static Widget _circleIcon(Color color, AppIconData icon, double size) {
     return Container(
-      width: 26,
-      height: 26,
+      width: _markSize,
+      height: _markSize,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       child: AppIcon(icon, size: size, color: AppColors.onFill, strokeWidth: 3),
     );
   }
 }
+
+/// 보기 앞 표시 원
+const _markSize = 26.0;
+
+/// 보기 높이
+const _optionHeight = 58.0;

@@ -83,7 +83,7 @@ class _PressableState extends State<Pressable> {
     if (w.scaleOnPress) {
       content = AnimatedScale(
         scale: _pressed ? 0.97 : 1,
-        duration: const Duration(milliseconds: 120),
+        duration: AppDuration.press,
         curve: Curves.easeOut,
         child: content,
       );
@@ -251,10 +251,7 @@ void showComingSoon(BuildContext context) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      const SnackBar(
-        content: Text('준비 중이에요'),
-        duration: Duration(milliseconds: 1200),
-      ),
+      const SnackBar(content: Text('준비 중이에요'), duration: _comingSoonDuration),
     );
 }
 
@@ -313,14 +310,18 @@ class MascotAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: AppSize.avatar,
+      height: AppSize.avatar,
       alignment: Alignment.center,
       decoration: const BoxDecoration(
         color: AppColors.mascotTint,
         shape: BoxShape.circle,
       ),
-      child: const Emoji(EmojiAsset.babyChick, size: 28, semanticLabel: '더기'),
+      child: const Emoji(
+        EmojiAsset.babyChick,
+        size: _avatarEmojiSize,
+        semanticLabel: '더기',
+      ),
     );
   }
 }
@@ -403,7 +404,7 @@ class SubtleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onPressed,
-      height: 48,
+      height: AppSize.buttonMd,
       radius: AppRadius.buttonSm,
       child: Center(
         child: Text(
@@ -524,14 +525,14 @@ class ProgressBar extends StatelessWidget {
         ),
         child: TweenAnimationBuilder<double>(
           tween: Tween(end: value.clamp(0, 1).toDouble()),
-          duration: const Duration(milliseconds: 500),
+          duration: _progressDuration,
           curve: Curves.easeOutCubic,
           builder: (context, v, _) => Align(
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(
               widthFactor: v,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
+                duration: _progressPopDuration,
                 height: height,
                 decoration: BoxDecoration(
                   color: color,
@@ -568,7 +569,7 @@ class RingProgress extends StatelessWidget {
       height: size,
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: value.clamp(0, 1).toDouble()),
-        duration: const Duration(milliseconds: 600),
+        duration: _ringDuration,
         curve: Curves.easeOutCubic,
         builder: (context, v, child) =>
             CustomPaint(painter: _RingPainter(v, strokeWidth), child: child),
@@ -761,7 +762,7 @@ class SectionHeader extends StatelessWidget {
               style: AppText.of(AppFontSize.title2, weight: W.heavy),
             ),
           ),
-          const AppIcon(AppIconData.chevronRight, size: 24),
+          const AppIcon(AppIconData.chevronRight, size: AppIconSize.lg),
         ],
       ),
     );
@@ -990,7 +991,7 @@ class ChoiceChipRow<T> extends StatelessWidget {
               selected: v == selected,
               child: Pressable(
                 onTap: () => onSelected(v),
-                height: 36,
+                height: AppSize.chip,
                 radius: AppRadius.pill,
                 color: v == selected ? AppColors.ink : AppColors.surface,
                 border: v == selected
@@ -1017,3 +1018,18 @@ class ChoiceChipRow<T> extends StatelessWidget {
     );
   }
 }
+
+/// '준비 중' 스낵바가 떠 있는 시간
+const _comingSoonDuration = Duration(milliseconds: 1200);
+
+/// 진행 바가 차는 시간
+const _progressDuration = Duration(milliseconds: 500);
+
+/// 진행 바 끝 표시가 나타나는 시간
+const _progressPopDuration = Duration(milliseconds: 300);
+
+/// 원형 진행이 차는 시간
+const _ringDuration = Duration(milliseconds: 600);
+
+/// 마스코트 원 안 병아리
+const _avatarEmojiSize = 28.0;

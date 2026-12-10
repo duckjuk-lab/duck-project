@@ -42,7 +42,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
             child: EmojiCircle(
               emoji: EmojiAsset.bowlWithSpoon,
               color: AppColors.bg,
-              size: 80,
+              size: _bowlArtSize,
               emojiSize: 52,
             ),
           ),
@@ -121,7 +121,7 @@ class _Shortcut extends StatelessWidget {
             EmojiTile(
               emoji: emoji,
               color: tile,
-              size: 40,
+              size: AppSize.tileSm,
               emojiSize: 28,
               radius: AppRadius.tileSm,
             ),
@@ -136,3 +136,6 @@ class _Shortcut extends StatelessWidget {
     );
   }
 }
+
+/// 먹이 그릇 그림
+const _bowlArtSize = 80.0;

@@ -27,14 +27,18 @@ class FirstPointScreen extends ConsumerWidget {
       body: Column(
         children: [
           Container(
-            width: 200,
-            height: 176,
+            width: _artWidth,
+            height: _artHeight,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: AppColors.primaryTint,
               borderRadius: BorderRadius.circular(AppRadius.artLg),
             ),
-            child: Emoji(pet.species.face, size: 168, semanticLabel: pet.name),
+            child: Emoji(
+              pet.species.face,
+              size: _petEmojiSize,
+              semanticLabel: pet.name,
+            ),
           ),
           const SizedBox(height: AppSpace.s28),
           Row(
@@ -42,7 +46,7 @@ class FirstPointScreen extends ConsumerWidget {
             children: [
               Transform.rotate(
                 angle: -10 * math.pi / 180,
-                child: const DuckFootStamp(size: 22),
+                child: const DuckFootStamp(size: _stampSize),
               ),
               const SizedBox(width: AppSpace.s6),
               Text(
@@ -87,3 +91,11 @@ class FirstPointScreen extends ConsumerWidget {
 
 /// 헤더 자리 높이 (뒤로 가기 없는 화면)
 const _headerHeight = 72.0;
+
+/// 펫 그림 자리
+const _artWidth = 200.0;
+const _artHeight = 176.0;
+const _petEmojiSize = 168.0;
+
+/// 발도장
+const _stampSize = 22.0;

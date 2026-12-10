@@ -32,7 +32,7 @@ class ExchangeScreen extends ConsumerWidget {
         leading: EmojiTile(
           emoji: product.emoji,
           color: product.tile,
-          size: 72,
+          size: AppSize.listThumb,
           emojiSize: 46,
           radius: AppRadius.tile,
         ),
@@ -67,7 +67,7 @@ class ExchangeScreen extends ConsumerWidget {
                 EmojiTile(
                   emoji: product.emoji,
                   color: product.tile,
-                  size: 88,
+                  size: _productArtSize,
                   emojiSize: 56,
                   radius: AppRadius.cardSm,
                 ),
@@ -176,7 +176,7 @@ class ExchangeScreen extends ConsumerWidget {
                       children: [
                         const AppIcon(
                           AppIconData.check,
-                          size: 20,
+                          size: AppIconSize.sm,
                           color: AppColors.primary,
                           strokeWidth: 2.6,
                         ),
@@ -263,3 +263,6 @@ class _BalanceRow extends StatelessWidget {
     );
   }
 }
+
+/// 교환 확인 상품 그림
+const _productArtSize = 88.0;

@@ -38,15 +38,15 @@ class AdBonusScreen extends ConsumerWidget {
           child: Column(
             children: [
               Container(
-                width: 120,
-                height: 120,
+                width: _giftBoxSize,
+                height: _giftBoxSize,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(AppRadius.artLg),
                 ),
                 child: const PopIn(
-                  child: Emoji(EmojiAsset.wrappedGift, size: 76),
+                  child: Emoji(EmojiAsset.wrappedGift, size: _giftEmojiSize),
                 ),
               ),
               const SizedBox(height: AppSpace.s20),
@@ -125,7 +125,7 @@ class AdBonusScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 52,
+                        width: _oddsLabelWidth,
                         child: Text(
                           o.label,
                           style: AppText.of(AppFontSize.body, weight: W.bold),
@@ -135,7 +135,7 @@ class AdBonusScreen extends ConsumerWidget {
                       Expanded(child: ProgressBar(value: o.percent / 100)),
                       const SizedBox(width: AppSpace.s10),
                       SizedBox(
-                        width: 40,
+                        width: _oddsPercentWidth,
                         child: Text(
                           '${o.percent}%',
                           textAlign: TextAlign.right,
@@ -176,3 +176,11 @@ class AdBonusScreen extends ConsumerWidget {
     );
   }
 }
+
+/// 선물 상자
+const _giftBoxSize = 120.0;
+const _giftEmojiSize = 76.0;
+
+/// 확률표 칸 폭
+const _oddsLabelWidth = 52.0;
+const _oddsPercentWidth = 40.0;
