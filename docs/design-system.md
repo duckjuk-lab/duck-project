@@ -1,0 +1,48 @@
+# 디자인 시스템
+
+값은 [`app/lib/core/design/tokens.dart`](../app/lib/core/design/tokens.dart) 한 곳에만 있다. 화면 코드는 숫자 대신 이름을 쓴다.
+`test/core/design_tokens_test.dart` 가 색·글자 크기·간격·모서리를 화면 코드에 숫자로 적으면 실패시킨다.
+
+| 무엇 | 클래스 | 예 |
+| --- | --- | --- |
+| 색 | `AppColors` | `AppColors.primary`, `AppColors.onPrimary`, `AppColors.sub` |
+| 글자 크기 | `AppFontSize` | `AppText.of(AppFontSize.body, weight: W.bold)` |
+| 간격 | `AppSpace` | `EdgeInsets.all(AppSpace.s20)`, `SizedBox(height: AppSpace.s12)` |
+| 모서리 | `AppRadius` | `AppRadius.card`, `AppRadius.pill` |
+| 고정 크기 | `AppSize` | `AppSize.ctaHeight` |
+
+## 브랜드 색 바꾸기
+
+```bash
+python3 tool/brand.py "#E9781F" --dry-run   # 팔레트와 명암비만 확인
+python3 tool/brand.py "#E9781F"             # 적용
+```
+
+기준색 하나에서 나머지를 계산한다.
+
+- `tokens.dart` 의 `BRAND` 구간: 진한·연한 단계, 브랜드색 위 글자색, 어두운 강조 카드 색
+- 앱 아이콘·스플래시 이미지(`app/assets/icon`)와 `pubspec.yaml` 배경색
+- Android·iOS 아이콘·스플래시 리소스 (`flutter_launcher_icons`, `flutter_native_splash`)
+
+명암비 규칙
+- 브랜드색 위 글자(`onPrimary`)는 흰색이 4.5:1 을 넘으면 흰색, 아니면 대비가 큰 쪽(흰색/먹색). `--on-primary white|dark` 로 고정할 수 있다.
+- `primaryStrong`(흰 바탕·연한 브랜드 바탕 위 글자)은 4.5:1 이 될 때까지 어둡게 한다.
+
+바꾼 뒤 `fvm flutter test` 로 명암비(`a11y_test`)를 확인한다. 기존 파랑 값들은 시안에서 손으로 고른 값이라, 파랑으로 스크립트를 다시 돌리면 진한 단계가 1~2% 달라진다.
+
+## 색 이름 규칙
+
+- 브랜드에 따라 바뀌는 색은 `BRAND` 구간 안에만 둔다. 색 이름이 아닌 역할 이름을 쓴다 (`navy` 가 아니라 `inverse`).
+- `onPrimary` 는 브랜드색 채움 위, `onFill` 은 먹색·정답·오답처럼 브랜드가 아닌 채움 위 흰 글자.
+- `tile*`, `room*` 은 그림용 파스텔이라 테마와 상관없다. `kakao*`, `google*` 은 다른 회사 색이라 바꾸지 않는다.
+
+## 글자 크기 단계
+
+`caption2`(12) · `caption`(13) · `label`(14) · `body`(15) · `bodyLarge`(16) · `subtitle`(17) · `title5`(18) · `title4`(19) · `title3`(20) · `title2`(21) · `title1`(22) · `headline3`(23) · `headline2`(24) · `headline1`(26) · `display2`(30) · `display1`(34) · `hero`(44)
+
+시안의 크기를 그대로 옮겨 17단계다. 비슷한 크기(19/20, 21/22/23)를 합치면 더 단순해지지만 화면이 1px 씩 바뀌므로 디자인 결정이 필요하다.
+
+## 간격
+
+`AppSpace.s2` ~ `s60` 은 이름이 곧 값이다(2·4·6·…·24·28·32·36·40·44·48·60). 화면의 느낌을 정하는 값은 역할 이름(`screenX`, `cardPad`, `sectionGap`, `rowGap`)으로 둔다.
+한 화면에서만 쓰는 큰 값(헤더 높이 등)은 그 파일 아래 이름 있는 상수로 둔다.
