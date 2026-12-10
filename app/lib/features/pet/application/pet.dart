@@ -5,10 +5,10 @@ import '../../../core/design/emoji.dart';
 import '../../rewards/application/wallet.dart';
 
 enum PetSpecies {
-  // petName: 사용자가 짓지 않는 고정 이름. 회의에서 정하기 전까지 임시로 모두 '초코'
-  dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog, petName: '초코'),
-  cat('고양이', EmojiAsset.catFace, EmojiAsset.catFace, petName: '초코'),
-  duck('오리', EmojiAsset.duck, EmojiAsset.duck, petName: '초코');
+  // petName: 사용자가 짓지 않는 고정 이름 (임시. 확정되면 여기만 바꾼다)
+  dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog, petName: '멍뭉이'),
+  cat('고양이', EmojiAsset.catFace, EmojiAsset.catFace, petName: '냐옹이'),
+  duck('오리', EmojiAsset.duck, EmojiAsset.duck, petName: '오리');
 
   const PetSpecies(this.label, this.face, this.body, {required this.petName});
   final String label;
@@ -90,7 +90,7 @@ class PetController extends Notifier<PetState> {
   PetState build() {
     final now = ref.read(clockProvider)();
     return PetState(
-      name: '초코',
+      name: PetSpecies.dog.petName,
       species: PetSpecies.dog,
       stage: 3,
       stageProgress: 0.52,
@@ -119,7 +119,7 @@ final petProvider = NotifierProvider<PetController, PetState>(
   PetController.new,
 );
 
-/// 오늘 초코 미션 (예시)
+/// 오늘의 미션 (예시)
 class PetMission {
   const PetMission({
     required this.id,
