@@ -84,16 +84,16 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-/// 출석 도장으로 쓰는 오리발 (파란 발 + 흰 물갈퀴 선)
+/// 출석 도장으로 쓰는 오리발 (브랜드색 발 + 물갈퀴 선)
 class DuckFootStamp extends StatelessWidget {
   const DuckFootStamp({super.key, this.size = 26});
 
   final double size;
 
-  static const _svg =
+  static final _svg =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-      '<path fill="#4B5CF0" d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>'
-      '<path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke="#FFFFFF" stroke-width="1.1" '
+      '<path fill="${_hex(AppColors.primary)}" d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z"/>'
+      '<path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke="${_hex(AppColors.onPrimary)}" stroke-width="1.1" '
       'fill="none" stroke-linecap="round"/></svg>';
 
   @override

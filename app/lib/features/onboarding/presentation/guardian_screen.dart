@@ -22,7 +22,12 @@ class GuardianScreen extends ConsumerWidget {
     return FlowScaffold(
       header: const StepHeader(step: 1),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s32,
+          AppSpace.s20,
+          0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -30,7 +35,7 @@ class GuardianScreen extends ConsumerWidget {
               title: '지금 함께 사는\n반려동물이 있나요?',
               description: '알려주시면 맞춤 상품을 골라드려요',
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: AppSpace.s32),
             for (final g in Guardian.values) ...[
               Pressable(
                 onTap: () => controller.selectGuardian(g),
@@ -38,7 +43,7 @@ class GuardianScreen extends ConsumerWidget {
                 radius: AppRadius.tile,
                 color: g == selected ? AppColors.primaryTint : AppColors.bg,
                 border: selectedBorder(g == selected),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
                 semanticLabel: g.label,
                 selected: g == selected,
                 child: Row(
@@ -46,7 +51,7 @@ class GuardianScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         g.label,
-                        style: AppText.of(17, weight: W.bold),
+                        style: AppText.of(AppFontSize.subtitle, weight: W.bold),
                       ),
                     ),
                     if (g == selected)
@@ -59,7 +64,8 @@ class GuardianScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (g != Guardian.values.last) const SizedBox(height: 10),
+              if (g != Guardian.values.last)
+                const SizedBox(height: AppSpace.s10),
             ],
           ],
         ),

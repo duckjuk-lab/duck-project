@@ -34,7 +34,12 @@ class PetScreen extends ConsumerWidget {
                 children: [
                   Container(
                     color: AppColors.bg,
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.s16,
+                      AppSpace.s20,
+                      AppSpace.s16,
+                      AppSpace.s24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -42,29 +47,40 @@ class PetScreen extends ConsumerWidget {
                           header: true,
                           child: Text(
                             '${pet.name}의 방',
-                            style: AppText.of(24, weight: W.heavy),
+                            style: AppText.of(
+                              AppFontSize.headline2,
+                              weight: W.heavy,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.s12),
                         const _Room(),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.s12),
                         const _ActionButtons(),
                       ],
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.s20,
+                      AppSpace.s24,
+                      AppSpace.s20,
+                      0,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _GoalCard(days: pet.daysToFullyGrown),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: AppSpace.s32),
                         Text(
                           '오늘 ${pet.name} 미션',
-                          style: AppText.of(21, weight: W.heavy),
+                          style: AppText.of(
+                            AppFontSize.title2,
+                            weight: W.heavy,
+                          ),
                         ),
                         const _Missions(),
-                        const SizedBox(height: 36),
+                        const SizedBox(height: AppSpace.s36),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
@@ -72,24 +88,30 @@ class PetScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 '${pet.name} 꾸미기',
-                                style: AppText.of(21, weight: W.heavy),
+                                style: AppText.of(
+                                  AppFontSize.title2,
+                                  weight: W.heavy,
+                                ),
                               ),
                             ),
                             PlainTap(
                               onTap: () => showComingSoon(context),
                               child: Text(
                                 '전체 보기',
-                                style: AppText.of(14, color: AppColors.sub),
+                                style: AppText.of(
+                                  AppFontSize.label,
+                                  color: AppColors.sub,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.s14),
                       ],
                     ),
                   ),
                   const _DecorList(),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: AppSpace.s40),
                 ],
               ),
             ),
@@ -99,8 +121,6 @@ class PetScreen extends ConsumerWidget {
     );
   }
 }
-
-const _translucent = Color(0xF0FFFFFF);
 
 class _Room extends ConsumerWidget {
   const _Room();
@@ -131,14 +151,14 @@ class _Room extends ConsumerWidget {
                   right: 0,
                   bottom: 0,
                   height: 128,
-                  child: ColoredBox(color: Color(0xFFE9C9A0)),
+                  child: ColoredBox(color: AppColors.roomFloor),
                 ),
                 const Positioned(
                   left: 0,
                   right: 0,
                   bottom: 128,
                   height: 6,
-                  child: ColoredBox(color: Color(0xFFD6B086)),
+                  child: ColoredBox(color: AppColors.roomFloorEdge),
                 ),
                 const Positioned(
                   left: 24,
@@ -157,7 +177,7 @@ class _Room extends ConsumerWidget {
                   height: 44,
                   child: const DecoratedBox(
                     decoration: ShapeDecoration(
-                      color: Color(0xFFF4A38C),
+                      color: AppColors.roomRug,
                       shape: OvalBorder(),
                     ),
                   ),
@@ -190,9 +210,11 @@ class _Room extends ConsumerWidget {
                   top: 16,
                   height: 44,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.s16,
+                    ),
                     decoration: BoxDecoration(
-                      color: _translucent,
+                      color: AppColors.surfaceTranslucent,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Row(
@@ -200,23 +222,23 @@ class _Room extends ConsumerWidget {
                         Text(
                           '${pet.stage}단계',
                           style: AppText.of(
-                            14,
+                            AppFontSize.label,
                             weight: W.heavy,
                             color: AppColors.primaryStrong,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpace.s10),
                         Text(
                           pet.stageName,
-                          style: AppText.of(14, weight: W.bold),
+                          style: AppText.of(AppFontSize.label, weight: W.bold),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpace.s10),
                         Expanded(child: ProgressBar(value: pet.stageProgress)),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: AppSpace.s10),
                         Text(
                           foodLeft == 0 ? '오늘 다 모았어요' : '먹이 $foodLeft개 더',
                           style: AppText.of(
-                            13,
+                            AppFontSize.caption,
                             weight: W.bold,
                             color: AppColors.sub,
                           ),
@@ -231,15 +253,23 @@ class _Room extends ConsumerWidget {
                   bottom: 16,
                   height: 40,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.s14,
+                    ),
                     decoration: BoxDecoration(
-                      color: _translucent,
+                      color: AppColors.surfaceTranslucent,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Row(
                       children: [
-                        Text('배부름', style: AppText.of(13, weight: W.heavy)),
-                        const SizedBox(width: 8),
+                        Text(
+                          '배부름',
+                          style: AppText.of(
+                            AppFontSize.caption,
+                            weight: W.heavy,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.s8),
                         ProgressBar(
                           value: pet.fullness(now),
                           width: 72,
@@ -247,11 +277,11 @@ class _Room extends ConsumerWidget {
                               ? AppColors.danger
                               : AppColors.primary,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: AppSpace.s8),
                         Text(
                           hoursAgo < 1 ? '방금 먹음' : '$hoursAgo시간 전에 먹음',
                           style: AppText.of(
-                            12,
+                            AppFontSize.caption2,
                             weight: W.bold,
                             color: AppColors.sub,
                           ),
@@ -266,23 +296,23 @@ class _Room extends ConsumerWidget {
                   top: 128,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                      horizontal: AppSpace.s12,
+                      vertical: AppSpace.s8,
                     ),
                     decoration: const BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(16),
-                        topRight: Radius.circular(16),
-                        bottomRight: Radius.circular(16),
-                        bottomLeft: Radius.circular(4),
+                        topLeft: Radius.circular(AppRadius.bubble),
+                        topRight: Radius.circular(AppRadius.bubble),
+                        bottomRight: Radius.circular(AppRadius.bubble),
+                        bottomLeft: Radius.circular(AppRadius.bubbleTail),
                       ),
                     ),
                     child: FlashText(
                       trigger: pet.fedToday,
                       normal: hunger.label,
                       flash: '냠냠, 맛있어요!',
-                      style: AppText.of(14, weight: W.bold),
+                      style: AppText.of(AppFontSize.label, weight: W.bold),
                     ),
                   ),
                 ),
@@ -309,17 +339,20 @@ class _ActionButtons extends ConsumerWidget {
       child: Pressable(
         onTap: () => showComingSoon(context),
         height: 96,
-        radius: 22,
+        radius: AppRadius.buttonLg,
         color: AppColors.surface,
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(AppSpace.s8),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Emoji(emoji, size: 34),
-              const SizedBox(height: 8),
-              Text(label, style: AppText.of(16, weight: W.bold)),
+              const SizedBox(height: AppSpace.s8),
+              Text(
+                label,
+                style: AppText.of(AppFontSize.bodyLarge, weight: W.bold),
+              ),
             ],
           ),
         ),
@@ -333,9 +366,9 @@ class _ActionButtons extends ConsumerWidget {
           child: Pressable(
             onTap: feed,
             height: 96,
-            radius: 22,
+            radius: AppRadius.buttonLg,
             color: AppColors.primary,
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppSpace.s8),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Column(
@@ -344,21 +377,21 @@ class _ActionButtons extends ConsumerWidget {
                   const AppIcon(
                     AppIconData.bowl,
                     size: 30,
-                    color: AppColors.surface,
+                    color: AppColors.onPrimary,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpace.s6),
                   Text(
                     '먹이 주기',
                     style: AppText.of(
-                      17,
+                      AppFontSize.subtitle,
                       weight: W.heavy,
-                      color: AppColors.surface,
+                      color: AppColors.onPrimary,
                     ),
                   ),
                   Text(
                     food == 0 ? '먹이 없음' : '$food개 남음',
                     style: AppText.of(
-                      12,
+                      AppFontSize.caption2,
                       weight: W.bold,
                       color: AppColors.onPrimarySub,
                     ),
@@ -368,9 +401,9 @@ class _ActionButtons extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.s10),
         whiteButton(EmojiAsset.personWalking, '걸음 보상'),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.s10),
         whiteButton(EmojiAsset.tShirt, '꾸미기'),
       ],
     );
@@ -385,7 +418,10 @@ class _GoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s18,
+        vertical: AppSpace.s16,
+      ),
       decoration: BoxDecoration(
         color: AppColors.primaryTint,
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -396,20 +432,24 @@ class _GoalCard extends StatelessWidget {
           Text(
             '다 키우면',
             style: AppText.of(
-              13,
+              AppFontSize.caption,
               weight: W.bold,
               color: AppColors.primaryStrong,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.s4),
           Text(
             '제휴 간식 쿠폰',
-            style: AppText.of(17, weight: W.heavy, lineHeight: 23),
+            style: AppText.of(
+              AppFontSize.subtitle,
+              weight: W.heavy,
+              lineHeight: 23,
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.s6),
           Text(
             '매일 오면 약 $days일 남았어요',
-            style: AppText.of(13, color: AppColors.sub),
+            style: AppText.of(AppFontSize.caption, color: AppColors.sub),
           ),
         ],
       ),
@@ -458,7 +498,7 @@ class _Missions extends ConsumerWidget {
       children: [
         for (final m in missions)
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.line)),
             ),
@@ -476,26 +516,29 @@ class _Missions extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               m.title,
-                              style: AppText.of(16, weight: W.bold),
+                              style: AppText.of(
+                                AppFontSize.bodyLarge,
+                                weight: W.bold,
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpace.s8),
                           Text(
                             '${m.format(m.current)}/${m.format(m.goal)}',
                             style: AppText.of(
-                              13,
+                              AppFontSize.caption,
                               weight: W.bold,
                               color: AppColors.sub,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.s10),
                       ProgressBar(value: m.progress, height: 6),
                     ],
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: AppSpace.s14),
                 // 상태마다 폭·높이가 달라 진행 바 끝이 들쭉날쭉했다. 같은 크기 칸에 오른쪽 정렬로 둔다.
                 SizedBox(
                   width: _missionTrailingWidth,
@@ -525,7 +568,11 @@ class _Missions extends ConsumerWidget {
     if (claimed.contains(m.id)) {
       return Text(
         '받았어요',
-        style: AppText.of(15, weight: W.bold, color: AppColors.sub),
+        style: AppText.of(
+          AppFontSize.body,
+          weight: W.bold,
+          color: AppColors.sub,
+        ),
       );
     }
     if (m.done) {
@@ -542,7 +589,11 @@ class _Missions extends ConsumerWidget {
     }
     return Text(
       '먹이 +${m.rewardFood}',
-      style: AppText.of(17, weight: W.heavy, color: AppColors.primary),
+      style: AppText.of(
+        AppFontSize.subtitle,
+        weight: W.heavy,
+        color: AppColors.primary,
+      ),
     );
   }
 }
@@ -581,7 +632,7 @@ class _DecorList extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -600,19 +651,26 @@ class _DecorList extends StatelessWidget {
                       emojiSize: 72,
                       radius: AppRadius.card,
                     ),
-                    const SizedBox(height: 8),
-                    Text(item.name, style: AppText.of(15, weight: W.semibold)),
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
+                      item.name,
+                      style: AppText.of(AppFontSize.body, weight: W.semibold),
+                    ),
                     Text(
                       item.price,
                       style: item.owned
-                          ? AppText.of(14, weight: W.bold, color: AppColors.sub)
-                          : AppText.of(16, weight: W.heavy),
+                          ? AppText.of(
+                              AppFontSize.label,
+                              weight: W.bold,
+                              color: AppColors.sub,
+                            )
+                          : AppText.of(AppFontSize.bodyLarge, weight: W.heavy),
                     ),
                   ],
                 ),
               ),
             ),
-            if (item != _items.last) const SizedBox(width: 12),
+            if (item != _items.last) const SizedBox(width: AppSpace.s12),
           ],
         ],
       ),

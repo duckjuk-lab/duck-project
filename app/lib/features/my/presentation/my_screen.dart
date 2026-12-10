@@ -43,7 +43,10 @@ class MyScreen extends ConsumerWidget {
                 children: [
                   Semantics(
                     header: true,
-                    child: Text('MY', style: AppText.of(20, weight: W.heavy)),
+                    child: Text(
+                      'MY',
+                      style: AppText.of(AppFontSize.title3, weight: W.heavy),
+                    ),
                   ),
                   Positioned(
                     right: 12,
@@ -58,7 +61,10 @@ class MyScreen extends ConsumerWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.only(top: 24, bottom: 40),
+                padding: const EdgeInsets.only(
+                  top: AppSpace.s24,
+                  bottom: AppSpace.s40,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -70,17 +76,23 @@ class MyScreen extends ConsumerWidget {
                           children: [
                             EmojiCircle(
                               emoji: pet.species.face,
-                              color: AppColors.onPrimarySub,
+                              color: AppColors.primarySoft,
                               size: 64,
                               emojiSize: 42,
                             ),
-                            const SizedBox(width: 16),
+                            const SizedBox(width: AppSpace.s16),
                             Expanded(
                               child: TitleSub(
                                 title: '김덕분',
                                 sub: '카카오로 가입했어요',
-                                titleStyle: AppText.of(20, weight: W.heavy),
-                                subStyle: AppText.of(15, color: AppColors.sub),
+                                titleStyle: AppText.of(
+                                  AppFontSize.title3,
+                                  weight: W.heavy,
+                                ),
+                                subStyle: AppText.of(
+                                  AppFontSize.body,
+                                  color: AppColors.sub,
+                                ),
                               ),
                             ),
                             const AppIcon(AppIconData.chevronRight, size: 26),
@@ -88,11 +100,11 @@ class MyScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: AppSpace.s20),
                     // 포인트
                     _Padded(
                       Container(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.all(AppSpace.s20),
                         decoration: BoxDecoration(
                           color: AppColors.bg,
                           borderRadius: BorderRadius.circular(AppRadius.cardLg),
@@ -106,22 +118,28 @@ class MyScreen extends ConsumerWidget {
                                   Text(
                                     '내 포인트',
                                     style: AppText.of(
-                                      15,
+                                      AppFontSize.body,
                                       weight: W.semibold,
                                       color: AppColors.sub,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: AppSpace.s2),
                                   CountUpText(
                                     value: wallet.points,
                                     format: formatPoint,
-                                    style: AppText.of(30, weight: W.heavy),
+                                    style: AppText.of(
+                                      AppFontSize.display2,
+                                      weight: W.heavy,
+                                    ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: AppSpace.s4),
                                   Text(
                                     '${formatPoint(wallet.expiringPoints)}는 '
                                     '${wallet.expiringOn.month}월 ${wallet.expiringOn.day}일에 사라져요',
-                                    style: AppText.of(13, color: AppColors.sub),
+                                    style: AppText.of(
+                                      AppFontSize.caption,
+                                      color: AppColors.sub,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -130,7 +148,7 @@ class MyScreen extends ConsumerWidget {
                               label: '교환하기',
                               height: 48,
                               radius: AppRadius.button,
-                              fontSize: 16,
+                              fontSize: AppFontSize.bodyLarge,
                               horizontalPadding: 18,
                               onTap: () => context.push(AppRoutes.products),
                             ),
@@ -138,13 +156,13 @@ class MyScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpace.s24),
                     _QuickLinks(onCoupons: openCoupons),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpace.s24),
                     _Padded(_Pets(pet: pet)),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpace.s24),
                     const _Padded(_InviteCard()),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpace.s16),
                     const _Padded(_Menu()),
                   ],
                 ),
@@ -164,7 +182,7 @@ class _Padded extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
     child: child,
   );
 }
@@ -179,20 +197,20 @@ class _QuickLinks extends StatelessWidget {
     Widget link(AppIconData icon, String label, VoidCallback onTap) => Expanded(
       child: Pressable(
         onTap: onTap,
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
         radius: AppRadius.button,
         child: Column(
           children: [
             AppIcon(icon, size: 34, strokeWidth: 1.6),
-            const SizedBox(height: 8),
-            Text(label, style: AppText.of(15, weight: W.bold)),
+            const SizedBox(height: AppSpace.s8),
+            Text(label, style: AppText.of(AppFontSize.body, weight: W.bold)),
           ],
         ),
       ),
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(0, 20, 0, 24),
+      padding: const EdgeInsets.fromLTRB(0, AppSpace.s20, 0, AppSpace.s24),
       decoration: const BoxDecoration(
         border: Border.symmetric(
           horizontal: BorderSide(color: AppColors.bg, width: 10),
@@ -222,27 +240,30 @@ class _Pets extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('우리 아이들', style: AppText.of(19, weight: W.heavy)),
-        const SizedBox(height: 14),
+        Text('우리 아이들', style: AppText.of(AppFontSize.title4, weight: W.heavy)),
+        const SizedBox(height: AppSpace.s14),
         Pressable(
           onTap: () => context.go(AppRoutes.pet),
           color: AppColors.bg,
           radius: AppRadius.card,
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(AppSpace.s14),
           child: Row(
             children: [
               EmojiCircle(
                 emoji: pet.species.face,
-                color: AppColors.onPrimarySub,
+                color: AppColors.primarySoft,
                 size: 52,
                 emojiSize: 46,
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpace.s14),
               Expanded(
                 child: TitleSub(
                   title: pet.name,
                   sub: '덕분에에서 키우는 ${pet.species.label}, ${pet.stage}단계',
-                  titleStyle: AppText.of(16, weight: W.heavy),
+                  titleStyle: AppText.of(
+                    AppFontSize.bodyLarge,
+                    weight: W.heavy,
+                  ),
                   gap: 0,
                 ),
               ),
@@ -254,14 +275,14 @@ class _Pets extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.s10),
         PlainTap(
           onTap: () => showComingSoon(context),
           child: DashedBorderBox(
             child: SizedBox(
               height: 64,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s18),
                 child: Row(
                   children: [
                     const AppIcon(
@@ -269,12 +290,12 @@ class _Pets extends StatelessWidget {
                       size: 22,
                       color: AppColors.placeholder,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpace.s8),
                     Expanded(
                       child: Text(
                         '함께 사는 반려동물 등록하고 맞춤 상품 받기',
                         style: AppText.of(
-                          15,
+                          AppFontSize.body,
                           weight: W.semibold,
                           color: AppColors.sub,
                         ),
@@ -297,7 +318,7 @@ class _InviteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.s20),
       decoration: BoxDecoration(
         color: AppColors.primaryTint,
         borderRadius: BorderRadius.circular(AppRadius.cardLg),
@@ -307,30 +328,37 @@ class _InviteCard extends StatelessWidget {
         children: [
           Text(
             '친구를 부르면\n둘 다 1,000P',
-            style: AppText.of(20, weight: W.heavy, lineHeight: 28),
+            style: AppText.of(
+              AppFontSize.title3,
+              weight: W.heavy,
+              lineHeight: 28,
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.s6),
           Text(
             '친구가 첫 출석을 하면 바로 들어와요',
-            style: AppText.of(14, color: AppColors.sub),
+            style: AppText.of(AppFontSize.label, color: AppColors.sub),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           Container(
             height: 52,
-            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s8, 0),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.button),
             ),
             child: Row(
               children: [
-                Text('내 코드', style: AppText.of(13, color: AppColors.sub)),
-                const SizedBox(width: 10),
+                Text(
+                  '내 코드',
+                  style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+                ),
+                const SizedBox(width: AppSpace.s10),
                 Expanded(
                   child: Text(
                     _inviteCode,
                     style: AppText.of(
-                      19,
+                      AppFontSize.title4,
                       weight: W.heavy,
                       letterSpacingEm: 0,
                     ).copyWith(letterSpacing: 1),
@@ -372,13 +400,16 @@ class _Menu extends StatelessWidget {
     ) => DividedRow(
       onTap: () => context.push(route),
       showDivider: divider,
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s18),
       child: Row(
         children: [
           AppIcon(icon, size: 24, strokeWidth: 1.8),
-          const SizedBox(width: 16),
-          Expanded(child: Text(label, style: AppText.of(17))),
-          Text(trailing, style: AppText.of(14, color: AppColors.sub)),
+          const SizedBox(width: AppSpace.s16),
+          Expanded(child: Text(label, style: AppText.of(AppFontSize.subtitle))),
+          Text(
+            trailing,
+            style: AppText.of(AppFontSize.label, color: AppColors.sub),
+          ),
         ],
       ),
     );

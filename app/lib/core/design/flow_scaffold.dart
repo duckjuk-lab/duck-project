@@ -49,7 +49,12 @@ class FlowScaffold extends StatelessWidget {
               Expanded(child: SingleChildScrollView(child: body)),
               if (bottom != null)
                 Padding(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPadding),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpace.s20,
+                    AppSpace.s8,
+                    AppSpace.s20,
+                    bottomPadding,
+                  ),
                   child: bottom,
                 ),
             ],
@@ -85,7 +90,10 @@ class FlowHeader extends StatelessWidget {
           if (title.isNotEmpty)
             Semantics(
               header: true,
-              child: Text(title, style: AppText.of(18, weight: W.heavy)),
+              child: Text(
+                title,
+                style: AppText.of(AppFontSize.title5, weight: W.heavy),
+              ),
             ),
           if (leading != FlowLeading.none)
             Positioned(
@@ -123,7 +131,7 @@ class HeaderIconButton extends StatelessWidget {
       onTap: onTap,
       width: 48,
       height: 48,
-      radius: 24,
+      radius: AppRadius.pill,
       semanticLabel: label,
       child: Center(child: AppIcon(icon, size: 28)),
     );

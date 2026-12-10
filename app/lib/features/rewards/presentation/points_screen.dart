@@ -71,9 +71,14 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s20,
+              AppSpace.s8,
+              AppSpace.s20,
+              AppSpace.s20,
+            ),
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpace.s20),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.cardLg),
@@ -84,22 +89,25 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                   Text(
                     '내 포인트',
                     style: AppText.of(
-                      15,
+                      AppFontSize.body,
                       weight: W.semibold,
                       color: AppColors.sub,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.s2),
                   CountUpText(
                     value: wallet.points,
                     format: formatPoint,
-                    style: AppText.of(30, weight: W.heavy),
+                    style: AppText.of(AppFontSize.display2, weight: W.heavy),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppSpace.s4),
                   Text(
                     '${formatPoint(wallet.expiringPoints)}는 '
                     '${wallet.expiringOn.month}월 ${wallet.expiringOn.day}일에 사라져요',
-                    style: AppText.of(13, color: AppColors.sub),
+                    style: AppText.of(
+                      AppFontSize.caption,
+                      color: AppColors.sub,
+                    ),
                   ),
                 ],
               ),
@@ -119,21 +127,28 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
           else
             for (final g in groups.entries)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s20,
+                  AppSpace.s24,
+                  AppSpace.s20,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       dayLabel(g.key),
                       style: AppText.of(
-                        14,
+                        AppFontSize.label,
                         weight: W.bold,
                         color: AppColors.sub,
                       ),
                     ),
                     for (final e in g.value)
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpace.s14,
+                        ),
                         decoration: BoxDecoration(
                           border: e == g.value.last
                               ? null
@@ -151,7 +166,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                                   ? '+${formatPoint(e.points)}'
                                   : '−${formatPoint(-e.points)}',
                               style: AppText.of(
-                                17,
+                                AppFontSize.subtitle,
                                 weight: W.heavy,
                                 color: e.points > 0
                                     ? AppColors.primaryStrong
@@ -164,7 +179,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                   ],
                 ),
               ),
-          const SizedBox(height: 40),
+          const SizedBox(height: AppSpace.s40),
         ],
       ),
     );

@@ -159,10 +159,10 @@ Future<T?> showAppSheet<T>(
     ),
     builder: (context) => Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
+        AppSpace.s20,
+        AppSpace.s12,
+        AppSpace.s20,
+        AppSpace.s16 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -178,7 +178,7 @@ Future<T?> showAppSheet<T>(
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           builder(context),
         ],
       ),
@@ -203,20 +203,31 @@ Future<bool> showConfirmSheet(
       children: [
         if (leading != null) ...[
           Center(child: leading),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
         ],
-        Text(title, style: AppText.of(20, weight: W.heavy, lineHeight: 28)),
-        const SizedBox(height: 8),
+        Text(
+          title,
+          style: AppText.of(
+            AppFontSize.title3,
+            weight: W.heavy,
+            lineHeight: 28,
+          ),
+        ),
+        const SizedBox(height: AppSpace.s8),
         Text(
           message,
-          style: AppText.of(15, color: AppColors.sub, lineHeight: 22),
+          style: AppText.of(
+            AppFontSize.body,
+            color: AppColors.sub,
+            lineHeight: 22,
+          ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.s24),
         PrimaryCta(
           label: confirmLabel,
           onPressed: () => Navigator.of(context).pop(true),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.s6),
         SubtleButton(
           label: cancelLabel,
           onPressed: () => Navigator.of(context).pop(false),
@@ -247,7 +258,10 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s32,
+        vertical: AppSpace.s48,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -257,28 +271,32 @@ class EmptyState extends StatelessWidget {
             size: 96,
             emojiSize: 60,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: AppText.of(18, weight: W.heavy),
+            style: AppText.of(AppFontSize.title5, weight: W.heavy),
           ),
           if (message != null) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpace.s6),
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: AppText.of(15, color: AppColors.sub, lineHeight: 22),
+              style: AppText.of(
+                AppFontSize.body,
+                color: AppColors.sub,
+                lineHeight: 22,
+              ),
             ),
           ],
           if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.s20),
             SmallPrimaryButton(
               label: actionLabel!,
               onTap: onAction!,
               height: 44,
               radius: AppRadius.button,
-              fontSize: 15,
+              fontSize: AppFontSize.body,
               horizontalPadding: 20,
             ),
           ],

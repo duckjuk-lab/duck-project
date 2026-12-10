@@ -31,7 +31,12 @@ class AttendanceRewardScreen extends ConsumerWidget {
         leading: FlowLeading.close,
         onLeading: () => context.closeFlow(),
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 60, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.s20,
+            AppSpace.s60,
+            AppSpace.s20,
+            0,
+          ),
           child: Column(
             children: [
               Row(
@@ -41,28 +46,32 @@ class AttendanceRewardScreen extends ConsumerWidget {
                     angle: -10 * math.pi / 180,
                     child: const DuckFootStamp(size: 22),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: AppSpace.s6),
                   Text(
                     '$day일째 출석했어요',
                     style: AppText.of(
-                      16,
+                      AppFontSize.bodyLarge,
                       weight: W.bold,
                       color: AppColors.primaryStrong,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpace.s16),
               Text(
                 '${attendancePoints}P 받았어요',
-                style: AppText.of(30, weight: W.heavy, lineHeight: 38),
+                style: AppText.of(
+                  AppFontSize.display2,
+                  weight: W.heavy,
+                  lineHeight: 38,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.s8),
               Text(
                 '${pet.name} 먹이도 1개 함께 들어왔어요',
-                style: AppText.of(16, color: AppColors.sub),
+                style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: AppSpace.s36),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
@@ -82,25 +91,26 @@ class AttendanceRewardScreen extends ConsumerWidget {
                           upcomingFontWeight: W.bold,
                         ),
                       ),
-                      if (d < attendanceCycle) const SizedBox(width: 8),
+                      if (d < attendanceCycle)
+                        const SizedBox(width: AppSpace.s8),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.s14),
               Text(
                 left <= 0
                     ? '오늘 선물 상자를 열 수 있어요'
                     : '${koreanDays(left)}만 더 오면 선물 상자를 열 수 있어요',
-                style: AppText.of(15, weight: W.semibold),
+                style: AppText.of(AppFontSize.body, weight: W.semibold),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: AppSpace.s40),
               Container(
                 width: 170,
                 height: 150,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.onPrimarySub,
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(AppRadius.cardLg),
                 ),
                 child: Emoji(
@@ -116,7 +126,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const FeedNowCta(),
-            const SizedBox(height: 4),
+            const SizedBox(height: AppSpace.s4),
             TextLink('보상 확률 보기', onTap: () => showComingSoon(context)),
           ],
         ),

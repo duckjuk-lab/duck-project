@@ -46,7 +46,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
       title: '공지사항',
       onLeading: () => context.closeFlow(AppRoutes.my),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
         child: Column(
           children: [
             for (var i = 0; i < notices.length; i++)
@@ -89,7 +89,7 @@ class _NoticeTile extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
                 child: Row(
                   children: [
                     Expanded(
@@ -98,12 +98,18 @@ class _NoticeTile extends StatelessWidget {
                         children: [
                           Text(
                             notice.title,
-                            style: AppText.of(17, weight: W.semibold),
+                            style: AppText.of(
+                              AppFontSize.subtitle,
+                              weight: W.semibold,
+                            ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpace.s4),
                           Text(
                             '${d.year}.${d.month}.${d.day}',
-                            style: AppText.of(13, color: AppColors.sub),
+                            style: AppText.of(
+                              AppFontSize.caption,
+                              color: AppColors.sub,
+                            ),
                           ),
                         ],
                       ),
@@ -128,11 +134,11 @@ class _NoticeTile extends StatelessWidget {
             alignment: Alignment.topCenter,
             child: open
                 ? Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
+                    padding: const EdgeInsets.only(bottom: AppSpace.s18),
                     child: Text(
                       notice.body,
                       style: AppText.of(
-                        15,
+                        AppFontSize.body,
                         color: AppColors.sub,
                         lineHeight: 23,
                       ),

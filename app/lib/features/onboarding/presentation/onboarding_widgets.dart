@@ -18,7 +18,12 @@ class StepHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s8,
+        AppSpace.s8,
+        AppSpace.s8,
+        0,
+      ),
       child: Column(
         children: [
           Row(
@@ -30,16 +35,25 @@ class StepHeader extends StatelessWidget {
               ),
               const Spacer(),
               Padding(
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.only(right: AppSpace.s12),
                 child: Text(
                   '$step / $onboardingSteps',
-                  style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+                  style: AppText.of(
+                    AppFontSize.label,
+                    weight: W.bold,
+                    color: AppColors.sub,
+                  ),
                 ),
               ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s12,
+              AppSpace.s6,
+              AppSpace.s12,
+              0,
+            ),
             child: Row(
               children: [
                 for (var i = 1; i <= onboardingSteps; i++) ...[
@@ -52,7 +66,7 @@ class StepHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (i < onboardingSteps) const SizedBox(width: 4),
+                  if (i < onboardingSteps) const SizedBox(width: AppSpace.s4),
                 ],
               ],
             ),
@@ -75,12 +89,23 @@ class OnboardingTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: AppText.of(26, weight: W.heavy, lineHeight: 35)),
+        Text(
+          title,
+          style: AppText.of(
+            AppFontSize.headline1,
+            weight: W.heavy,
+            lineHeight: 35,
+          ),
+        ),
         if (description != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.s10),
           Text(
             description!,
-            style: AppText.of(16, color: AppColors.sub, lineHeight: 24),
+            style: AppText.of(
+              AppFontSize.bodyLarge,
+              color: AppColors.sub,
+              lineHeight: 24,
+            ),
           ),
         ],
       ],
@@ -103,7 +128,7 @@ class SquareCheck extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: checked ? AppColors.primary : AppColors.surface,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(AppRadius.checkbox),
         border: checked
             ? null
             : Border.all(color: AppColors.checkboxBorder, width: 1.5),
@@ -112,7 +137,7 @@ class SquareCheck extends StatelessWidget {
           ? const AppIcon(
               AppIconData.check,
               size: 16,
-              color: AppColors.surface,
+              color: AppColors.onPrimary,
               strokeWidth: 3,
             )
           : null,

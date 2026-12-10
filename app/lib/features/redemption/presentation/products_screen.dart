@@ -46,7 +46,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s20,
+              AppSpace.s4,
+              AppSpace.s20,
+              AppSpace.s16,
+            ),
             child: Text.rich(
               TextSpan(
                 text: '지금 ',
@@ -54,7 +59,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   TextSpan(
                     text: formatPoint(points),
                     style: AppText.of(
-                      15,
+                      AppFontSize.body,
                       weight: W.heavy,
                       color: AppColors.primaryStrong,
                     ),
@@ -62,7 +67,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   const TextSpan(text: '로 바꿀 수 있어요'),
                 ],
               ),
-              style: AppText.of(15, color: AppColors.sub),
+              style: AppText.of(AppFontSize.body, color: AppColors.sub),
             ),
           ),
           ChoiceChipRow<_Category>(
@@ -71,9 +76,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             label: (c) => c.label,
             onSelected: (c) => setState(() => _category = c),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpace.s20),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
             child: LayoutBuilder(
               builder: (context, c) {
                 const gap = 12.0;
@@ -93,7 +98,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               },
             ),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: AppSpace.s40),
         ],
       ),
     );
@@ -129,24 +134,31 @@ class _ProductCard extends StatelessWidget {
               emojiSize: width * 0.56,
               radius: AppRadius.cardSm,
             ),
-            const SizedBox(height: 10),
-            Text(product.category, style: AppText.of(13, color: AppColors.sub)),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpace.s10),
+            Text(
+              product.category,
+              style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+            ),
+            const SizedBox(height: AppSpace.s2),
             Text(
               product.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppText.of(15, weight: W.medium),
+              style: AppText.of(AppFontSize.body, weight: W.medium),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpace.s2),
             Text(
               formatPoint(product.price),
-              style: AppText.of(18, weight: W.heavy),
+              style: AppText.of(AppFontSize.title5, weight: W.heavy),
             ),
             if (shortBy > 0)
               Text(
                 '${formatPoint(shortBy)} 더 모으면 돼요',
-                style: AppText.of(13, weight: W.semibold, color: AppColors.sub),
+                style: AppText.of(
+                  AppFontSize.caption,
+                  weight: W.semibold,
+                  color: AppColors.sub,
+                ),
               ),
           ],
         ),

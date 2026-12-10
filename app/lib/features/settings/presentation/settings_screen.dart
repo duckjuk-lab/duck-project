@@ -35,7 +35,7 @@ class SettingsScreen extends ConsumerWidget {
       title: '설정',
       onLeading: () => context.closeFlow(AppRoutes.my),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -69,11 +69,11 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const _GroupTitle('계정'),
             SettingsRow(title: '로그아웃', onTap: logout),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpace.s24),
             Center(
               child: TextLink('탈퇴하기', onTap: () => showComingSoon(context)),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: AppSpace.s40),
           ],
         ),
       ),
@@ -89,10 +89,14 @@ class _GroupTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 4),
+      padding: const EdgeInsets.only(top: AppSpace.s24, bottom: AppSpace.s4),
       child: Text(
         text,
-        style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+        style: AppText.of(
+          AppFontSize.label,
+          weight: W.bold,
+          color: AppColors.sub,
+        ),
       ),
     );
   }
@@ -117,14 +121,17 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: AppText.of(17))),
+          Expanded(child: Text(title, style: AppText.of(AppFontSize.subtitle))),
           if (trailing != null)
-            Text(trailing!, style: AppText.of(14, color: AppColors.sub)),
+            Text(
+              trailing!,
+              style: AppText.of(AppFontSize.label, color: AppColors.sub),
+            ),
           if (showChevron && onTap != null) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: AppSpace.s4),
             const AppIcon(
               AppIconData.chevronRight,
               size: 20,
@@ -150,12 +157,17 @@ class NotificationSettingsScreen extends ConsumerWidget {
       title: '알림 설정',
       onLeading: () => context.closeFlow(AppRoutes.my),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s8,
+          AppSpace.s20,
+          AppSpace.s40,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpace.s16),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.tile),
@@ -163,38 +175,41 @@ class NotificationSettingsScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   const AppIcon(AppIconData.bell, size: 22, strokeWidth: 1.8),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.s10),
                   Expanded(
                     child: Text(
                       '알림은 하루 최대 $dailyPushLimit번까지만 보내요',
-                      style: AppText.of(15, weight: W.semibold),
+                      style: AppText.of(AppFontSize.body, weight: W.semibold),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             for (final kind in PushKind.values)
               MergeSemantics(
                 child: Pressable(
                   onTap: () => controller.toggle(kind),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
                   child: Row(
                     children: [
                       Expanded(
                         child: TitleSub(
                           title: kind.title,
                           sub: kind.description,
-                          titleStyle: AppText.of(17, weight: W.semibold),
+                          titleStyle: AppText.of(
+                            AppFontSize.subtitle,
+                            weight: W.semibold,
+                          ),
                           subStyle: AppText.of(
-                            14,
+                            AppFontSize.label,
                             color: AppColors.sub,
                             lineHeight: 20,
                           ),
                           gap: 4,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.s12),
                       Switch(
                         value: prefs.contains(kind),
                         onChanged: (_) => controller.toggle(kind),
@@ -227,7 +242,7 @@ class TermsListScreen extends StatelessWidget {
       title: '약관 및 정책',
       onLeading: () => context.closeFlow(AppRoutes.my),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
         child: Column(
           children: [
             for (final t in TermsItem.values.where((t) => t.hasDetail))
@@ -254,28 +269,37 @@ class TermsDetailScreen extends StatelessWidget {
       title: item.label,
       onLeading: () => context.closeFlow(),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s8,
+          AppSpace.s20,
+          AppSpace.s40,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               item.required ? '필수 동의' : '선택 동의',
               style: AppText.of(
-                14,
+                AppFontSize.label,
                 weight: W.bold,
                 color: item.required ? AppColors.primaryStrong : AppColors.sub,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.s12),
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpace.s20),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.tile),
               ),
               child: Text(
                 '약관 전문이 확정되면 이 자리에 들어가요.',
-                style: AppText.of(15, color: AppColors.sub, lineHeight: 24),
+                style: AppText.of(
+                  AppFontSize.body,
+                  color: AppColors.sub,
+                  lineHeight: 24,
+                ),
               ),
             ),
           ],

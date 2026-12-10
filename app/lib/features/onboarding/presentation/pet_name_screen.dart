@@ -54,12 +54,17 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
     return FlowScaffold(
       header: const StepHeader(step: 3),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.s20,
+          AppSpace.s32,
+          AppSpace.s20,
+          0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             OnboardingTitle(title: '${species.label} 이름을 지어주세요'),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.s28),
             Center(
               child: Container(
                 width: 180,
@@ -67,17 +72,21 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: AppColors.primaryTint,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(AppRadius.art),
                 ),
                 child: Emoji(species.face, size: 150),
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: AppSpace.s28),
             Text(
               '이름',
-              style: AppText.of(14, weight: W.bold, color: AppColors.sub),
+              style: AppText.of(
+                AppFontSize.label,
+                weight: W.bold,
+                color: AppColors.sub,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             TextField(
               controller: _controller,
               onChanged: ref.read(onboardingProvider.notifier).setName,
@@ -86,15 +95,15 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
               inputFormatters: [
                 LengthLimitingTextInputFormatter(petNameMaxLength),
               ],
-              style: AppText.of(19, weight: W.bold),
+              style: AppText.of(AppFontSize.title4, weight: W.bold),
               cursorColor: AppColors.primary,
               decoration: InputDecoration(
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 17,
+                  horizontal: AppSpace.s16,
+                  vertical: _fieldPadY,
                 ),
                 suffixIcon: Padding(
-                  padding: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.only(right: AppSpace.s12),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -116,7 +125,7 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
                             child: const AppIcon(
                               AppIconData.close,
                               size: 12,
-                              color: AppColors.surface,
+                              color: AppColors.onFill,
                               strokeWidth: 3,
                             ),
                           ),
@@ -124,7 +133,7 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
                       Text(
                         '${state.name.characters.length}/$petNameMaxLength',
                         style: AppText.of(
-                          14,
+                          AppFontSize.label,
                           weight: W.semibold,
                           color: AppColors.sub,
                         ),
@@ -148,10 +157,10 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.s8),
             Text(
               '나중에 MY에서 바꿀 수 있어요',
-              style: AppText.of(14, color: AppColors.sub),
+              style: AppText.of(AppFontSize.label, color: AppColors.sub),
             ),
           ],
         ),
@@ -163,3 +172,6 @@ class _PetNameScreenState extends ConsumerState<PetNameScreen> {
     );
   }
 }
+
+/// 이름 입력칸 위아래 여백 (입력칸 높이를 시안에 맞추는 값)
+const _fieldPadY = 17.0;

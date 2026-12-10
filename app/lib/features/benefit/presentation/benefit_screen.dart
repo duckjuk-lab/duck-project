@@ -34,7 +34,12 @@ class BenefitScreen extends StatelessWidget {
                 children: [
                   Container(
                     color: AppColors.bg,
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.s16,
+                      AppSpace.s20,
+                      AppSpace.s16,
+                      AppSpace.s24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -42,22 +47,25 @@ class BenefitScreen extends StatelessWidget {
                           header: true,
                           child: Text(
                             '혜택',
-                            style: AppText.of(24, weight: W.heavy),
+                            style: AppText.of(
+                              AppFontSize.headline2,
+                              weight: W.heavy,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.s14),
                         const Align(
                           alignment: Alignment.centerLeft,
                           child: MascotBubble(message: '퀴즈 하나 풀면 먹이가 1개 더 생겨요'),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpace.s14),
                         const SizedBox(
                           height: 268,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Expanded(child: _AdTile()),
-                              SizedBox(width: 12),
+                              SizedBox(width: AppSpace.s12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment:
@@ -71,7 +79,7 @@ class BenefitScreen extends StatelessWidget {
                                         emoji: EmojiAsset.redQuestionMark,
                                       ),
                                     ),
-                                    SizedBox(height: 12),
+                                    SizedBox(height: AppSpace.s12),
                                     Expanded(
                                       child: _QuizTile(
                                         kind: QuizKind.brand,
@@ -86,39 +94,48 @@ class BenefitScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpace.s12),
                         const _AttendanceCard(),
                       ],
                     ),
                   ),
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 32, 16, 0),
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpace.s16,
+                      AppSpace.s32,
+                      AppSpace.s16,
+                      0,
+                    ),
                     child: _BigMissions(),
                   ),
                   const SizedBox(height: AppSpace.sectionGap),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.s16,
+                    ),
                     child: SectionHeader(
                       title: '포인트로 바로 사는 제휴 상품',
                       onTap: () => context.push(AppRoutes.products),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpace.s16),
                   const _PartnerProducts(),
                   const SizedBox(height: AppSpace.sectionGap),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.s16,
+                    ),
                     child: SectionHeader(
                       title: '덕분에 거쳐서 쇼핑하면 적립',
                       onTap: () => showComingSoon(context),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpace.s18),
                   const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    padding: EdgeInsets.symmetric(horizontal: AppSpace.s16),
                     child: _Cashback(),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: AppSpace.s40),
                 ],
               ),
             ),
@@ -191,24 +208,29 @@ class _AdTileState extends ConsumerState<_AdTile> {
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s20,
+              AppSpace.s22,
+              AppSpace.s20,
+              0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '광고 보고\n포인트 받기',
                   style: AppText.of(
-                    23,
+                    AppFontSize.headline3,
                     weight: W.heavy,
-                    color: AppColors.surface,
+                    color: AppColors.onPrimary,
                     lineHeight: 30,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.s6),
                 Text(
                   '오늘 $adDailyLimit번 중 ${ad.watchedToday}번 봤어요',
                   style: AppText.of(
-                    14,
+                    AppFontSize.label,
                     weight: W.semibold,
                     color: AppColors.onPrimarySub,
                     lineHeight: 20,
@@ -223,7 +245,11 @@ class _AdTileState extends ConsumerState<_AdTile> {
             bottom: 74,
             child: Text(
               status,
-              style: AppText.of(14, weight: W.bold, color: AppColors.surface),
+              style: AppText.of(
+                AppFontSize.label,
+                weight: W.bold,
+                color: AppColors.onPrimary,
+              ),
             ),
           ),
           Positioned(
@@ -243,7 +269,7 @@ class _AdTileState extends ConsumerState<_AdTile> {
                       ? '광고 보기'
                       : '되면 알려주세요',
                   style: AppText.of(
-                    15,
+                    AppFontSize.body,
                     weight: W.heavy,
                     color: AppColors.primaryStrong,
                   ),
@@ -282,14 +308,19 @@ class _QuizTile extends ConsumerWidget {
       child: Stack(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 44),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s18,
+              AppSpace.s18,
+              AppSpace.s18,
+              AppSpace.s44,
+            ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.topLeft,
               child: TitleSub(
                 title: title,
                 sub: solved ? '오늘 풀었어요' : sub,
-                titleStyle: AppText.of(19, weight: W.heavy),
+                titleStyle: AppText.of(AppFontSize.title4, weight: W.heavy),
                 gap: 4,
               ),
             ),
@@ -334,7 +365,7 @@ class _AttendanceCard extends ConsumerWidget {
       },
       color: AppColors.surface,
       radius: AppRadius.cardLg,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(AppSpace.s20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -343,19 +374,22 @@ class _AttendanceCard extends ConsumerWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(
-                child: Text('출석체크', style: AppText.of(19, weight: W.heavy)),
+                child: Text(
+                  '출석체크',
+                  style: AppText.of(AppFontSize.title4, weight: W.heavy),
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpace.s8),
               Flexible(
                 child: Text(
                   '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
                   textAlign: TextAlign.right,
-                  style: AppText.of(14, color: AppColors.sub),
+                  style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.s16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -371,16 +405,19 @@ class _AttendanceCard extends ConsumerWidget {
                           : StampState.upcoming,
                       upcomingLabel: '${attendancePoints}P',
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.s4),
                     Text(
                       '$day일',
                       style: day == attendanceCycle
                           ? AppText.of(
-                              12,
+                              AppFontSize.caption2,
                               weight: W.bold,
                               color: AppColors.primaryStrong,
                             )
-                          : AppText.of(12, color: AppColors.sub),
+                          : AppText.of(
+                              AppFontSize.caption2,
+                              color: AppColors.sub,
+                            ),
                     ),
                   ],
                 ),
@@ -426,9 +463,13 @@ class _BigMissions extends StatelessWidget {
       children: [
         Text(
           '잠깐이면 끝나는\n큰 포인트 미션',
-          style: AppText.of(23, weight: W.heavy, lineHeight: 31),
+          style: AppText.of(
+            AppFontSize.headline3,
+            weight: W.heavy,
+            lineHeight: 31,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         for (final m in _missions)
           DividedRow(
             onTap: () => showComingSoon(context),
@@ -442,19 +483,31 @@ class _BigMissions extends StatelessWidget {
                   emojiSize: 40,
                   radius: AppRadius.tile,
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpace.s16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(m.hint, style: AppText.of(14, color: AppColors.sub)),
-                      const SizedBox(height: 2),
-                      Text(m.title, style: AppText.of(17, weight: W.semibold)),
-                      const SizedBox(height: 2),
+                      Text(
+                        m.hint,
+                        style: AppText.of(
+                          AppFontSize.label,
+                          color: AppColors.sub,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.s2),
+                      Text(
+                        m.title,
+                        style: AppText.of(
+                          AppFontSize.subtitle,
+                          weight: W.semibold,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.s2),
                       Text(
                         '+${formatPoint(m.points)}',
                         style: AppText.of(
-                          19,
+                          AppFontSize.title4,
                           weight: W.heavy,
                           color: AppColors.primaryStrong,
                         ),
@@ -465,7 +518,7 @@ class _BigMissions extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpace.s8),
         GrayWideButton(label: '미션 더보기', onTap: () => showComingSoon(context)),
       ],
     );
@@ -479,7 +532,7 @@ class _PartnerProducts extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -498,23 +551,23 @@ class _PartnerProducts extends StatelessWidget {
                       emojiSize: 84,
                       radius: AppRadius.cardSm,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpace.s10),
                     Text(
                       p.name.replaceFirst(RegExp(r' T$'), ''),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.of(15, weight: W.medium),
+                      style: AppText.of(AppFontSize.body, weight: W.medium),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpace.s2),
                     Text(
                       formatPoint(p.price),
-                      style: AppText.of(18, weight: W.heavy),
+                      style: AppText.of(AppFontSize.title5, weight: W.heavy),
                     ),
                   ],
                 ),
               ),
             ),
-            if (p != partnerProducts.last) const SizedBox(width: 12),
+            if (p != partnerProducts.last) const SizedBox(width: AppSpace.s12),
           ],
         ],
       ),
@@ -568,12 +621,15 @@ class _Cashback extends StatelessWidget {
                     size: 68,
                     emojiSize: 40,
                   ),
-                  const SizedBox(height: 8),
-                  Text(item.label, style: AppText.of(15, weight: W.bold)),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
+                    item.label,
+                    style: AppText.of(AppFontSize.body, weight: W.bold),
+                  ),
                   Text(
                     '최대 ${item.rate}%',
                     style: AppText.of(
-                      13,
+                      AppFontSize.caption,
                       weight: W.bold,
                       color: AppColors.primaryStrong,
                     ),
