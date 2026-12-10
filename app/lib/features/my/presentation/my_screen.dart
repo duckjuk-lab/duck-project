@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/ads/ad_banner_slot.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
@@ -161,6 +162,8 @@ class MyScreen extends ConsumerWidget {
                     _Padded(_Pets(pet: pet)),
                     const SizedBox(height: AppSpace.s24),
                     const _Padded(_Menu()),
+                    const SizedBox(height: AppSpace.s24),
+                    const AdBannerSlot(),
                   ],
                 ),
               ),

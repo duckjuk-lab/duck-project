@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/ads/ad_banner_slot.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
+import '../application/offerwall.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
@@ -59,7 +61,9 @@ class BenefitScreen extends StatelessWidget {
                         const SizedBox(height: AppSpace.s14),
                         const Align(
                           alignment: Alignment.centerLeft,
-                          child: MascotBubble(message: '퀴즈 하나 풀면 먹이가 1개 더 생겨요'),
+                          child: MascotBubble(
+                            message: '퀴즈 하나 풀면 먹이가 $quizFood개 생겨요',
+                          ),
                         ),
                         const SizedBox(height: AppSpace.s14),
                         const SizedBox(
@@ -78,7 +82,8 @@ class BenefitScreen extends StatelessWidget {
                                       child: _QuizTile(
                                         kind: QuizKind.daily,
                                         title: '오늘의 퀴즈',
-                                        sub: '정답이면 1~3P',
+                                        sub:
+                                            '정답이면 ${quizPoints}P + 먹이 $quizFood개',
                                         emoji: EmojiAsset.redQuestionMark,
                                       ),
                                     ),
@@ -87,7 +92,8 @@ class BenefitScreen extends StatelessWidget {
                                       child: _QuizTile(
                                         kind: QuizKind.brand,
                                         title: '브랜드 퀴즈',
-                                        sub: '정답이면 10P',
+                                        sub:
+                                            '정답이면 ${quizPoints}P + 먹이 $quizFood개',
                                         emoji: EmojiAsset.ticket,
                                       ),
                                     ),
@@ -99,6 +105,8 @@ class BenefitScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpace.s12),
                         const _AttendanceCard(),
+                        const SizedBox(height: AppSpace.s12),
+                        const _InviteCard(),
                       ],
                     ),
                   ),
@@ -109,7 +117,7 @@ class BenefitScreen extends StatelessWidget {
                       AppSpace.s16,
                       0,
                     ),
-                    child: _BigMissions(),
+                    child: _PointStation(),
                   ),
                   const SizedBox(height: AppSpace.sectionGap),
                   Padding(
@@ -139,6 +147,7 @@ class BenefitScreen extends StatelessWidget {
                     child: _Cashback(),
                   ),
                   const SizedBox(height: AppSpace.s40),
+                  const AdBannerSlot(),
                 ],
               ),
             ),
@@ -348,6 +357,44 @@ class _QuizTile extends ConsumerWidget {
   }
 }
 
+/// 친구 초대 (친구 3일 출석 → 나 300P, 친구 먹이 300개)
+class _InviteCard extends StatelessWidget {
+  const _InviteCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: () => context.push(AppRoutes.invite),
+      color: AppColors.surface,
+      radius: AppRadius.cardLg,
+      padding: const EdgeInsets.all(AppSpace.cardPad),
+      child: Row(
+        children: [
+          const EmojiTile(
+            emoji: EmojiAsset.wrappedGift,
+            color: AppColors.tileRose,
+            size: _inviteTileSize,
+            emojiSize: 28,
+            radius: AppRadius.tile,
+          ),
+          const SizedBox(width: AppSpace.s14),
+          Expanded(
+            child: TitleSub(
+              title: '친구 초대하고 ${formatPoint(inviterPoints)}',
+              sub: '친구가 $inviteAttendDays일 출석하면 친구도 먹이 $inviteeFood개',
+            ),
+          ),
+          const AppIcon(
+            AppIconData.chevronRight,
+            size: AppIconSize.sm,
+            color: AppColors.chevron,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AttendanceCard extends ConsumerWidget {
   const _AttendanceCard();
 
@@ -378,9 +425,11 @@ class _AttendanceCard extends ConsumerWidget {
               const SizedBox(width: AppSpace.s8),
               Flexible(
                 child: Text(
-                  keepAll('매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자'),
+                  keepAll(
+                    '매일 ${attendancePoints}P, $attendanceCycle일째엔 ${attendanceGiftPoints}P 상자',
+                  ),
                   semanticsLabel:
-                      '매일 ${attendancePoints}P, $attendanceCycle일째엔 랜덤 상자',
+                      '매일 ${attendancePoints}P, $attendanceCycle일째엔 ${attendanceGiftPoints}P 상자',
                   textAlign: TextAlign.right,
                   style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),
@@ -427,32 +476,9 @@ class _AttendanceCard extends ConsumerWidget {
   }
 }
 
-class _BigMissions extends StatelessWidget {
-  const _BigMissions();
-
-  static const _missions = [
-    (
-      emoji: EmojiAsset.shield,
-      tile: AppColors.tileLilac,
-      hint: '신청만 하면 돼요',
-      title: '펫보험 무료 견적 받기',
-      points: 3000,
-    ),
-    (
-      emoji: EmojiAsset.moneyBag,
-      tile: AppColors.tilePowder,
-      hint: '3분 써 보면 돼요',
-      title: '가계부 앱 설치하기',
-      points: 1200,
-    ),
-    (
-      emoji: EmojiAsset.shoppingBags,
-      tile: AppColors.tileMint,
-      hint: '가입하면 바로 들어와요',
-      title: '반려용품몰 회원가입',
-      points: 800,
-    ),
-  ];
+/// 포인트 충전소 (오퍼월). 포인트만 준다.
+class _PointStation extends StatelessWidget {
+  const _PointStation();
 
   @override
   Widget build(BuildContext context) {
@@ -460,18 +486,23 @@ class _BigMissions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '잠깐이면 끝나는\n큰 포인트 미션',
+          '포인트 충전소',
           style: AppText.of(
             AppFontSize.headline3,
             weight: W.heavy,
             leading: AppLeading.tight,
           ),
         ),
+        const SizedBox(height: AppSpace.s4),
+        Text(
+          '앱 설치·회원가입 같은 미션을 하면 포인트를 받아요',
+          style: AppText.of(AppFontSize.label, color: AppColors.sub),
+        ),
         const SizedBox(height: AppSpace.s8),
-        for (final m in _missions)
+        for (final m in sampleOffers)
           DividedRow(
             onTap: () => showComingSoon(context),
-            showDivider: m != _missions.last,
+            showDivider: m != sampleOffers.last,
             child: Row(
               children: [
                 EmojiTile(
@@ -517,7 +548,7 @@ class _BigMissions extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpace.s8),
-        GrayWideButton(label: '미션 더보기', onTap: () => showComingSoon(context)),
+        GrayWideButton(label: '충전소 더보기', onTap: () => showComingSoon(context)),
       ],
     );
   }
@@ -663,3 +694,6 @@ const _productTileSize = 140.0;
 
 /// 아이템 원
 const _itemCircleSize = 68.0;
+
+/// 친구 초대 카드 그림
+const _inviteTileSize = 48.0;

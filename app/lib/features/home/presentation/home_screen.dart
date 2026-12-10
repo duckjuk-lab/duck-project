@@ -14,10 +14,12 @@ import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
+import '../../benefit/application/offerwall.dart';
 import '../../quiz/application/quiz.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
+import '../../rewards/application/roulette.dart';
 import '../../rewards/application/wallet.dart';
 import '../../rewards/presentation/watch_ad.dart';
 
@@ -76,7 +78,9 @@ class _TopArea extends ConsumerWidget {
                   // 더기나 말풍선을 누르면 바로 광고 보기
                   child: PlainTap(
                     onTap: () => watchAd(context, ref),
-                    child: const MascotBubble(message: '광고 하나 보면 먹이가 1개 더 생겨요'),
+                    child: const MascotBubble(
+                      message: '광고 하나 보면 먹이가 $adFood개 생겨요',
+                    ),
                   ),
                 ),
               ),
@@ -318,16 +322,15 @@ class _TodayFoodCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final foodToday = ref.watch(walletProvider.select((w) => w.foodToday));
-    final petName = ref.watch(petProvider.select((p) => p.name));
     final attendance = ref.watch(attendanceProvider);
     final watched = ref.watch(adProvider.select((a) => a.watchedToday));
     final adDone = watched >= adDailyLimit;
+    ref.watch(rouletteProvider);
+    final freeSpin = ref.read(rouletteProvider.notifier).hasFreeSpin;
     final quizDone = ref.watch(
       quizProvider(QuizKind.daily).select((q) => q.selected != null),
     );
     final steps = ref.watch(todayStepsProvider);
-    final left = math.max(0, dailyFoodGoal - foodToday);
 
     void attend() {
       ref.read(attendanceProvider.notifier).attend();
@@ -350,7 +353,7 @@ class _TodayFoodCard extends ConsumerWidget {
           Row(
             children: [
               RingProgress(
-                value: foodToday / dailyFoodGoal,
+                value: watched / adDailyLimit,
                 child: const AppIcon(
                   AppIconData.bowl,
                   size: AppIconSize.lg,
@@ -360,10 +363,10 @@ class _TodayFoodCard extends ConsumerWidget {
               const SizedBox(width: AppSpace.s16),
               Expanded(
                 child: TitleSub(
-                  title: '오늘 먹이 $foodToday개 모았어요',
-                  sub: left == 0
-                      ? '오늘 목표를 채웠어요'
-                      : '$left개 더 모으면 ${josa(petName, '가', '이')} 한 칸 자라요',
+                  title: '더기 간식 받기 $watched/$adDailyLimit',
+                  sub: adDone
+                      ? '오늘 간식을 다 받았어요. 룰렛을 돌려 보세요'
+                      : '광고 1번에 먹이 $adFood개와 1~10P',
                   titleStyle: AppText.of(AppFontSize.title4, weight: W.heavy),
                   subStyle: AppText.of(AppFontSize.label, color: AppColors.sub),
                   gap: 4,
@@ -386,15 +389,28 @@ class _TodayFoodCard extends ConsumerWidget {
                 ? () => context.push(AppRoutes.attendanceReward)
                 : attend,
           ),
-          _MissionRow(
-            emoji: EmojiAsset.television,
-            tile: AppColors.tileSky,
-            title: '광고 보기',
-            sub: adDone
-                ? '오늘 $adDailyLimit번 다 봤어요'
-                : '$adDailyLimit번 중 $watched번 봤어요',
-            onTap: () => watchAd(context, ref),
-          ),
+          if (adDone)
+            _MissionRow(
+              emoji: EmojiAsset.wrappedGift,
+              tile: AppColors.tileSky,
+              title: '오늘의 룰렛',
+              sub: freeSpin ? '무료 1회 남았어요' : '광고 보고 한 번 더',
+              trailing: freeSpin
+                  ? SmallPrimaryButton(
+                      label: '돌리기',
+                      onTap: () => context.push(AppRoutes.roulette),
+                    )
+                  : null,
+              onTap: () => context.push(AppRoutes.roulette),
+            )
+          else
+            _MissionRow(
+              emoji: EmojiAsset.television,
+              tile: AppColors.tileSky,
+              title: '광고 보기',
+              sub: '먹이 $adFood개 + 1~10P',
+              onTap: () => watchAd(context, ref),
+            ),
           _MissionRow(
             emoji: EmojiAsset.redQuestionMark,
             tile: AppColors.tileYellow,
@@ -475,7 +491,8 @@ class _AdBanner extends StatelessWidget {
       height: _benefitBannerHeight,
       color: AppColors.inverse,
       radius: AppRadius.cardLg,
-      semanticLabel: '제휴 광고: 펫보험 견적만 받아도 3,000P 적립',
+      semanticLabel:
+          '제휴 광고: ${_bannerOffer.title}만 해도 ${formatPoint(_bannerOffer.points)} 적립',
       child: Stack(
         children: [
           Positioned(
@@ -504,7 +521,7 @@ class _AdBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '펫보험 견적만 받아도\n3,000P 적립',
+                    '펫보험 견적만 받아도\n${formatPoint(_bannerOffer.points)} 적립',
                     maxLines: 2,
                     softWrap: false,
                     overflow: TextOverflow.fade,
@@ -744,3 +761,6 @@ const _topProductTextWidth = 150.0;
 /// 인기 상품 옆 작은 그림
 const _accentRight = 120.0;
 const _accentEmojiSize = 56.0;
+
+/// 홈 배너에 보여 주는 포인트 충전소 광고
+final _bannerOffer = sampleOffers.first;

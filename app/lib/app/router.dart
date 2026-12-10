@@ -23,6 +23,8 @@ import '../features/redemption/presentation/products_screen.dart';
 import '../features/rewards/presentation/ad_bonus_screen.dart';
 import '../features/rewards/presentation/attendance_reward_screen.dart';
 import '../features/rewards/presentation/points_screen.dart';
+import '../features/rewards/presentation/roulette_screen.dart';
+import '../features/invite/presentation/invite_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'shell.dart';
@@ -44,6 +46,8 @@ abstract final class AppRoutes {
   // 탭 위 전체 화면
   static const attendanceReward = '/reward/attendance';
   static const adBonus = '/reward/ad';
+  static const roulette = '/reward/roulette';
+  static const invite = '/invite';
   static String quiz(QuizKind kind) => '/quiz/${kind.name}';
   static String exchange(String productId) => '/exchange/$productId';
   static String coupon(String couponId) => '/coupon/$couponId';
@@ -131,6 +135,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.adBonus,
         pageBuilder: (context, state) =>
             _rewardPage(state, const AdBonusScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.roulette,
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const RouletteScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.invite,
+        builder: (context, state) => const InviteScreen(),
       ),
       GoRoute(
         path: '/quiz/:kind',

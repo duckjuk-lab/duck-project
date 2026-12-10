@@ -38,7 +38,7 @@ class WalletState {
   /// 남은 먹이
   final int food;
 
-  /// 오늘 모은 먹이 (10개 모으면 성장 한 칸)
+  /// 오늘 모은 먹이
   final int foodToday;
   final int expiringPoints;
   final DateTime expiringOn;
@@ -64,8 +64,6 @@ class WalletState {
     );
   }
 }
-
-const dailyFoodGoal = 10;
 
 class WalletController extends Notifier<WalletState> {
   @override

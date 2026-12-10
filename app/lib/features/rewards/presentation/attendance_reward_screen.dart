@@ -25,6 +25,9 @@ class AttendanceRewardScreen extends ConsumerWidget {
     final pet = ref.watch(petProvider);
     final day = attendance.streak;
     final left = attendance.daysToGift;
+    final attendanceGift = attendance.giftDoubled
+        ? attendanceGiftPoints * 2
+        : attendanceGiftPoints;
 
     return HapticOnShow(
       child: FlowScaffold(
@@ -59,7 +62,9 @@ class AttendanceRewardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpace.s16),
               Text(
-                '${attendancePoints}P 받았어요',
+                attendance.giftToday
+                    ? '${attendancePoints + attendanceGift}P 받았어요'
+                    : '${attendancePoints}P 받았어요',
                 style: AppText.of(
                   AppFontSize.display2,
                   weight: W.heavy,
@@ -68,7 +73,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpace.s8),
               Text(
-                '${pet.name} 먹이도 1개 함께 들어왔어요',
+                '${pet.name} 먹이도 $attendanceFood개 함께 들어왔어요',
                 style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
               ),
               const SizedBox(height: AppSpace.s36),
@@ -99,11 +104,26 @@ class AttendanceRewardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpace.s14),
               Text(
-                left <= 0
+                attendance.giftToday
+                    ? '선물 상자에서 ${attendanceGift}P가 나왔어요'
+                    : left <= 0
                     ? '오늘 선물 상자를 열 수 있어요'
                     : '${koreanDays(left)}만 더 오면 선물 상자를 열 수 있어요',
                 style: AppText.of(AppFontSize.body, weight: W.semibold),
               ),
+              if (attendance.giftToday && !attendance.giftDoubled) ...[
+                const SizedBox(height: AppSpace.s12),
+                SmallPrimaryButton(
+                  label: '광고 보고 상자 2배 받기',
+                  onTap: () {
+                    // 광고 SDK 연동 전: 시청 완료로 바로 처리
+                    if (ref.read(attendanceProvider.notifier).doubleGift()) {
+                      rewardHaptic();
+                      showToast(context, '상자 포인트를 2배로 받았어요');
+                    }
+                  },
+                ),
+              ],
               const SizedBox(height: AppSpace.s40),
               Container(
                 width: _artWidth,
