@@ -236,9 +236,7 @@ class _Room extends ConsumerWidget {
                         Expanded(child: ProgressBar(value: pet.stageProgress)),
                         const SizedBox(width: AppSpace.s10),
                         Text(
-                          pet.grown
-                              ? '다 자랐어요'
-                              : '${formatNumber(foodLeft)}개 더',
+                          pet.grown ? '다 자랐어요' : '${formatNumber(foodLeft)}개 더',
                           style: AppText.of(
                             AppFontSize.caption,
                             weight: W.bold,

@@ -14,6 +14,7 @@ import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
+import '../../benefit/application/offerwall.dart';
 import '../../quiz/application/quiz.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
@@ -490,7 +491,8 @@ class _AdBanner extends StatelessWidget {
       height: _benefitBannerHeight,
       color: AppColors.inverse,
       radius: AppRadius.cardLg,
-      semanticLabel: '제휴 광고: 펫보험 견적만 받아도 3,000P 적립',
+      semanticLabel:
+          '제휴 광고: ${_bannerOffer.title}만 해도 ${formatPoint(_bannerOffer.points)} 적립',
       child: Stack(
         children: [
           Positioned(
@@ -519,7 +521,7 @@ class _AdBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '펫보험 견적만 받아도\n3,000P 적립',
+                    '펫보험 견적만 받아도\n${formatPoint(_bannerOffer.points)} 적립',
                     maxLines: 2,
                     softWrap: false,
                     overflow: TextOverflow.fade,
@@ -759,3 +761,6 @@ const _topProductTextWidth = 150.0;
 /// 인기 상품 옆 작은 그림
 const _accentRight = 120.0;
 const _accentEmojiSize = 56.0;
+
+/// 홈 배너에 보여 주는 포인트 충전소 광고
+final _bannerOffer = sampleOffers.first;
