@@ -1,7 +1,7 @@
 # 디자인 시스템
 
 값은 [`app/lib/core/design/tokens.dart`](../app/lib/core/design/tokens.dart) 한 곳에만 있다. 화면 코드는 숫자 대신 이름을 쓴다.
-`test/core/design_tokens_test.dart` 가 색·글자 크기·간격·모서리·크기·위치·애니메이션 시간을 화면 코드에 숫자로 적으면 실패시킨다.
+`test/core/design_tokens_test.dart` 가 색·글자 크기·줄 높이·간격·모서리·크기·위치·선 굵기·애니메이션 시간을 화면 코드에 숫자로 적으면 실패시킨다.
 한 화면에서만 쓰는 값은 그 파일 맨 아래 `const _이름 = 값;` 으로 두면 통과한다.
 
 | 무엇 | 클래스 | 예 |
@@ -11,7 +11,9 @@
 | 간격 | `AppSpace` | `EdgeInsets.all(AppSpace.s20)`, `SizedBox(height: AppSpace.s12)` |
 | 모서리 | `AppRadius` | `AppRadius.card`, `AppRadius.pill` |
 | 고정 크기 | `AppSize` | `AppSize.ctaHeight`, `AppSize.buttonSm`, `AppSize.iconButton` |
-| 아이콘 크기 | `AppIconSize` | `AppIcon(icon, size: AppIconSize.sm)` (xs 16 · sm 20 · md 22 · lg 24 · xl 28) |
+| 줄 높이 | `AppLeading` | `AppText.of(AppFontSize.body, leading: AppLeading.normal)` (display 1.2 · tight 1.35 · normal 1.45 · relaxed 1.6) |
+| 아이콘 크기 | `AppIconSize` | `AppIcon(icon, size: AppIconSize.sm)` (xs 16 · sm 20 · md 22 · lg 24 · xl 28 · xxl 32) |
+| 아이콘 선 굵기 | `AppIconStroke` | `AppIcon(icon, strokeWidth: AppIconStroke.bold)` (light 1.8 · regular 2 · bold 2.6 · heavy 3) |
 | 선 두께 | `AppStroke` | `Border.all(color: …, width: AppStroke.selected)` |
 | 애니메이션 시간 | `AppDuration` | `AppDuration.press`, `AppDuration.fast`, `AppDuration.sheetIn` |
 
@@ -56,4 +58,13 @@ python3 tool/brand.py "#E9781F"             # 적용
 - 두 화면 이상에서 같은 뜻으로 쓰는 크기는 `AppSize`, 아이콘은 `AppIconSize`, 애니메이션 시간은 `AppDuration` 에 둔다.
 - 그림 크기(이모지·타일), 펫 방처럼 그림 안의 위치는 화면마다 달라서 그 파일 아래 이름 있는 상수로 둔다.
 - `Positioned` 의 여백성 위치(8·12·16·20 등)는 `AppSpace` 를 쓴다.
-- 아이콘 크기 중 단계에 없는 값(15·18·26·30·34)은 지금 파일 상수로 남아 있다. 단계로 맞추면 화면이 1~2px 바뀌므로 디자인 결정이 필요하다 (예: MY 프로필 화살표 26 → `lg` 24).
+- 아이콘은 `AppIconSize` 단계 밖의 크기를 쓰지 않는다. 그림처럼 쓰는 큰 이모지는 `Emoji` 로 파일 상수 크기를 쓴다.
+
+## 줄 높이
+
+줄 높이는 픽셀이 아니라 글자 크기에 곱하는 배수(`AppLeading`)로 정한다. 글자 크기 단계를 바꿔도 줄 간격 비율이 유지된다.
+
+- `display`: 광고 보너스처럼 아주 큰 숫자
+- `tight`: 제목, 두 줄짜리 큰 글자
+- `normal`: 본문·안내 문구·말풍선
+- `relaxed`: 공지 본문, 로그인 설명처럼 길게 읽는 글

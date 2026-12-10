@@ -140,7 +140,7 @@ class CouponScreen extends ConsumerWidget {
               style: AppText.of(
                 AppFontSize.label,
                 color: AppColors.sub,
-                lineHeight: 21,
+                leading: AppLeading.normal,
               ),
             ),
           ],

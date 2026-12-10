@@ -178,7 +178,7 @@ class ExchangeScreen extends ConsumerWidget {
                           AppIconData.check,
                           size: AppIconSize.sm,
                           color: AppColors.primary,
-                          strokeWidth: 2.6,
+                          strokeWidth: AppIconStroke.bold,
                         ),
                         const SizedBox(width: AppSpace.s8),
                         Expanded(
@@ -198,7 +198,7 @@ class ExchangeScreen extends ConsumerWidget {
                       style: AppText.of(
                         AppFontSize.label,
                         color: AppColors.sub,
-                        lineHeight: 21,
+                        leading: AppLeading.normal,
                       ),
                     ),
                   ],

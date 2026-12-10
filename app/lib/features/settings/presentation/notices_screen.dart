@@ -140,7 +140,7 @@ class _NoticeTile extends StatelessWidget {
                       style: AppText.of(
                         AppFontSize.body,
                         color: AppColors.sub,
-                        lineHeight: 23,
+                        leading: AppLeading.relaxed,
                       ),
                     ),
                   )

@@ -50,7 +50,7 @@ class LoginScreen extends StatelessWidget {
             style: AppText.of(
               AppFontSize.subtitle,
               color: AppColors.sub,
-              lineHeight: 26,
+              leading: AppLeading.relaxed,
             ),
           ),
         ],

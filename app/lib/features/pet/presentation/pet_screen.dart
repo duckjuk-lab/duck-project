@@ -376,7 +376,7 @@ class _ActionButtons extends ConsumerWidget {
                 children: [
                   const AppIcon(
                     AppIconData.bowl,
-                    size: _actionIconSize,
+                    size: AppIconSize.xxl,
                     color: AppColors.onPrimary,
                   ),
                   const SizedBox(height: AppSpace.s6),
@@ -443,7 +443,7 @@ class _GoalCard extends StatelessWidget {
             style: AppText.of(
               AppFontSize.subtitle,
               weight: W.heavy,
-              lineHeight: 23,
+              leading: AppLeading.tight,
             ),
           ),
           const SizedBox(height: AppSpace.s6),
@@ -706,7 +706,6 @@ const _fullnessBarWidth = 72.0;
 /// 아래 큰 버튼 (AppRadius.buttonLg)
 const _actionHeight = 96.0;
 const _actionEmojiSize = 34.0;
-const _actionIconSize = 30.0;
 
 /// 미션 진행 바·받기 버튼
 const _missionBarHeight = 6.0;

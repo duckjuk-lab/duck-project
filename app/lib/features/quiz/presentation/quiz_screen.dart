@@ -88,7 +88,7 @@ class QuizScreen extends ConsumerWidget {
               style: AppText.of(
                 AppFontSize.headline2,
                 weight: W.heavy,
-                lineHeight: 33,
+                leading: AppLeading.tight,
               ),
             ),
             const SizedBox(height: AppSpace.s22),
@@ -127,7 +127,7 @@ class QuizScreen extends ConsumerWidget {
                   subStyle: AppText.of(
                     AppFontSize.label,
                     color: AppColors.sub,
-                    lineHeight: 20,
+                    leading: AppLeading.normal,
                   ),
                   gap: 6,
                 ),
@@ -228,7 +228,12 @@ class _Option extends StatelessWidget {
       height: _markSize,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: AppIcon(icon, size: size, color: AppColors.onFill, strokeWidth: 3),
+      child: AppIcon(
+        icon,
+        size: size,
+        color: AppColors.onFill,
+        strokeWidth: AppIconStroke.heavy,
+      ),
     );
   }
 }

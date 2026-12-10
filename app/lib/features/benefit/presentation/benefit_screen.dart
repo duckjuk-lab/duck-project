@@ -218,7 +218,7 @@ class _AdTileState extends ConsumerState<_AdTile> {
                     AppFontSize.headline3,
                     weight: W.heavy,
                     color: AppColors.onPrimary,
-                    lineHeight: 30,
+                    leading: AppLeading.tight,
                   ),
                 ),
                 const SizedBox(height: AppSpace.s6),
@@ -229,7 +229,7 @@ class _AdTileState extends ConsumerState<_AdTile> {
                     AppFontSize.label,
                     weight: W.semibold,
                     color: AppColors.onPrimarySub,
-                    lineHeight: 20,
+                    leading: AppLeading.normal,
                   ),
                 ),
               ],
@@ -335,9 +335,9 @@ class _QuizTile extends ConsumerWidget {
                     ),
                     child: const AppIcon(
                       AppIconData.check,
-                      size: _solvedCheckSize,
+                      size: AppIconSize.sm,
                       color: AppColors.primary,
-                      strokeWidth: 2.6,
+                      strokeWidth: AppIconStroke.bold,
                     ),
                   )
                 : Emoji(emoji, size: _quizEmojiSize),
@@ -464,7 +464,7 @@ class _BigMissions extends StatelessWidget {
           style: AppText.of(
             AppFontSize.headline3,
             weight: W.heavy,
-            lineHeight: 31,
+            leading: AppLeading.tight,
           ),
         ),
         const SizedBox(height: AppSpace.s8),
@@ -653,7 +653,6 @@ const _adButtonHeight = 40.0;
 
 /// 푼 퀴즈 표시 원
 const _solvedBadgeSize = 32.0;
-const _solvedCheckSize = 18.0;
 
 /// 퀴즈 카드 그림
 const _quizEmojiSize = 36.0;

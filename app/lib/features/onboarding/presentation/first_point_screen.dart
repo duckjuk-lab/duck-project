@@ -66,7 +66,7 @@ class FirstPointScreen extends ConsumerWidget {
             style: AppText.of(
               AppFontSize.display2,
               weight: W.heavy,
-              lineHeight: 40,
+              leading: AppLeading.tight,
             ),
           ),
           const SizedBox(height: AppSpace.s10),

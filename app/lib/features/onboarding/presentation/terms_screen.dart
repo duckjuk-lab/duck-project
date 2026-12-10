@@ -107,7 +107,7 @@ class TermsScreen extends ConsumerWidget {
                 style: AppText.of(
                   AppFontSize.caption,
                   color: AppColors.sub,
-                  lineHeight: 19,
+                  leading: AppLeading.normal,
                 ),
               ),
             ),

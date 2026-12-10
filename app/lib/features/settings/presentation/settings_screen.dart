@@ -177,7 +177,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   const AppIcon(
                     AppIconData.bell,
                     size: AppIconSize.md,
-                    strokeWidth: 1.8,
+                    strokeWidth: AppIconStroke.light,
                   ),
                   const SizedBox(width: AppSpace.s10),
                   Expanded(
@@ -208,7 +208,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           subStyle: AppText.of(
                             AppFontSize.label,
                             color: AppColors.sub,
-                            lineHeight: 20,
+                            leading: AppLeading.normal,
                           ),
                           gap: 4,
                         ),
@@ -302,7 +302,7 @@ class TermsDetailScreen extends StatelessWidget {
                 style: AppText.of(
                   AppFontSize.body,
                   color: AppColors.sub,
-                  lineHeight: 24,
+                  leading: AppLeading.relaxed,
                 ),
               ),
             ),

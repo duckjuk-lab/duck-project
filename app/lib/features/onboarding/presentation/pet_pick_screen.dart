@@ -91,9 +91,9 @@ class PetPickScreen extends ConsumerWidget {
                                 ),
                                 child: const AppIcon(
                                   AppIconData.check,
-                                  size: _checkIconSize,
+                                  size: AppIconSize.xs,
                                   color: AppColors.onPrimary,
-                                  strokeWidth: 3,
+                                  strokeWidth: AppIconStroke.heavy,
                                 ),
                               ),
                             ),
@@ -124,6 +124,3 @@ class PetPickScreen extends ConsumerWidget {
 
 /// 펫 얼굴
 const _faceEmojiSize = 85.0;
-
-/// 선택 표시 원 안 체크
-const _checkIconSize = 15.0;

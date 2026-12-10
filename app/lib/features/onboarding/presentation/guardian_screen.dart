@@ -59,7 +59,7 @@ class GuardianScreen extends ConsumerWidget {
                         AppIconData.check,
                         size: AppIconSize.md,
                         color: AppColors.primary,
-                        strokeWidth: 2.6,
+                        strokeWidth: AppIconStroke.bold,
                       ),
                   ],
                 ),

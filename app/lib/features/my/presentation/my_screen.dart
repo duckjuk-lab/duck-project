@@ -93,7 +93,7 @@ class MyScreen extends ConsumerWidget {
                             ),
                             const AppIcon(
                               AppIconData.chevronRight,
-                              size: _profileChevronSize,
+                              size: AppIconSize.lg,
                             ),
                           ],
                         ),
@@ -198,7 +198,11 @@ class _QuickLinks extends StatelessWidget {
         radius: AppRadius.button,
         child: Column(
           children: [
-            AppIcon(icon, size: _shortcutIconSize, strokeWidth: 1.6),
+            AppIcon(
+              icon,
+              size: AppIconSize.xxl,
+              strokeWidth: AppIconStroke.light,
+            ),
             const SizedBox(height: AppSpace.s8),
             Text(label, style: AppText.of(AppFontSize.body, weight: W.bold)),
           ],
@@ -326,7 +330,7 @@ class _Menu extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s18),
       child: Row(
         children: [
-          AppIcon(icon, size: AppIconSize.lg, strokeWidth: 1.8),
+          AppIcon(icon, size: AppIconSize.lg, strokeWidth: AppIconStroke.light),
           const SizedBox(width: AppSpace.s16),
           Expanded(child: Text(label, style: AppText.of(AppFontSize.subtitle))),
           Text(
@@ -357,10 +361,6 @@ const _headerHeight = 64.0;
 
 /// 프로필 펫 원
 const _petCircleSize = 64.0;
-const _profileChevronSize = 26.0;
-
-/// 바로가기 아이콘
-const _shortcutIconSize = 34.0;
 
 /// 섹션 사이 회색 띠
 const _sectionBandWidth = 10.0;

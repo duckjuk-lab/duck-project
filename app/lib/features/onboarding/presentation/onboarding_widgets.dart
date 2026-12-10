@@ -94,7 +94,7 @@ class OnboardingTitle extends StatelessWidget {
           style: AppText.of(
             AppFontSize.headline1,
             weight: W.heavy,
-            lineHeight: 35,
+            leading: AppLeading.tight,
           ),
         ),
         if (description != null) ...[
@@ -104,7 +104,7 @@ class OnboardingTitle extends StatelessWidget {
             style: AppText.of(
               AppFontSize.bodyLarge,
               color: AppColors.sub,
-              lineHeight: 24,
+              leading: AppLeading.normal,
             ),
           ),
         ],
@@ -141,7 +141,7 @@ class SquareCheck extends StatelessWidget {
               AppIconData.check,
               size: AppIconSize.xs,
               color: AppColors.onPrimary,
-              strokeWidth: 3,
+              strokeWidth: AppIconStroke.heavy,
             )
           : null,
     );

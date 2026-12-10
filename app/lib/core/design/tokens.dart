@@ -236,6 +236,24 @@ abstract final class AppIconSize {
 
   /// 헤더 뒤로가기, 아래 탭
   static const xl = 28.0;
+
+  /// MY 바로가기, 펫 화면 큰 버튼
+  static const xxl = 32.0;
+}
+
+/// 아이콘(AppIcon) 선 굵기. 24 기준 그림이라 아이콘이 작을수록 실제 선은 얇아진다.
+abstract final class AppIconStroke {
+  /// 큰 아이콘(바로가기, 설정 줄)
+  static const light = 1.8;
+
+  /// 기본
+  static const regular = 2.0;
+
+  /// 고른 항목·푼 퀴즈 체크
+  static const bold = 2.6;
+
+  /// 작은 원·체크박스 안 체크 (16 이하)
+  static const heavy = 3.0;
 }
 
 /// 선 두께
@@ -317,6 +335,21 @@ abstract final class AppFontSize {
   static const hero = 44.0;
 }
 
+/// 줄 높이 (글자 크기에 곱하는 배수)
+abstract final class AppLeading {
+  /// 큰 숫자
+  static const display = 1.2;
+
+  /// 제목, 두 줄짜리 큰 글자
+  static const tight = 1.35;
+
+  /// 본문, 안내 문구
+  static const normal = 1.45;
+
+  /// 길게 읽는 글 (공지 본문, 설명)
+  static const relaxed = 1.6;
+}
+
 /// 글꼴은 Pretendard 하나, 자간 -0.02em.
 abstract final class AppText {
   static const family = 'Pretendard';
@@ -325,7 +358,7 @@ abstract final class AppText {
     double size, {
     FontWeight weight = FontWeight.w400,
     Color color = AppColors.ink,
-    double? lineHeight,
+    double? leading,
     double letterSpacingEm = -0.02,
   }) {
     return TextStyle(
@@ -333,7 +366,7 @@ abstract final class AppText {
       fontSize: size,
       fontWeight: weight,
       color: color,
-      height: lineHeight == null ? null : lineHeight / size,
+      height: leading,
       letterSpacing: size * letterSpacingEm,
     );
   }

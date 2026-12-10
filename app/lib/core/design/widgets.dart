@@ -294,7 +294,7 @@ class MascotBubble extends StatelessWidget {
               style: AppText.of(
                 AppFontSize.body,
                 weight: W.semibold,
-                lineHeight: 21,
+                leading: AppLeading.normal,
               ),
             ),
           ),

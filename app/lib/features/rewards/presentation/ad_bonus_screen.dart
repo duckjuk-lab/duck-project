@@ -66,7 +66,7 @@ class AdBonusScreen extends ConsumerWidget {
                 style: AppText.of(
                   AppFontSize.hero,
                   weight: W.heavy,
-                  lineHeight: 52,
+                  leading: AppLeading.display,
                 ),
               ),
               const SizedBox(height: AppSpace.s6),

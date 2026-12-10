@@ -60,9 +60,9 @@ class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
     super.key,
-    this.size = 24,
+    this.size = AppIconSize.lg,
     this.color = AppColors.ink,
-    this.strokeWidth = 2,
+    this.strokeWidth = AppIconStroke.regular,
     this.filled = false,
   });
 

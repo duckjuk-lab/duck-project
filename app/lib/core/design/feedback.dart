@@ -210,7 +210,7 @@ Future<bool> showConfirmSheet(
           style: AppText.of(
             AppFontSize.title3,
             weight: W.heavy,
-            lineHeight: 28,
+            leading: AppLeading.tight,
           ),
         ),
         const SizedBox(height: AppSpace.s8),
@@ -219,7 +219,7 @@ Future<bool> showConfirmSheet(
           style: AppText.of(
             AppFontSize.body,
             color: AppColors.sub,
-            lineHeight: 22,
+            leading: AppLeading.normal,
           ),
         ),
         const SizedBox(height: AppSpace.s24),
@@ -285,7 +285,7 @@ class EmptyState extends StatelessWidget {
               style: AppText.of(
                 AppFontSize.body,
                 color: AppColors.sub,
-                lineHeight: 22,
+                leading: AppLeading.normal,
               ),
             ),
           ],

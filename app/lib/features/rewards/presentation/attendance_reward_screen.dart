@@ -63,7 +63,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
                 style: AppText.of(
                   AppFontSize.display2,
                   weight: W.heavy,
-                  lineHeight: 38,
+                  leading: AppLeading.tight,
                 ),
               ),
               const SizedBox(height: AppSpace.s8),

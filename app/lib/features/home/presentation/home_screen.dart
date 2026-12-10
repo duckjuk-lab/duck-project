@@ -512,7 +512,7 @@ class _AdBanner extends StatelessWidget {
                       AppFontSize.title3,
                       weight: W.heavy,
                       color: AppColors.onFill,
-                      lineHeight: 26,
+                      leading: AppLeading.tight,
                     ),
                   ),
                   const SizedBox(height: AppSpace.s6),
@@ -597,7 +597,7 @@ class _PopularPage extends StatelessWidget {
           style: AppText.of(
             AppFontSize.headline3,
             weight: W.heavy,
-            lineHeight: 31,
+            leading: AppLeading.tight,
           ),
         ),
         const SizedBox(height: AppSpace.s18),
@@ -643,7 +643,7 @@ class _PopularPage extends StatelessWidget {
                       style: AppText.of(
                         AppFontSize.title3,
                         weight: W.heavy,
-                        lineHeight: 27,
+                        leading: AppLeading.tight,
                       ),
                     ),
                     const SizedBox(height: AppSpace.s8),
