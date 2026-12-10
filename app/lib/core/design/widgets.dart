@@ -483,7 +483,8 @@ class SmallPrimaryButton extends StatelessWidget {
           label,
           style: AppText.of(
             fontSize,
-            weight: W.heavy,
+            // 흰 글자 명암비가 3:1 대인 밝은 브랜드색에서도 '큰 글자'(14 이상 굵게)로 판정되도록 w700
+            weight: W.bold,
             color: AppColors.onPrimary,
           ),
         ),

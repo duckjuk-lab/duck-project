@@ -18,34 +18,34 @@ const appOverlayStyle = SystemUiOverlayStyle(
 abstract final class AppColors {
   // BRAND:START (tool/brand.py 가 다시 쓰는 구간)
   /// 브랜드 기준색. 주 버튼, 강조 카드, 진행 바
-  static const primary = Color(0xFF4B5CF0);
+  static const primary = Color(0xFFF26B1D);
 
   /// 누른 상태, 흰 바탕 위 브랜드색 글자
-  static const primaryStrong = Color(0xFF3D4FE0);
+  static const primaryStrong = Color(0xFFB25015);
 
   /// 더 진한 단계 (브랜드 카드 위 겹친 요소)
-  static const primaryDeep = Color(0xFF2F3FC4);
+  static const primaryDeep = Color(0xFF83411C);
 
   /// 아주 연한 바탕 (선택된 칸, 안내 박스)
-  static const primaryTint = Color(0xFFEEF0FE);
+  static const primaryTint = Color(0xFFFEF4EE);
 
   /// 연한 바탕 (아바타 원, 큰 그림 자리)
-  static const primarySoft = Color(0xFFE3E6FD);
+  static const primarySoft = Color(0xFFFDECE2);
 
   /// 브랜드색 채움 위 글자·아이콘
   static const onPrimary = Color(0xFFFFFFFF);
 
   /// 브랜드색 채움 위 보조 글자
-  static const onPrimarySub = Color(0xFFE3E6FD);
+  static const onPrimarySub = Color(0xFFFFFFFF);
 
   /// 어두운 강조 카드 (브랜드 색조의 아주 진한 색)
-  static const inverse = Color(0xFF0A0A55);
+  static const inverse = Color(0xFF55270C);
 
   /// 어두운 강조 카드 안의 겹친 면
-  static const inverseRaised = Color(0xFF1B1B7A);
+  static const inverseRaised = Color(0xFF7B3D19);
 
   /// 어두운 강조 카드 위 보조 글자
-  static const onInverseSub = Color(0xFFC9C9F2);
+  static const onInverseSub = Color(0xFFF4D8C8);
   // BRAND:END
 
   /// 글자·바탕 (브랜드와 상관없는 중립색)

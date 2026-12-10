@@ -89,7 +89,7 @@ flutter_launcher_icons:
   ios: true
   image_path: assets/icon/app_icon.png
   remove_alpha_ios: true
-  adaptive_icon_background: "#4B5CF0"
+  adaptive_icon_background: "#F26B1D"
   adaptive_icon_foreground: assets/icon/app_icon_fg.png
 
 # 스플래시: fvm dart run flutter_native_splash:create
@@ -99,5 +99,5 @@ flutter_native_splash:
   android_12:
     color: "#FFFFFF"
     image: assets/icon/splash_android12.png
-    icon_background_color: "#4B5CF0"
+    icon_background_color: "#F26B1D"
   web: false
