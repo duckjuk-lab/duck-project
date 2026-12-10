@@ -7,7 +7,7 @@ import '../../../core/design/widgets.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
 
-/// 보상 화면 공통 CTA: "먹이 1개 초코에게 바로 주기" → 먹이 주고 펫 탭으로
+/// 보상 화면 공통 CTA: "먹이 1개 (펫 이름)에게 바로 주기" → 먹이 주고 펫 탭으로
 class FeedNowCta extends ConsumerWidget {
   const FeedNowCta({super.key});
 

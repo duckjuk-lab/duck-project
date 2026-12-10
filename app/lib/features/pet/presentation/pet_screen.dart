@@ -46,7 +46,7 @@ class PetScreen extends ConsumerWidget {
                         Semantics(
                           header: true,
                           child: Text(
-                            '${pet.name}의 방',
+                            '내 펫의 방',
                             style: AppText.of(
                               AppFontSize.headline2,
                               weight: W.heavy,
@@ -73,7 +73,7 @@ class PetScreen extends ConsumerWidget {
                         _GoalCard(days: pet.daysToFullyGrown),
                         const SizedBox(height: AppSpace.s32),
                         Text(
-                          '오늘 ${pet.name} 미션',
+                          '오늘의 미션',
                           style: AppText.of(
                             AppFontSize.title2,
                             weight: W.heavy,
@@ -87,7 +87,7 @@ class PetScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                '${pet.name} 꾸미기',
+                                '펫 꾸미기',
                                 style: AppText.of(
                                   AppFontSize.title2,
                                   weight: W.heavy,
