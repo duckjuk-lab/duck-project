@@ -6,11 +6,22 @@ import 'wallet.dart';
 export 'reward_rules.dart';
 
 class AttendanceState {
-  const AttendanceState({required this.streak, required this.attendedToday});
+  const AttendanceState({
+    required this.streak,
+    required this.attendedToday,
+    this.giftDoubled = false,
+  });
 
   /// 이어서 출석한 날 수 (오늘 출석했으면 오늘 포함)
   final int streak;
   final bool attendedToday;
+
+  /// 오늘 상자 포인트를 광고 보고 2배로 받았는지
+  final bool giftDoubled;
+
+  /// 오늘 출석으로 상자를 열었는지 (7일째마다)
+  bool get giftToday =>
+      attendedToday && streak > 0 && streak % attendanceCycle == 0;
 
   /// 오늘 출석하면 몇 일째인지
   int get nextDay => attendedToday ? streak : streak + 1;
@@ -38,6 +49,21 @@ class AttendanceController extends Notifier<AttendanceState> {
         title: '$attendanceCycle일 출석 상자',
       );
     }
+    return true;
+  }
+
+  /// 상자 포인트 2배: 광고를 보면 상자 포인트만큼 한 번 더 준다 (선택).
+  /// 상자를 연 날 한 번만. 실제로는 광고 완료 콜백 → 서버 지급.
+  bool doubleGift() {
+    if (!state.giftToday || state.giftDoubled) return false;
+    state = AttendanceState(
+      streak: state.streak,
+      attendedToday: true,
+      giftDoubled: true,
+    );
+    ref
+        .read(walletProvider.notifier)
+        .earn(points: attendanceGiftPoints, title: '출석 상자 2배');
     return true;
   }
 }
