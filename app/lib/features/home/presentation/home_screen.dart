@@ -18,6 +18,7 @@ import '../../quiz/application/quiz.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
+import '../../rewards/application/roulette.dart';
 import '../../rewards/application/wallet.dart';
 import '../../rewards/presentation/watch_ad.dart';
 
@@ -323,6 +324,8 @@ class _TodayFoodCard extends ConsumerWidget {
     final attendance = ref.watch(attendanceProvider);
     final watched = ref.watch(adProvider.select((a) => a.watchedToday));
     final adDone = watched >= adDailyLimit;
+    ref.watch(rouletteProvider);
+    final freeSpin = ref.read(rouletteProvider.notifier).hasFreeSpin;
     final quizDone = ref.watch(
       quizProvider(QuizKind.daily).select((q) => q.selected != null),
     );
@@ -385,13 +388,28 @@ class _TodayFoodCard extends ConsumerWidget {
                 ? () => context.push(AppRoutes.attendanceReward)
                 : attend,
           ),
-          _MissionRow(
-            emoji: EmojiAsset.television,
-            tile: AppColors.tileSky,
-            title: '광고 보기',
-            sub: adDone ? '오늘 $adDailyLimit번 다 봤어요' : '먹이 $adFood개 + 1~10P',
-            onTap: () => watchAd(context, ref),
-          ),
+          if (adDone)
+            _MissionRow(
+              emoji: EmojiAsset.wrappedGift,
+              tile: AppColors.tileSky,
+              title: '오늘의 룰렛',
+              sub: freeSpin ? '무료 1회 남았어요' : '광고 보고 한 번 더',
+              trailing: freeSpin
+                  ? SmallPrimaryButton(
+                      label: '돌리기',
+                      onTap: () => context.push(AppRoutes.roulette),
+                    )
+                  : null,
+              onTap: () => context.push(AppRoutes.roulette),
+            )
+          else
+            _MissionRow(
+              emoji: EmojiAsset.television,
+              tile: AppColors.tileSky,
+              title: '광고 보기',
+              sub: '먹이 $adFood개 + 1~10P',
+              onTap: () => watchAd(context, ref),
+            ),
           _MissionRow(
             emoji: EmojiAsset.redQuestionMark,
             tile: AppColors.tileYellow,
