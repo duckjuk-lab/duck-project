@@ -1,4 +1,4 @@
-/// 받침에 따라 조사를 고른다. 예: josa('초코', '를', '을') → '초코를'
+/// 받침에 따라 조사를 고른다. 예: josa('펫', '를', '을') → '펫을'
 String josa(String word, String withoutBatchim, String withBatchim) {
   if (word.isEmpty) return word + withoutBatchim;
   final code = word.runes.last;
