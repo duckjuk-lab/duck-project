@@ -137,7 +137,7 @@ class _Room extends ConsumerWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.cardLg),
       child: SizedBox(
-        height: 360,
+        height: _roomHeight,
         child: LayoutBuilder(
           builder: (context, c) {
             final mid = c.maxWidth / 2;
@@ -150,31 +150,31 @@ class _Room extends ConsumerWidget {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  height: 128,
+                  height: _floorHeight,
                   child: ColoredBox(color: AppColors.roomFloor),
                 ),
                 const Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 128,
-                  height: 6,
+                  bottom: _floorHeight,
+                  height: _floorEdgeHeight,
                   child: ColoredBox(color: AppColors.roomFloorEdge),
                 ),
                 const Positioned(
-                  left: 24,
-                  top: 72,
-                  child: Emoji(EmojiAsset.window, size: 100),
+                  left: _windowLeft,
+                  top: _windowTop,
+                  child: Emoji(EmojiAsset.window, size: _windowEmojiSize),
                 ),
                 const Positioned(
-                  right: 22,
-                  bottom: 112,
-                  child: Emoji(EmojiAsset.pottedPlant, size: 78),
+                  right: _plantRight,
+                  bottom: _plantBottom,
+                  child: Emoji(EmojiAsset.pottedPlant, size: _plantEmojiSize),
                 ),
                 Positioned(
                   left: mid - 110,
-                  bottom: 40,
-                  width: 220,
-                  height: 44,
+                  bottom: _rugBottom,
+                  width: _rugWidth,
+                  height: _rugHeight,
                   child: const DecoratedBox(
                     decoration: ShapeDecoration(
                       color: AppColors.roomRug,
@@ -184,31 +184,31 @@ class _Room extends ConsumerWidget {
                 ),
                 Positioned(
                   left: mid - 88,
-                  bottom: 46,
+                  bottom: _petBottom,
                   child: Bounce(
                     trigger: pet.fedToday,
                     child: Emoji(
                       pet.species.body,
-                      size: 176,
+                      size: _petEmojiSize,
                       semanticLabel: pet.name,
                     ),
                   ),
                 ),
                 const Positioned(
-                  right: 26,
-                  bottom: 22,
+                  right: _bowlRight,
+                  bottom: _bowlBottom,
                   child: Emoji(
                     EmojiAsset.bowlWithSpoon,
-                    size: 56,
+                    size: _bowlEmojiSize,
                     semanticLabel: '밥그릇',
                   ),
                 ),
                 // 성장 단계
                 Positioned(
-                  left: 16,
-                  right: 16,
-                  top: 16,
-                  height: 44,
+                  left: AppSpace.s16,
+                  right: AppSpace.s16,
+                  top: AppSpace.s16,
+                  height: _stageBarHeight,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.s16,
@@ -249,9 +249,9 @@ class _Room extends ConsumerWidget {
                 ),
                 // 배부름
                 Positioned(
-                  left: 16,
-                  bottom: 16,
-                  height: 40,
+                  left: AppSpace.s16,
+                  bottom: AppSpace.s16,
+                  height: _fullnessHeight,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.s14,
@@ -272,7 +272,7 @@ class _Room extends ConsumerWidget {
                         const SizedBox(width: AppSpace.s8),
                         ProgressBar(
                           value: pet.fullness(now),
-                          width: 72,
+                          width: _fullnessBarWidth,
                           color: hunger == Hunger.hungry
                               ? AppColors.danger
                               : AppColors.primary,
@@ -293,7 +293,7 @@ class _Room extends ConsumerWidget {
                 // 말풍선
                 Positioned(
                   left: mid + 57,
-                  top: 128,
+                  top: _bubbleTop,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.s12,
@@ -338,7 +338,7 @@ class _ActionButtons extends ConsumerWidget {
       flex: 10,
       child: Pressable(
         onTap: () => showComingSoon(context),
-        height: 96,
+        height: _actionHeight,
         radius: AppRadius.buttonLg,
         color: AppColors.surface,
         padding: const EdgeInsets.all(AppSpace.s8),
@@ -347,7 +347,7 @@ class _ActionButtons extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Emoji(emoji, size: 34),
+              Emoji(emoji, size: _actionEmojiSize),
               const SizedBox(height: AppSpace.s8),
               Text(
                 label,
@@ -365,7 +365,7 @@ class _ActionButtons extends ConsumerWidget {
           flex: 13,
           child: Pressable(
             onTap: feed,
-            height: 96,
+            height: _actionHeight,
             radius: AppRadius.buttonLg,
             color: AppColors.primary,
             padding: const EdgeInsets.all(AppSpace.s8),
@@ -376,7 +376,7 @@ class _ActionButtons extends ConsumerWidget {
                 children: [
                   const AppIcon(
                     AppIconData.bowl,
-                    size: 30,
+                    size: AppIconSize.xxl,
                     color: AppColors.onPrimary,
                   ),
                   const SizedBox(height: AppSpace.s6),
@@ -443,7 +443,7 @@ class _GoalCard extends StatelessWidget {
             style: AppText.of(
               AppFontSize.subtitle,
               weight: W.heavy,
-              lineHeight: 23,
+              leading: AppLeading.tight,
             ),
           ),
           const SizedBox(height: AppSpace.s6),
@@ -534,7 +534,7 @@ class _Missions extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: AppSpace.s10),
-                      ProgressBar(value: m.progress, height: 6),
+                      ProgressBar(value: m.progress, height: _missionBarHeight),
                     ],
                   ),
                 ),
@@ -578,7 +578,7 @@ class _Missions extends ConsumerWidget {
     if (m.done) {
       return SmallPrimaryButton(
         label: '받기',
-        height: 34,
+        height: _claimButtonHeight,
         horizontalPadding: 12,
         onTap: () {
           ref.read(claimedMissionsProvider.notifier).claim(m.id, m.rewardFood);
@@ -640,14 +640,14 @@ class _DecorList extends StatelessWidget {
             PlainTap(
               onTap: () => showComingSoon(context),
               child: SizedBox(
-                width: 120,
+                width: _itemTileSize,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     EmojiTile(
                       emoji: item.emoji,
                       color: item.tile,
-                      size: 120,
+                      size: _itemTileSize,
                       emojiSize: 72,
                       radius: AppRadius.card,
                     ),
@@ -677,3 +677,39 @@ class _DecorList extends StatelessWidget {
     );
   }
 }
+
+/// 펫 방 그림 (위치는 방 크기 기준)
+const _roomHeight = 360.0;
+const _floorHeight = 128.0;
+const _floorEdgeHeight = 6.0;
+const _windowLeft = 24.0;
+const _windowTop = 72.0;
+const _windowEmojiSize = 100.0;
+const _plantRight = 22.0;
+const _plantBottom = 112.0;
+const _plantEmojiSize = 78.0;
+const _rugBottom = 40.0;
+const _rugWidth = 220.0;
+const _rugHeight = 44.0;
+const _petBottom = 46.0;
+const _petEmojiSize = 176.0;
+const _bowlRight = 26.0;
+const _bowlBottom = 22.0;
+const _bowlEmojiSize = 56.0;
+const _bubbleTop = 128.0;
+
+/// 방 위 성장 단계·배부름 표시
+const _stageBarHeight = 44.0;
+const _fullnessHeight = 40.0;
+const _fullnessBarWidth = 72.0;
+
+/// 아래 큰 버튼 (AppRadius.buttonLg)
+const _actionHeight = 96.0;
+const _actionEmojiSize = 34.0;
+
+/// 미션 진행 바·받기 버튼
+const _missionBarHeight = 6.0;
+const _claimButtonHeight = 34.0;
+
+/// 아이템 타일
+const _itemTileSize = 120.0;

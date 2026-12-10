@@ -83,15 +83,15 @@ class _TopArea extends ConsumerWidget {
               const SizedBox(width: AppSpace.s10),
               Pressable(
                 onTap: () => context.push(AppRoutes.inbox),
-                width: 48,
-                height: 48,
+                width: AppSize.iconButton,
+                height: AppSize.iconButton,
                 radius: AppRadius.pill,
                 color: AppColors.surface,
                 semanticLabel: '알림',
                 child: const Center(
                   child: AppIcon(
                     AppIconData.bell,
-                    size: 22,
+                    size: AppIconSize.md,
                     color: AppColors.bell,
                     filled: true,
                   ),
@@ -101,7 +101,7 @@ class _TopArea extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpace.s16),
           const SizedBox(
-            height: 250,
+            height: _petRowHeight,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -192,12 +192,12 @@ class _PetTile extends ConsumerWidget {
                 ),
               ),
               Positioned(
-                left: 16,
-                right: 16,
-                bottom: 16,
+                left: AppSpace.s16,
+                right: AppSpace.s16,
+                bottom: AppSpace.s16,
                 child: Pressable(
                   onTap: feed,
-                  height: 44,
+                  height: AppSize.buttonSm,
                   radius: AppRadius.button,
                   color: AppColors.surface,
                   child: Center(
@@ -233,7 +233,7 @@ class _PointTile extends ConsumerWidget {
       onTap: () => context.go(AppRoutes.my),
       color: AppColors.surface,
       radius: AppRadius.cardLg,
-      padding: const EdgeInsets.all(AppSpace.s20),
+      padding: const EdgeInsets.all(AppSpace.cardPad),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -277,7 +277,7 @@ class _PointTile extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Emoji(EmojiAsset.wrappedGift, size: 30),
+                const Emoji(EmojiAsset.wrappedGift, size: _giftEmojiSize),
                 const SizedBox(width: AppSpace.s8),
                 Expanded(
                   child: FittedBox(
@@ -353,7 +353,7 @@ class _TodayFoodCard extends ConsumerWidget {
                 value: foodToday / dailyFoodGoal,
                 child: const AppIcon(
                   AppIconData.bowl,
-                  size: 24,
+                  size: AppIconSize.lg,
                   color: AppColors.primary,
                 ),
               ),
@@ -445,7 +445,7 @@ class _MissionRow extends StatelessWidget {
           EmojiTile(
             emoji: emoji,
             color: tile,
-            size: 40,
+            size: AppSize.tileSm,
             emojiSize: 28,
             radius: AppRadius.tileSm,
           ),
@@ -456,7 +456,7 @@ class _MissionRow extends StatelessWidget {
           trailing ??
               const AppIcon(
                 AppIconData.chevronRight,
-                size: 20,
+                size: AppIconSize.sm,
                 color: AppColors.chevron,
               ),
         ],
@@ -472,7 +472,7 @@ class _AdBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: () => context.go(AppRoutes.benefit),
-      height: 116,
+      height: _benefitBannerHeight,
       color: AppColors.inverse,
       radius: AppRadius.cardLg,
       semanticLabel: '제휴 광고: 펫보험 견적만 받아도 3,000P 적립',
@@ -482,11 +482,11 @@ class _AdBanner extends StatelessWidget {
             right: 0,
             top: 0,
             bottom: 0,
-            width: 120,
+            width: _benefitArtWidth,
             child: Container(
               color: AppColors.inverseRaised,
               alignment: Alignment.center,
-              child: const Emoji(EmojiAsset.shield, size: 72),
+              child: const Emoji(EmojiAsset.shield, size: _benefitEmojiSize),
             ),
           ),
           Padding(
@@ -512,7 +512,7 @@ class _AdBanner extends StatelessWidget {
                       AppFontSize.title3,
                       weight: W.heavy,
                       color: AppColors.onFill,
-                      lineHeight: 26,
+                      leading: AppLeading.tight,
                     ),
                   ),
                   const SizedBox(height: AppSpace.s6),
@@ -529,10 +529,10 @@ class _AdBanner extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: 12,
-            bottom: 12,
+            right: AppSpace.s12,
+            bottom: AppSpace.s12,
             child: Container(
-              height: 24,
+              height: _badgeHeight,
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -597,35 +597,35 @@ class _PopularPage extends StatelessWidget {
           style: AppText.of(
             AppFontSize.headline3,
             weight: W.heavy,
-            lineHeight: 31,
+            leading: AppLeading.tight,
           ),
         ),
         const SizedBox(height: AppSpace.s18),
         Pressable(
           onTap: () => context.push(AppRoutes.exchange(top.id)),
-          height: 200,
+          height: _topProductHeight,
           color: AppColors.primaryTint,
           radius: AppRadius.cardSm,
           semanticLabel: '이번 주 1위 ${top.name} ${formatPoint(top.price)}',
           child: Stack(
             children: [
               Positioned(
-                right: 18,
-                bottom: 14,
+                right: AppSpace.s18,
+                bottom: AppSpace.s14,
                 child: Transform.rotate(
                   angle: -12 * math.pi / 180,
-                  child: Emoji(heroEmoji, size: 132),
+                  child: Emoji(heroEmoji, size: _topProductEmojiSize),
                 ),
               ),
               Positioned(
-                right: 120,
-                bottom: 18,
-                child: Emoji(heroAccent, size: 56),
+                right: _accentRight,
+                bottom: AppSpace.s18,
+                child: Emoji(heroAccent, size: _accentEmojiSize),
               ),
               Positioned(
-                left: 20,
-                top: 20,
-                width: 150,
+                left: AppSpace.s20,
+                top: AppSpace.s20,
+                width: _topProductTextWidth,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -643,7 +643,7 @@ class _PopularPage extends StatelessWidget {
                       style: AppText.of(
                         AppFontSize.title3,
                         weight: W.heavy,
-                        lineHeight: 27,
+                        leading: AppLeading.tight,
                       ),
                     ),
                     const SizedBox(height: AppSpace.s8),
@@ -721,3 +721,26 @@ const _bannerArtWidth = 130.0;
 
 /// 홈 펫 카드가 이 폭보다 좁으면 펫 그림을 줄인다
 const _petTileNarrowWidth = 170.0;
+
+/// 펫·먹이 카드 줄 높이
+const _petRowHeight = 250.0;
+
+/// 미션 카드 선물 그림
+const _giftEmojiSize = 30.0;
+
+/// 혜택 배너
+const _benefitBannerHeight = 116.0;
+const _benefitArtWidth = 120.0;
+const _benefitEmojiSize = 72.0;
+
+/// 그림 위 작은 배지 높이
+const _badgeHeight = 24.0;
+
+/// 인기 상품 카드
+const _topProductHeight = 200.0;
+const _topProductEmojiSize = 132.0;
+const _topProductTextWidth = 150.0;
+
+/// 인기 상품 옆 작은 그림
+const _accentRight = 120.0;
+const _accentEmojiSize = 56.0;

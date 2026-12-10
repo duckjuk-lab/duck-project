@@ -30,7 +30,7 @@ class MyScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              height: 64,
+              height: _headerHeight,
               decoration: const BoxDecoration(
                 border: Border(bottom: BorderSide(color: AppColors.line)),
               ),
@@ -45,7 +45,7 @@ class MyScreen extends ConsumerWidget {
                     ),
                   ),
                   Positioned(
-                    right: 12,
+                    right: AppSpace.s12,
                     child: HeaderIconButton(
                       icon: AppIconData.settings,
                       label: '설정',
@@ -73,7 +73,7 @@ class MyScreen extends ConsumerWidget {
                             EmojiCircle(
                               emoji: pet.species.face,
                               color: AppColors.primarySoft,
-                              size: 64,
+                              size: _petCircleSize,
                               emojiSize: 42,
                             ),
                             const SizedBox(width: AppSpace.s16),
@@ -91,7 +91,10 @@ class MyScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
-                            const AppIcon(AppIconData.chevronRight, size: 26),
+                            const AppIcon(
+                              AppIconData.chevronRight,
+                              size: AppIconSize.lg,
+                            ),
                           ],
                         ),
                       ),
@@ -100,7 +103,7 @@ class MyScreen extends ConsumerWidget {
                     // 포인트
                     _Padded(
                       Container(
-                        padding: const EdgeInsets.all(AppSpace.s20),
+                        padding: const EdgeInsets.all(AppSpace.cardPad),
                         decoration: BoxDecoration(
                           color: AppColors.bg,
                           borderRadius: BorderRadius.circular(AppRadius.cardLg),
@@ -142,7 +145,7 @@ class MyScreen extends ConsumerWidget {
                             ),
                             SmallPrimaryButton(
                               label: '교환하기',
-                              height: 48,
+                              height: AppSize.buttonMd,
                               radius: AppRadius.button,
                               fontSize: AppFontSize.bodyLarge,
                               horizontalPadding: 18,
@@ -195,7 +198,11 @@ class _QuickLinks extends StatelessWidget {
         radius: AppRadius.button,
         child: Column(
           children: [
-            AppIcon(icon, size: 34, strokeWidth: 1.6),
+            AppIcon(
+              icon,
+              size: AppIconSize.xxl,
+              strokeWidth: AppIconStroke.light,
+            ),
             const SizedBox(height: AppSpace.s8),
             Text(label, style: AppText.of(AppFontSize.body, weight: W.bold)),
           ],
@@ -207,7 +214,7 @@ class _QuickLinks extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(0, AppSpace.s20, 0, AppSpace.s24),
       decoration: const BoxDecoration(
         border: Border.symmetric(
-          horizontal: BorderSide(color: AppColors.bg, width: 10),
+          horizontal: BorderSide(color: AppColors.bg, width: _sectionBandWidth),
         ),
       ),
       child: Row(
@@ -246,7 +253,7 @@ class _Pets extends StatelessWidget {
               EmojiCircle(
                 emoji: pet.species.face,
                 color: AppColors.primarySoft,
-                size: 52,
+                size: _petCircleSmSize,
                 emojiSize: 46,
               ),
               const SizedBox(width: AppSpace.s14),
@@ -263,7 +270,7 @@ class _Pets extends StatelessWidget {
               ),
               const AppIcon(
                 AppIconData.chevronRight,
-                size: 20,
+                size: AppIconSize.sm,
                 color: AppColors.sub,
               ),
             ],
@@ -274,14 +281,14 @@ class _Pets extends StatelessWidget {
           onTap: () => showComingSoon(context),
           child: DashedBorderBox(
             child: SizedBox(
-              height: 64,
+              height: AppSize.listRow,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.s18),
                 child: Row(
                   children: [
                     const AppIcon(
                       AppIconData.plus,
-                      size: 22,
+                      size: AppIconSize.md,
                       color: AppColors.placeholder,
                     ),
                     const SizedBox(width: AppSpace.s8),
@@ -323,7 +330,7 @@ class _Menu extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s18),
       child: Row(
         children: [
-          AppIcon(icon, size: 24, strokeWidth: 1.8),
+          AppIcon(icon, size: AppIconSize.lg, strokeWidth: AppIconStroke.light),
           const SizedBox(width: AppSpace.s16),
           Expanded(child: Text(label, style: AppText.of(AppFontSize.subtitle))),
           Text(
@@ -348,3 +355,15 @@ class _Menu extends StatelessWidget {
     );
   }
 }
+
+/// MY 헤더 높이
+const _headerHeight = 64.0;
+
+/// 프로필 펫 원
+const _petCircleSize = 64.0;
+
+/// 섹션 사이 회색 띠
+const _sectionBandWidth = 10.0;
+
+/// 펫 목록 원
+const _petCircleSmSize = 52.0;

@@ -88,7 +88,7 @@ class _TabItem extends StatelessWidget {
           children: [
             AppIcon(
               icon,
-              size: 28,
+              size: AppIconSize.xl,
               color: AppColors.tabInactive,
               filled: selected,
             ),

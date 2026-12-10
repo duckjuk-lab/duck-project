@@ -82,7 +82,7 @@ class FlowHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 60,
+      height: AppSize.header,
       width: double.infinity,
       child: Stack(
         alignment: Alignment.center,
@@ -97,7 +97,7 @@ class FlowHeader extends StatelessWidget {
             ),
           if (leading != FlowLeading.none)
             Positioned(
-              left: 8,
+              left: AppSpace.s8,
               child: HeaderIconButton(
                 icon: leading == FlowLeading.back
                     ? AppIconData.back
@@ -106,7 +106,8 @@ class FlowHeader extends StatelessWidget {
                 onTap: onLeading ?? () => Navigator.of(context).maybePop(),
               ),
             ),
-          if (trailing != null) Positioned(right: 12, child: trailing!),
+          if (trailing != null)
+            Positioned(right: AppSpace.s12, child: trailing!),
         ],
       ),
     );
@@ -129,11 +130,11 @@ class HeaderIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      width: 48,
-      height: 48,
+      width: AppSize.iconButton,
+      height: AppSize.iconButton,
       radius: AppRadius.pill,
       semanticLabel: label,
-      child: Center(child: AppIcon(icon, size: 28)),
+      child: Center(child: AppIcon(icon, size: AppIconSize.xl)),
     );
   }
 }

@@ -65,7 +65,7 @@ class PetPickScreen extends ConsumerWidget {
                           Center(
                             child: Column(
                               children: [
-                                Emoji(s.face, size: 85),
+                                Emoji(s.face, size: _faceEmojiSize),
                                 const SizedBox(height: AppSpace.s6),
                                 Text(
                                   s.label,
@@ -79,11 +79,11 @@ class PetPickScreen extends ConsumerWidget {
                           ),
                           if (s == selected)
                             Positioned(
-                              right: 10,
+                              right: AppSpace.s10,
                               top: -8,
                               child: Container(
-                                width: 24,
-                                height: 24,
+                                width: AppSize.check,
+                                height: AppSize.check,
                                 alignment: Alignment.center,
                                 decoration: const BoxDecoration(
                                   color: AppColors.primary,
@@ -91,9 +91,9 @@ class PetPickScreen extends ConsumerWidget {
                                 ),
                                 child: const AppIcon(
                                   AppIconData.check,
-                                  size: 15,
+                                  size: AppIconSize.xs,
                                   color: AppColors.onPrimary,
-                                  strokeWidth: 3,
+                                  strokeWidth: AppIconStroke.heavy,
                                 ),
                               ),
                             ),
@@ -121,3 +121,6 @@ class PetPickScreen extends ConsumerWidget {
     );
   }
 }
+
+/// 펫 얼굴
+const _faceEmojiSize = 85.0;

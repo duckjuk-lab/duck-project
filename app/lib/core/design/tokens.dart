@@ -175,23 +175,109 @@ abstract final class AppSpace {
   static const s48 = 48.0;
   static const s60 = 60.0;
 
-  /// 역할: 흐름 화면 좌우 여백
-  static const screenX = s16;
-
   /// 역할: 카드 안쪽 여백
   static const cardPad = s20;
 
   /// 역할: 섹션 사이 간격
   static const sectionGap = s44;
-
-  /// 역할: 목록 줄 사이 간격
-  static const rowGap = s14;
 }
 
+/// 여러 화면에서 같이 쓰는 고정 크기.
+/// 한 화면에서만 쓰는 그림 크기·위치는 그 파일 아래 이름 있는 상수로 둔다.
 abstract final class AppSize {
+  /// 버튼 높이
   static const buttonHeight = 56.0;
   static const ctaHeight = 58.0;
+
+  /// 보조 버튼, 카드 안 큰 버튼
+  static const buttonMd = 48.0;
+
+  /// 카드 안 작은 주 버튼
+  static const buttonSm = 44.0;
+
+  /// 필터 칩
+  static const chip = 36.0;
+
+  /// 흐름 화면 헤더 높이
+  static const header = 60.0;
+
+  /// 헤더의 아이콘 버튼 (터치 영역 48)
+  static const iconButton = 48.0;
+
+  /// 고르는 줄, 목록 추가 줄 높이
+  static const listRow = 64.0;
+
+  /// 목록 줄 앞 큰 그림
   static const listThumb = 72.0;
+
+  /// 목록 줄 앞 작은 이모지 타일
+  static const tileSm = 40.0;
+
+  /// 말풍선 옆 마스코트 원
+  static const avatar = 40.0;
+
+  /// 체크박스, 선택 표시 원
+  static const check = 24.0;
+}
+
+/// 아이콘(AppIcon) 크기 단계
+abstract final class AppIconSize {
+  /// 체크박스 안 체크
+  static const xs = 16.0;
+
+  /// 목록 끝 화살표, 작은 체크
+  static const sm = 20.0;
+
+  /// 헤더 종, 추가(+), 고른 항목 체크
+  static const md = 22.0;
+
+  /// 카드 안 아이콘, 큰 화살표
+  static const lg = 24.0;
+
+  /// 헤더 뒤로가기, 아래 탭
+  static const xl = 28.0;
+
+  /// MY 바로가기, 펫 화면 큰 버튼
+  static const xxl = 32.0;
+}
+
+/// 아이콘(AppIcon) 선 굵기. 24 기준 그림이라 아이콘이 작을수록 실제 선은 얇아진다.
+abstract final class AppIconStroke {
+  /// 큰 아이콘(바로가기, 설정 줄)
+  static const light = 1.8;
+
+  /// 기본
+  static const regular = 2.0;
+
+  /// 고른 항목·푼 퀴즈 체크
+  static const bold = 2.6;
+
+  /// 작은 원·체크박스 안 체크 (16 이하)
+  static const heavy = 3.0;
+}
+
+/// 선 두께
+abstract final class AppStroke {
+  /// 체크박스 테두리
+  static const checkbox = 1.5;
+
+  /// 고른 항목·정답·오답 테두리
+  static const selected = 2.0;
+}
+
+/// 애니메이션 시간
+abstract final class AppDuration {
+  /// 누를 때 줄어드는 반응, 체크박스
+  static const press = Duration(milliseconds: 120);
+
+  /// 글자 바뀜, 화살표 돌기 같은 짧은 전환
+  static const fast = Duration(milliseconds: 200);
+
+  /// 아래에서 올라오는 화면(보상·퀴즈) 열기
+  static const sheetIn = Duration(milliseconds: 360);
+
+  /// 아래에서 올라오는 화면 닫기
+  static const sheetOut = Duration(milliseconds: 260);
 }
 
 /// 글자 크기 단계. 화면에서는 숫자 대신 이 이름을 쓴다.
@@ -249,6 +335,21 @@ abstract final class AppFontSize {
   static const hero = 44.0;
 }
 
+/// 줄 높이 (글자 크기에 곱하는 배수)
+abstract final class AppLeading {
+  /// 큰 숫자
+  static const display = 1.2;
+
+  /// 제목, 두 줄짜리 큰 글자
+  static const tight = 1.35;
+
+  /// 본문, 안내 문구
+  static const normal = 1.45;
+
+  /// 길게 읽는 글 (공지 본문, 설명)
+  static const relaxed = 1.6;
+}
+
 /// 글꼴은 Pretendard 하나, 자간 -0.02em.
 abstract final class AppText {
   static const family = 'Pretendard';
@@ -257,7 +358,7 @@ abstract final class AppText {
     double size, {
     FontWeight weight = FontWeight.w400,
     Color color = AppColors.ink,
-    double? lineHeight,
+    double? leading,
     double letterSpacingEm = -0.02,
   }) {
     return TextStyle(
@@ -265,7 +366,7 @@ abstract final class AppText {
       fontSize: size,
       fontWeight: weight,
       color: color,
-      height: lineHeight == null ? null : lineHeight / size,
+      height: leading,
       letterSpacing: size * letterSpacingEm,
     );
   }

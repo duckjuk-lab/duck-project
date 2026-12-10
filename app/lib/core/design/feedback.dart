@@ -16,7 +16,7 @@ void showToast(BuildContext context, String message) {
       SnackBar(
         content: Text(message),
         behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
+        duration: _snackBarDuration,
       ),
     );
 }
@@ -31,7 +31,7 @@ class CountUpText extends StatefulWidget {
     required this.value,
     required this.format,
     required this.style,
-    this.duration = const Duration(milliseconds: 700),
+    this.duration = _countUpDuration,
     this.begin,
   });
 
@@ -77,7 +77,7 @@ class PopIn extends StatelessWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 520),
+    this.duration = _popInDuration,
   });
 
   final Widget child;
@@ -117,7 +117,7 @@ class RiseIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const duration = Duration(milliseconds: 420);
+    const duration = _riseInDuration;
     final total = delay + duration;
     final start = delay.inMilliseconds / total.inMilliseconds;
     return TweenAnimationBuilder<double>(
@@ -170,8 +170,8 @@ Future<T?> showAppSheet<T>(
         children: [
           Center(
             child: Container(
-              width: 40,
-              height: 4,
+              width: _grabberWidth,
+              height: _grabberHeight,
               decoration: BoxDecoration(
                 color: AppColors.line,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -210,7 +210,7 @@ Future<bool> showConfirmSheet(
           style: AppText.of(
             AppFontSize.title3,
             weight: W.heavy,
-            lineHeight: 28,
+            leading: AppLeading.tight,
           ),
         ),
         const SizedBox(height: AppSpace.s8),
@@ -219,7 +219,7 @@ Future<bool> showConfirmSheet(
           style: AppText.of(
             AppFontSize.body,
             color: AppColors.sub,
-            lineHeight: 22,
+            leading: AppLeading.normal,
           ),
         ),
         const SizedBox(height: AppSpace.s24),
@@ -268,7 +268,7 @@ class EmptyState extends StatelessWidget {
           EmojiCircle(
             emoji: emoji,
             color: AppColors.bg,
-            size: 96,
+            size: _emptyArtSize,
             emojiSize: 60,
           ),
           const SizedBox(height: AppSpace.s20),
@@ -285,7 +285,7 @@ class EmptyState extends StatelessWidget {
               style: AppText.of(
                 AppFontSize.body,
                 color: AppColors.sub,
-                lineHeight: 22,
+                leading: AppLeading.normal,
               ),
             ),
           ],
@@ -294,7 +294,7 @@ class EmptyState extends StatelessWidget {
             SmallPrimaryButton(
               label: actionLabel!,
               onTap: onAction!,
-              height: 44,
+              height: AppSize.buttonSm,
               radius: AppRadius.button,
               fontSize: AppFontSize.body,
               horizontalPadding: 20,
@@ -318,10 +318,7 @@ class Bounce extends StatefulWidget {
 }
 
 class _BounceState extends State<Bounce> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 450),
-  );
+  late final _c = AnimationController(vsync: this, duration: _bounceDuration);
 
   @override
   void didUpdateWidget(Bounce old) {
@@ -382,7 +379,7 @@ class _FlashTextState extends State<FlashText> {
     if (old.trigger != widget.trigger) {
       _timer?.cancel();
       setState(() => _flashing = true);
-      _timer = Timer(const Duration(milliseconds: 1600), () {
+      _timer = Timer(_flashDuration, () {
         if (mounted) setState(() => _flashing = false);
       });
     }
@@ -398,7 +395,7 @@ class _FlashTextState extends State<FlashText> {
   Widget build(BuildContext context) {
     final text = _flashing ? widget.flash : widget.normal;
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
+      duration: AppDuration.fast,
       transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
       child: Text(text, key: ValueKey(text), style: widget.style),
     );
@@ -425,3 +422,28 @@ class _HapticOnShowState extends State<HapticOnShow> {
   @override
   Widget build(BuildContext context) => widget.child;
 }
+
+/// 스낵바가 떠 있는 시간
+const _snackBarDuration = Duration(seconds: 2);
+
+/// 숫자가 올라가는 시간
+const _countUpDuration = Duration(milliseconds: 700);
+
+/// 통통 튀며 나타나는 시간
+const _popInDuration = Duration(milliseconds: 520);
+
+/// 아래에서 떠오르는 시간
+const _riseInDuration = Duration(milliseconds: 420);
+
+/// 한 번 튀는 시간
+const _bounceDuration = Duration(milliseconds: 450);
+
+/// 바뀐 글자를 보여 주는 시간
+const _flashDuration = Duration(milliseconds: 1600);
+
+/// 시트 위 손잡이
+const _grabberWidth = 40.0;
+const _grabberHeight = 4.0;
+
+/// 빈 화면 그림 원
+const _emptyArtSize = 96.0;

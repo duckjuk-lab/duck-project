@@ -116,10 +116,10 @@ class _NoticeTile extends StatelessWidget {
                     ),
                     AnimatedRotation(
                       turns: open ? 0.25 : 0,
-                      duration: const Duration(milliseconds: 200),
+                      duration: AppDuration.fast,
                       child: const AppIcon(
                         AppIconData.chevronRight,
-                        size: 20,
+                        size: AppIconSize.sm,
                         color: AppColors.chevron,
                       ),
                     ),
@@ -129,7 +129,7 @@ class _NoticeTile extends StatelessWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
+            duration: _expandDuration,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: open
@@ -140,7 +140,7 @@ class _NoticeTile extends StatelessWidget {
                       style: AppText.of(
                         AppFontSize.body,
                         color: AppColors.sub,
-                        lineHeight: 23,
+                        leading: AppLeading.relaxed,
                       ),
                     ),
                   )
@@ -151,3 +151,6 @@ class _NoticeTile extends StatelessWidget {
     );
   }
 }
+
+/// 공지 본문이 펼쳐지는 시간
+const _expandDuration = Duration(milliseconds: 220);

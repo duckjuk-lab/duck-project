@@ -39,7 +39,7 @@ class GuardianScreen extends ConsumerWidget {
             for (final g in Guardian.values) ...[
               Pressable(
                 onTap: () => controller.selectGuardian(g),
-                height: 64,
+                height: AppSize.listRow,
                 radius: AppRadius.tile,
                 color: g == selected ? AppColors.primaryTint : AppColors.bg,
                 border: selectedBorder(g == selected),
@@ -57,9 +57,9 @@ class GuardianScreen extends ConsumerWidget {
                     if (g == selected)
                       const AppIcon(
                         AppIconData.check,
-                        size: 22,
+                        size: AppIconSize.md,
                         color: AppColors.primary,
-                        strokeWidth: 2.6,
+                        strokeWidth: AppIconStroke.bold,
                       ),
                   ],
                 ),

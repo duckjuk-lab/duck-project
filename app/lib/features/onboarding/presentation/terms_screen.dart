@@ -33,7 +33,7 @@ class TermsScreen extends ConsumerWidget {
             const SizedBox(height: AppSpace.s28),
             Pressable(
               onTap: controller.toggleAllRequired,
-              height: 60,
+              height: _allRowHeight,
               radius: AppRadius.tile,
               color: AppColors.bg,
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
@@ -107,7 +107,7 @@ class TermsScreen extends ConsumerWidget {
                 style: AppText.of(
                   AppFontSize.caption,
                   color: AppColors.sub,
-                  lineHeight: 19,
+                  leading: AppLeading.normal,
                 ),
               ),
             ),
@@ -126,3 +126,6 @@ class TermsScreen extends ConsumerWidget {
 
 /// 약관 줄 위아래 여백 (줄 높이를 48 로 맞추는 값)
 const _rowPadY = 13.0;
+
+/// 전체 동의 줄 높이
+const _allRowHeight = 60.0;

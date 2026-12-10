@@ -56,7 +56,7 @@ class CouponScreen extends ConsumerWidget {
               child: EmojiTile(
                 emoji: p.emoji,
                 color: p.tile,
-                size: 180,
+                size: _productArtSize,
                 emojiSize: 112,
                 radius: AppRadius.art,
               ),
@@ -89,7 +89,7 @@ class CouponScreen extends ConsumerWidget {
                     child: Semantics(
                       label: '바코드',
                       child: CustomPaint(
-                        size: const Size(220, 72),
+                        size: _barcodeSize,
                         painter: _BarcodePainter(coupon.barcode),
                       ),
                     ),
@@ -140,7 +140,7 @@ class CouponScreen extends ConsumerWidget {
               style: AppText.of(
                 AppFontSize.label,
                 color: AppColors.sub,
-                lineHeight: 21,
+                leading: AppLeading.normal,
               ),
             ),
           ],
@@ -199,3 +199,9 @@ class _BarcodePainter extends CustomPainter {
 
 /// 쿠폰이 없을 때 안내 문구 위 여백
 const _emptyTop = 120.0;
+
+/// 쿠폰 상품 그림
+const _productArtSize = 180.0;
+
+/// 바코드
+const _barcodeSize = Size(220, 72);

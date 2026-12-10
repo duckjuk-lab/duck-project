@@ -134,7 +134,7 @@ class SettingsRow extends StatelessWidget {
             const SizedBox(width: AppSpace.s4),
             const AppIcon(
               AppIconData.chevronRight,
-              size: 20,
+              size: AppIconSize.sm,
               color: AppColors.chevron,
             ),
           ],
@@ -174,7 +174,11 @@ class NotificationSettingsScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  const AppIcon(AppIconData.bell, size: 22, strokeWidth: 1.8),
+                  const AppIcon(
+                    AppIconData.bell,
+                    size: AppIconSize.md,
+                    strokeWidth: AppIconStroke.light,
+                  ),
                   const SizedBox(width: AppSpace.s10),
                   Expanded(
                     child: Text(
@@ -204,7 +208,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           subStyle: AppText.of(
                             AppFontSize.label,
                             color: AppColors.sub,
-                            lineHeight: 20,
+                            leading: AppLeading.normal,
                           ),
                           gap: 4,
                         ),
@@ -288,7 +292,7 @@ class TermsDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.s12),
             Container(
-              padding: const EdgeInsets.all(AppSpace.s20),
+              padding: const EdgeInsets.all(AppSpace.cardPad),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.tile),
@@ -298,7 +302,7 @@ class TermsDetailScreen extends StatelessWidget {
                 style: AppText.of(
                   AppFontSize.body,
                   color: AppColors.sub,
-                  lineHeight: 24,
+                  leading: AppLeading.relaxed,
                 ),
               ),
             ),

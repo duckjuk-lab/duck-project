@@ -44,7 +44,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
                 children: [
                   Transform.rotate(
                     angle: -10 * math.pi / 180,
-                    child: const DuckFootStamp(size: 22),
+                    child: const DuckFootStamp(size: _stampSize),
                   ),
                   const SizedBox(width: AppSpace.s6),
                   Text(
@@ -63,7 +63,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
                 style: AppText.of(
                   AppFontSize.display2,
                   weight: W.heavy,
-                  lineHeight: 38,
+                  leading: AppLeading.tight,
                 ),
               ),
               const SizedBox(height: AppSpace.s8),
@@ -81,7 +81,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
                       _maybePop(
                         today: d == day,
                         child: AttendanceStamp(
-                          size: 40,
+                          size: _dayStampSize,
                           state: d == attendanceCycle
                               ? StampState.gift
                               : d <= day
@@ -106,8 +106,8 @@ class AttendanceRewardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpace.s40),
               Container(
-                width: 170,
-                height: 150,
+                width: _artWidth,
+                height: _artHeight,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
@@ -115,7 +115,7 @@ class AttendanceRewardScreen extends ConsumerWidget {
                 ),
                 child: Emoji(
                   pet.species.face,
-                  size: 132,
+                  size: _petEmojiSize,
                   semanticLabel: pet.name,
                 ),
               ),
@@ -136,6 +136,19 @@ class AttendanceRewardScreen extends ConsumerWidget {
 }
 
 /// 오늘 찍힌 도장만 통통 튀며 나타난다
-Widget _maybePop({required bool today, required Widget child}) => today
-    ? PopIn(delay: const Duration(milliseconds: 250), child: child)
-    : child;
+Widget _maybePop({required bool today, required Widget child}) =>
+    today ? PopIn(delay: _popDelay, child: child) : child;
+
+/// 발도장
+const _stampSize = 22.0;
+
+/// 날짜별 출석 도장
+const _dayStampSize = 40.0;
+
+/// 펫 그림 자리
+const _artWidth = 170.0;
+const _artHeight = 150.0;
+const _petEmojiSize = 132.0;
+
+/// 오늘 도장이 나타나기 전 기다리는 시간
+const _popDelay = Duration(milliseconds: 250);

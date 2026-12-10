@@ -78,7 +78,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
               AppSpace.s20,
             ),
             child: Container(
-              padding: const EdgeInsets.all(AppSpace.s20),
+              padding: const EdgeInsets.all(AppSpace.cardPad),
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 borderRadius: BorderRadius.circular(AppRadius.cardLg),
