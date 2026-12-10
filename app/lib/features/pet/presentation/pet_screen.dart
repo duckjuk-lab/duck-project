@@ -10,6 +10,7 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
+import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/pet.dart';
 import 'feed_action.dart';
@@ -70,7 +71,7 @@ class PetScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _GoalCard(days: pet.daysToFullyGrown),
+                        _GoalCard(pet: pet),
                         const SizedBox(height: AppSpace.s32),
                         Text(
                           '오늘의 미션',
@@ -128,11 +129,10 @@ class _Room extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pet = ref.watch(petProvider);
-    final foodToday = ref.watch(walletProvider.select((w) => w.foodToday));
     final now = ref.watch(clockProvider)();
     final hunger = pet.hunger(now);
     final hoursAgo = now.difference(pet.lastFedAt).inHours;
-    final foodLeft = math.max(0, dailyFoodGoal - foodToday);
+    final foodLeft = pet.foodToNextStage;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.cardLg),
@@ -236,7 +236,9 @@ class _Room extends ConsumerWidget {
                         Expanded(child: ProgressBar(value: pet.stageProgress)),
                         const SizedBox(width: AppSpace.s10),
                         Text(
-                          foodLeft == 0 ? '오늘 다 모았어요' : '먹이 $foodLeft개 더',
+                          pet.grown
+                              ? '다 자랐어요'
+                              : '${formatNumber(foodLeft)}개 더',
                           style: AppText.of(
                             AppFontSize.caption,
                             weight: W.bold,
@@ -411,9 +413,9 @@ class _ActionButtons extends ConsumerWidget {
 }
 
 class _GoalCard extends StatelessWidget {
-  const _GoalCard({required this.days});
+  const _GoalCard({required this.pet});
 
-  final int days;
+  final PetState pet;
 
   @override
   Widget build(BuildContext context) {
@@ -430,7 +432,7 @@ class _GoalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '다 키우면',
+            pet.grown ? '다 키웠어요' : '다 키우면',
             style: AppText.of(
               AppFontSize.caption,
               weight: W.bold,
@@ -439,7 +441,7 @@ class _GoalCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s4),
           Text(
-            '제휴 기프티콘',
+            '${formatNumber(petGiftWon)}원 기프티콘',
             style: AppText.of(
               AppFontSize.subtitle,
               weight: W.heavy,
@@ -448,7 +450,9 @@ class _GoalCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s6),
           Text(
-            '매일 오면 약 $days일 남았어요',
+            pet.grown
+                ? '기프티콘함으로 보내 드렸어요'
+                : '먹이 ${formatNumber(pet.foodToGrow)}개 더, 매일 오면 약 ${pet.daysToFullyGrown}일',
             style: AppText.of(AppFontSize.caption, color: AppColors.sub),
           ),
         ],
