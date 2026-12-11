@@ -7,20 +7,49 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/session/session.dart';
 import '../../../core/korean.dart';
 import '../../pet/application/pet.dart';
+import '../application/onboarding.dart';
 import '../../rewards/application/attendance.dart';
 
 /// 첫 출석 보상 (시안 OnbFirstPoint, 4/4)
-class FirstPointScreen extends ConsumerWidget {
+class FirstPointScreen extends ConsumerStatefulWidget {
   const FirstPointScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FirstPointScreen> createState() => _FirstPointScreenState();
+}
+
+class _FirstPointScreenState extends ConsumerState<FirstPointScreen> {
+  /// 약관 동의를 저장하는 동안 버튼을 막는다
+  bool _saving = false;
+
+  Future<void> _start() async {
+    setState(() => _saving = true);
+    try {
+      // 약관 동의를 서버에 남겨야 온보딩을 마친 회원이 된다
+      await ref.read(onboardingProvider.notifier).saveConsents();
+    } catch (e, st) {
+      debugPrint('[onboarding] 약관 동의 저장 실패: $e\n$st');
+      if (mounted) {
+        setState(() => _saving = false);
+        showToast(context, '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요');
+      }
+      return;
+    }
+    if (!mounted) return;
+    // 온보딩을 마친 기록을 남기면 다시는 온보딩을 보여 주지 않는다
+    ref.read(sessionProvider.notifier).finishOnboarding();
+    context.go(AppRoutes.home);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
 
     return FlowScaffold(
@@ -82,14 +111,7 @@ class FirstPointScreen extends ConsumerWidget {
           ),
         ],
       ),
-      bottom: PrimaryCta(
-        label: '시작하기',
-        onPressed: () {
-          // 온보딩을 마친 기록을 남기면 다시는 온보딩을 보여 주지 않는다
-          ref.read(sessionProvider.notifier).finishOnboarding();
-          context.go(AppRoutes.home);
-        },
-      ),
+      bottom: PrimaryCta(label: '시작하기', onPressed: _saving ? null : _start),
     );
   }
 }

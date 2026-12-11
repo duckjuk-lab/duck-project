@@ -101,14 +101,15 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                     style: AppText.of(AppFontSize.display2, weight: W.heavy),
                   ),
                   const SizedBox(height: AppSpace.s4),
-                  Text(
-                    '${formatPoint(wallet.expiringPoints)}는 '
-                    '${wallet.expiringOn.month}월 ${wallet.expiringOn.day}일에 사라져요',
-                    style: AppText.of(
-                      AppFontSize.caption,
-                      color: AppColors.sub,
+                  if (wallet.hasExpiring)
+                    Text(
+                      '${formatPoint(wallet.expiringPoints)}는 '
+                      '${wallet.expiringOn!.month}월 ${wallet.expiringOn!.day}일에 사라져요',
+                      style: AppText.of(
+                        AppFontSize.caption,
+                        color: AppColors.sub,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
