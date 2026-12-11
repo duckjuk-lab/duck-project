@@ -36,9 +36,8 @@ abstract interface class AuthRepository {
 
 /// Supabase Auth. 구글은 기기에서 받은 ID 토큰을 Supabase 에 넘겨 세션을 만든다.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._auth, {required String googleWebClientId})
-    : _googleWebClientId =
-          googleWebClientId; // ignore: prefer_initializing_formals
+  /// [_googleWebClientId] 는 Google Cloud 웹 애플리케이션 OAuth 클라이언트 ID.
+  SupabaseAuthRepository(this._auth, this._googleWebClientId);
 
   final GoTrueClient _auth;
   final String _googleWebClientId;
@@ -102,6 +101,6 @@ final authRepositoryProvider = Provider<AuthRepository?>((ref) {
   if (!Env.hasSupabase) return null;
   return SupabaseAuthRepository(
     Supabase.instance.client.auth,
-    googleWebClientId: Env.googleWebClientId,
+    Env.googleWebClientId,
   );
 });
