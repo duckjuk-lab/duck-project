@@ -19,6 +19,7 @@ final allRoutes = [
   AppRoutes.rewardOdds,
   AppRoutes.petGrown,
   AppRoutes.invite,
+  AppRoutes.pointStation,
   AppRoutes.quiz(QuizKind.daily),
   AppRoutes.quiz(QuizKind.brand),
   AppRoutes.exchange('iced-americano'),

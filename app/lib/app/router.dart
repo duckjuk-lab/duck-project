@@ -27,6 +27,7 @@ import '../features/pet/presentation/pet_grown_screen.dart';
 import '../features/rewards/presentation/reward_odds_screen.dart';
 import '../features/rewards/presentation/roulette_screen.dart';
 import '../features/invite/presentation/invite_screen.dart';
+import '../features/benefit/presentation/point_station_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'shell.dart';
@@ -52,6 +53,7 @@ abstract final class AppRoutes {
   static const rewardOdds = '/reward/odds';
   static const petGrown = '/reward/pet-grown';
   static const invite = '/invite';
+  static const pointStation = '/point-station';
   static String quiz(QuizKind kind) => '/quiz/${kind.name}';
   static String exchange(String productId) => '/exchange/$productId';
   static String coupon(String couponId) => '/coupon/$couponId';
@@ -153,6 +155,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.rewardOdds,
         builder: (context, state) => const RewardOddsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pointStation,
+        builder: (context, state) => const PointStationScreen(),
       ),
       GoRoute(
         path: AppRoutes.invite,
