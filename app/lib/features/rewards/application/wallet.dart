@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/session/session.dart';
 import '../data/wallet_repository.dart';
+import 'reward_rules.dart';
 
 /// 포인트(교환용)와 먹이(육성 재화). DB 의 point / care 지갑에 해당한다.
 ///
@@ -122,12 +123,12 @@ class WalletController extends Notifier<WalletState> {
         DateTime(now.year, now.month, now.day - d, h, m);
     return WalletState(
       points: 12480,
-      pointsToday: 18,
+      pointsToday: 5,
       food: 12,
       foodToday: 6,
       expiringPoints: 320,
       expiringOn: DateTime(2027, 1, 31),
-      // 시안 예시와 맞춘 샘플 내역 (오늘 +18P)
+      // 보상 규칙(reward_rules.dart)에 맞춘 샘플 내역 (오늘 +5P)
       history: [
         PointEntry(
           at: today.add(const Duration(minutes: 40)),
@@ -137,14 +138,22 @@ class WalletController extends Notifier<WalletState> {
         PointEntry(
           at: today.add(const Duration(minutes: 22)),
           title: '오늘의 퀴즈',
-          points: 10,
+          points: quizPoints,
         ),
-        PointEntry(at: today, title: '출석체크', points: 5),
+        PointEntry(at: today, title: '출석체크', points: attendancePoints),
         PointEntry(at: daysAgo(1, 21, 4), title: '광고 보너스', points: 2),
-        PointEntry(at: daysAgo(1, 8, 30), title: '출석체크', points: 5),
+        PointEntry(
+          at: daysAgo(1, 8, 30),
+          title: '출석체크',
+          points: attendancePoints,
+        ),
         PointEntry(at: daysAgo(2, 19, 45), title: '카페 라떼 T 교환', points: -5200),
         PointEntry(at: daysAgo(2, 12, 10), title: '펫보험 무료 견적 받기', points: 3000),
-        PointEntry(at: daysAgo(2, 8, 2), title: '출석체크', points: 5),
+        PointEntry(
+          at: daysAgo(2, 8, 2),
+          title: '출석체크',
+          points: attendancePoints,
+        ),
       ],
     );
   }
