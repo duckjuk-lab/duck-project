@@ -7,9 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../auth/auth_repository.dart';
 
 /// 로그인했는지, 온보딩을 마쳤는지.
-/// 서버가 있으면 [loggedIn] 은 Supabase 세션([authRepositoryProvider])을 따른다.
-/// 서버가 없으면(테스트, SUPABASE_URL 미설정) 기기에 저장한 값을 쓴다.
-/// [onboarded] 는 아직 기기에 저장한다 (서버 회원 정보 연동 전).
+/// 서버가 있으면 [loggedIn] 은 Supabase 세션([authRepositoryProvider])을,
+/// [onboarded] 는 서버의 필수 약관 동의 기록([serverOnboardedProvider])을 따른다.
+/// 기기에 저장한 값은 앱을 다시 열 때 서버 답을 받기 전까지 쓰는 캐시다.
+/// 서버가 없으면(테스트, SUPABASE_URL 미설정) 기기에 저장한 값만 쓴다.
 @immutable
 class SessionState {
   const SessionState({this.loggedIn = false, this.onboarded = false});
@@ -75,6 +76,12 @@ class PrefsSessionStore implements SessionStore {
   }
 }
 
+/// 서버에 온보딩(필수 약관 동의) 기록이 있는지 묻는 함수. 서버가 없으면 null.
+/// 약관은 onboarding 기능이 알고 있으므로 bootstrap 에서 끼운다.
+final serverOnboardedProvider = Provider<Future<bool> Function()?>(
+  (ref) => null,
+);
+
 /// 앱 시작 때 [PrefsSessionStore] 로 바꿔 끼운다 (bootstrap).
 final sessionStoreProvider = Provider<SessionStore>(
   (ref) => MemorySessionStore(),
@@ -87,19 +94,52 @@ class SessionController extends Notifier<SessionState> {
     final auth = ref.read(authRepositoryProvider);
     if (auth == null) return stored;
 
-    // 세션 만료·다른 곳에서의 로그아웃도 반영한다
+    // 세션 만료·다른 곳에서의 로그아웃을 반영한다.
+    // 로그인은 [logIn] 이 온보딩 여부까지 확인한 뒤 반영한다.
     final sub = auth.signedInChanges.listen((signedIn) {
-      if (signedIn != state.loggedIn) _set(state.copyWith(loggedIn: signedIn));
+      if (!signedIn && state.loggedIn) _set(state.copyWith(loggedIn: false));
     });
     ref.onDispose(sub.cancel);
-    return stored.copyWith(loggedIn: auth.isSignedIn);
+
+    final signedIn = auth.isSignedIn;
+    if (signedIn) unawaited(_refreshOnboarded());
+    return stored.copyWith(loggedIn: signedIn);
   }
 
   /// 서버가 없으면 바로 로그인된 것으로 본다.
   /// 실패하면 [AuthRepository.signIn] 의 예외를 그대로 던진다.
   Future<void> logIn(SocialProvider provider) async {
-    await ref.read(authRepositoryProvider)?.signIn(provider);
-    _set(state.copyWith(loggedIn: true));
+    final auth = ref.read(authRepositoryProvider);
+    if (auth == null) {
+      _set(state.copyWith(loggedIn: true));
+      return;
+    }
+    await auth.signIn(provider);
+    // 온보딩 화면을 잠깐 보였다가 홈으로 가지 않도록, 확인한 뒤에 로그인 상태로 바꾼다
+    final bool onboarded;
+    try {
+      onboarded = await _serverOnboarded() ?? state.onboarded;
+    } catch (_) {
+      await auth.signOut();
+      rethrow;
+    }
+    _set(state.copyWith(loggedIn: true, onboarded: onboarded));
+  }
+
+  Future<bool?> _serverOnboarded() async =>
+      ref.read(serverOnboardedProvider)?.call();
+
+  /// 앱을 다시 열었을 때: 저장된 값으로 먼저 보여 주고 서버 답으로 맞춘다
+  Future<void> _refreshOnboarded() async {
+    try {
+      final onboarded = await _serverOnboarded();
+      if (!ref.mounted || onboarded == null) return;
+      if (onboarded != state.onboarded) {
+        _set(state.copyWith(onboarded: onboarded));
+      }
+    } catch (e) {
+      debugPrint('[session] 온보딩 여부 확인 실패: $e');
+    }
   }
 
   void finishOnboarding() => _set(state.copyWith(onboarded: true));

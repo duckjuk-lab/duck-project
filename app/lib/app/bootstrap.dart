@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/env.dart';
 import '../core/session/session.dart';
+import '../features/onboarding/data/consent_repository.dart';
 import '../firebase_options.dart';
 import 'app.dart';
 
@@ -46,6 +47,10 @@ Future<void> bootstrap() async {
     ProviderScope(
       overrides: [
         sessionStoreProvider.overrideWithValue(PrefsSessionStore(prefs)),
+        // 온보딩을 마쳤는지는 서버의 필수 약관 동의 기록으로 판단한다
+        serverOnboardedProvider.overrideWith(
+          (ref) => ref.watch(consentRepositoryProvider)?.hasRequired,
+        ),
       ],
       child: const DuckApp(),
     ),

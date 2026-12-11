@@ -1,11 +1,18 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/session/session.dart';
+import '../data/wallet_repository.dart';
 
 /// 포인트(교환용)와 먹이(육성 재화). DB 의 point / care 지갑에 해당한다.
 ///
-/// 지금은 시안 예시 값으로 시작하는 로컬 상태다. 서버 연동 시 지급·차감은
-/// 서버 RPC 결과로만 바꾸고, 여기서는 받은 잔액을 반영만 한다.
+/// 서버가 있으면 로그인한 회원의 잔액·내역을 DB 에서 읽는다.
+/// 서버가 없으면(테스트, SUPABASE_URL 미설정) 시안 예시 값으로 시작한다.
+/// [WalletController.earn] 등 앱 안 지급은 아직 서버에 저장되지 않는다
+/// (포인트 지급은 광고 공급사 검증 뒤 서버가 한다).
 /// 포인트 내역 한 줄
 class PointEntry {
   const PointEntry({
@@ -28,9 +35,13 @@ class WalletState {
     required this.pointsToday,
     required this.food,
     required this.foodToday,
-    required this.expiringPoints,
-    required this.expiringOn,
+    this.expiringPoints = 0,
+    this.expiringOn,
   });
+
+  /// 서버 연동 전 첫 화면에 쓰는 빈 지갑
+  const WalletState.empty()
+    : this(points: 0, pointsToday: 0, food: 0, foodToday: 0);
 
   final int points;
   final int pointsToday;
@@ -40,8 +51,13 @@ class WalletState {
 
   /// 오늘 모은 먹이
   final int foodToday;
+
+  /// 곧 사라질 포인트. 소멸 정책이 서버에 생기기 전까지 서버 지갑은 0.
   final int expiringPoints;
-  final DateTime expiringOn;
+  final DateTime? expiringOn;
+
+  /// "OOP는 O월 O일에 사라져요" 안내를 보일지
+  bool get hasExpiring => expiringPoints > 0 && expiringOn != null;
 
   /// 최근 것이 앞
   final List<PointEntry> history;
@@ -68,6 +84,38 @@ class WalletState {
 class WalletController extends Notifier<WalletState> {
   @override
   WalletState build() {
+    final repo = ref.watch(walletRepositoryProvider);
+    if (repo == null) return _sample();
+
+    // 로그인·로그아웃하면 다시 읽는다
+    final loggedIn = ref.watch(sessionProvider.select((s) => s.loggedIn));
+    if (loggedIn) unawaited(_load(repo));
+    return const WalletState.empty();
+  }
+
+  /// 서버 잔액·내역을 다시 읽는다
+  Future<void> refresh() async {
+    final repo = ref.read(walletRepositoryProvider);
+    if (repo != null) await _load(repo);
+  }
+
+  Future<void> _load(WalletRepository repo) async {
+    try {
+      final snap = await repo.load(ref.read(clockProvider)());
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        points: snap.points,
+        pointsToday: snap.pointsToday,
+        food: snap.food,
+        foodToday: snap.foodToday,
+        history: snap.history,
+      );
+    } catch (e) {
+      debugPrint('[wallet] 지갑을 읽지 못했어요: $e');
+    }
+  }
+
+  WalletState _sample() {
     final now = ref.read(clockProvider)();
     final today = DateTime(now.year, now.month, now.day, 9, 12);
     DateTime daysAgo(int d, int h, int m) =>

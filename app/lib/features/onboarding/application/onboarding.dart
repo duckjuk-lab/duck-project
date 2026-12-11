@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../pet/application/pet.dart';
+import '../data/consent_repository.dart';
 
 enum Guardian {
   dog('강아지랑 살아요'),
@@ -73,6 +74,10 @@ class OnboardingController extends Notifier<OnboardingState> {
   void selectGuardian(Guardian g) => state = state.copyWith(guardian: g);
 
   void selectSpecies(PetSpecies s) => state = state.copyWith(species: s);
+
+  /// 약관 동의를 서버에 남긴다. 서버가 없으면 아무것도 하지 않는다.
+  Future<void> saveConsents() async =>
+      ref.read(consentRepositoryProvider)?.save(state.agreed);
 
   /// 마지막 단계: 고른 펫을 키우기 시작
   void finish() {
