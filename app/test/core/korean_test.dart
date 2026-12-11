@@ -25,4 +25,10 @@ void main() {
     expect(keepAll('먹이가 생겨요'), '먹$wj이$wj가 생$wj겨$wj요');
     expect(keepAll('1개').replaceAll(wj, ''), '1개');
   });
+
+  test('noOrphan 은 짧은 마지막 낱말을 앞 낱말에 붙인다', () {
+    expect(noOrphan('아이스 아메리카노 T'), '아이스 아메리카노\u00A0T');
+    expect(noOrphan('카페 라떼 Tall'), '카페 라떼 Tall');
+    expect(noOrphan('T'), 'T');
+  });
 }

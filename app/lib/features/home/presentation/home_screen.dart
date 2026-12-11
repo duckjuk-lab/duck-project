@@ -656,7 +656,7 @@ class _PopularPage extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpace.s4),
                     Text(
-                      keepAll(top.name),
+                      keepAll(noOrphan(top.name)),
                       style: AppText.of(
                         AppFontSize.title3,
                         weight: W.heavy,

@@ -63,9 +63,9 @@ class PetScreen extends ConsumerWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      AppSpace.s20,
+                      AppSpace.s16,
                       AppSpace.s24,
-                      AppSpace.s20,
+                      AppSpace.s16,
                       0,
                     ),
                     child: Column(
@@ -634,7 +634,7 @@ class _DecorList extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

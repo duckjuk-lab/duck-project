@@ -48,7 +48,7 @@ class SettingsScreen extends ConsumerWidget {
             const _GroupTitle('알림'),
             SettingsRow(
               title: '알림 설정',
-              trailing: '${prefs.length}개 켜짐',
+              trailing: notificationSummary(prefs.length),
               onTap: () => context.push(AppRoutes.notificationSettings),
             ),
             const _GroupTitle('서비스'),

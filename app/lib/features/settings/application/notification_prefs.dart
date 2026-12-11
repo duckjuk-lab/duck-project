@@ -41,3 +41,6 @@ class NotificationPrefs extends Notifier<Set<PushKind>> {
 
 final notificationPrefsProvider =
     NotifierProvider<NotificationPrefs, Set<PushKind>>(NotificationPrefs.new);
+
+/// 알림 설정 줄 오른쪽 요약 (MY·설정 공통)
+String notificationSummary(int on) => on == 0 ? '모두 꺼짐' : '$on개 켜짐';
