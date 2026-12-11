@@ -1,4 +1,5 @@
 import 'package:duck_app/app/router.dart';
+import 'package:duck_app/core/session/session.dart';
 import 'package:duck_app/features/onboarding/application/onboarding.dart';
 import 'package:duck_app/features/quiz/application/quiz.dart';
 
@@ -36,3 +37,12 @@ final allRoutes = [
   AppRoutes.termsList,
   AppRoutes.termsDetail(TermsItem.privacy),
 ];
+
+/// 화면을 열 수 있는 세션 (로그인 화면은 로그인 전, 온보딩 화면은 온보딩 중, 나머지는 다 마친 뒤)
+SessionState sessionFor(String route) {
+  if (route == AppRoutes.login) return const SessionState();
+  if (onboardingPaths.contains(route)) {
+    return const SessionState(loggedIn: true);
+  }
+  return const SessionState(loggedIn: true, onboarded: true);
+}

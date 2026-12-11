@@ -1,4 +1,3 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -8,8 +7,8 @@ import '../../../core/design/tokens.dart';
 
 const onboardingSteps = 3;
 
-/// 온보딩 단계 머리: 뒤로(건너뛰기) + "N / 4" + 단계 막대.
-/// 시안대로 뒤로 버튼은 온보딩을 건너뛰고 홈으로 간다.
+/// 온보딩 단계 머리: 뒤로 + "N / 3" + 단계 막대.
+/// 온보딩은 건너뛸 수 없다. 뒤로는 이전 단계로만 간다.
 class StepHeader extends StatelessWidget {
   const StepHeader({super.key, required this.step});
 
@@ -30,8 +29,8 @@ class StepHeader extends StatelessWidget {
             children: [
               HeaderIconButton(
                 icon: AppIconData.back,
-                label: '건너뛰기',
-                onTap: () => context.go(AppRoutes.home),
+                label: '뒤로',
+                onTap: () => context.closeFlow(AppRoutes.terms),
               ),
               const Spacer(),
               Padding(

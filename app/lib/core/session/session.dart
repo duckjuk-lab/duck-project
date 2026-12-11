@@ -1,0 +1,104 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 로그인했는지, 온보딩을 마쳤는지.
+/// 서버 연동 전에는 기기에 저장한다. 연동하면 [loggedIn] 은 Supabase 세션,
+/// [onboarded] 는 서버 회원 정보에서 읽도록 [SessionStore] 만 바꾼다.
+@immutable
+class SessionState {
+  const SessionState({this.loggedIn = false, this.onboarded = false});
+
+  final bool loggedIn;
+
+  /// 한 번 마치면 로그아웃해도 다시 보여 주지 않는다.
+  final bool onboarded;
+
+  SessionState copyWith({bool? loggedIn, bool? onboarded}) => SessionState(
+    loggedIn: loggedIn ?? this.loggedIn,
+    onboarded: onboarded ?? this.onboarded,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SessionState &&
+      other.loggedIn == loggedIn &&
+      other.onboarded == onboarded;
+
+  @override
+  int get hashCode => Object.hash(loggedIn, onboarded);
+}
+
+/// 세션을 어디에 저장할지
+abstract interface class SessionStore {
+  SessionState load();
+  Future<void> save(SessionState state);
+}
+
+/// 메모리에만 둔다 (테스트, 저장소 준비 전 기본값)
+class MemorySessionStore implements SessionStore {
+  MemorySessionStore([this._state = const SessionState()]);
+
+  SessionState _state;
+
+  @override
+  SessionState load() => _state;
+
+  @override
+  Future<void> save(SessionState state) async => _state = state;
+}
+
+/// 기기에 저장한다 (앱을 다시 열어도 유지)
+class PrefsSessionStore implements SessionStore {
+  PrefsSessionStore(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static const _loggedInKey = 'session.loggedIn';
+  static const _onboardedKey = 'session.onboarded';
+
+  @override
+  SessionState load() => SessionState(
+    loggedIn: _prefs.getBool(_loggedInKey) ?? false,
+    onboarded: _prefs.getBool(_onboardedKey) ?? false,
+  );
+
+  @override
+  Future<void> save(SessionState state) async {
+    await _prefs.setBool(_loggedInKey, state.loggedIn);
+    await _prefs.setBool(_onboardedKey, state.onboarded);
+  }
+}
+
+/// 앱 시작 때 [PrefsSessionStore] 로 바꿔 끼운다 (bootstrap).
+final sessionStoreProvider = Provider<SessionStore>(
+  (ref) => MemorySessionStore(),
+);
+
+class SessionController extends Notifier<SessionState> {
+  @override
+  SessionState build() => ref.read(sessionStoreProvider).load();
+
+  /// 서버 연동 전: 로그인 버튼을 누르면 바로 로그인된 것으로 본다.
+  void logIn() => _set(state.copyWith(loggedIn: true));
+
+  void finishOnboarding() => _set(state.copyWith(onboarded: true));
+
+  /// 로그아웃해도 온보딩을 마친 기록은 남긴다.
+  void logOut() => _set(state.copyWith(loggedIn: false));
+
+  /// 레이아웃·접근성 테스트에서 화면마다 필요한 상태로 바꾼다.
+  @visibleForTesting
+  void debugSet(SessionState next) => state = next;
+
+  void _set(SessionState next) {
+    state = next;
+    unawaited(ref.read(sessionStoreProvider).save(next));
+  }
+}
+
+final sessionProvider = NotifierProvider<SessionController, SessionState>(
+  SessionController.new,
+);

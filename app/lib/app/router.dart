@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/ads/interstitial_ad_screen.dart';
 import '../core/design/tokens.dart';
+import '../core/session/session.dart';
 import '../features/benefit/presentation/benefit_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
@@ -72,10 +73,45 @@ abstract final class AppRoutes {
   static String termsDetail(TermsItem item) => '/terms/${item.name}';
 }
 
-/// 로그인 여부에 따른 redirect 는 인증 연동 때 추가한다. 지금은 매번 로그인 화면부터 시작.
+/// 온보딩 단계 화면 (로그인 뒤, 온보딩을 마치기 전에만 연다)
+const onboardingPaths = {
+  AppRoutes.terms,
+  AppRoutes.guardian,
+  AppRoutes.petPick,
+  AppRoutes.firstPoint,
+};
+
+/// 세션에 맞는 화면으로 보낸다. 그대로 두면 null.
+/// - 로그인 전: 로그인 화면만
+/// - 로그인했지만 온보딩 전: 온보딩 단계만 (건너뛰고 홈으로 갈 수 없다)
+/// - 온보딩까지 마침: 로그인·온보딩 화면은 다시 보이지 않는다
+/// 약관 전문(/terms/...)은 언제든 열 수 있다.
+String? sessionRedirect(SessionState session, String location) {
+  if (location.startsWith('${AppRoutes.termsList}/')) return null;
+  if (!session.loggedIn) {
+    return location == AppRoutes.login ? null : AppRoutes.login;
+  }
+  if (!session.onboarded) {
+    return onboardingPaths.contains(location) ? null : AppRoutes.terms;
+  }
+  if (location == AppRoutes.login || onboardingPaths.contains(location)) {
+    return AppRoutes.home;
+  }
+  return null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
+  // 로그인·온보딩 상태가 바뀌면 redirect 를 다시 계산한다
+  final refresh = ValueNotifier(0);
+  ref
+    ..listen(sessionProvider, (_, _) => refresh.value++)
+    ..onDispose(refresh.dispose);
+
   return GoRouter(
-    initialLocation: AppRoutes.login,
+    initialLocation: AppRoutes.home,
+    refreshListenable: refresh,
+    redirect: (context, state) =>
+        sessionRedirect(ref.read(sessionProvider), state.matchedLocation),
     routes: [
       GoRoute(
         path: AppRoutes.login,

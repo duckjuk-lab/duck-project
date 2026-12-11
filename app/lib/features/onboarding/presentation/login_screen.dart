@@ -1,20 +1,21 @@
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
 import '../../../core/design/brand_logos.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../../core/session/session.dart';
 
-/// 로그인 (시안 OnbLogin). 소셜 로그인은 인증 연동 때 붙이고, 지금은 약관 화면으로 넘어간다.
-class LoginScreen extends StatelessWidget {
+/// 로그인 (시안 OnbLogin). 소셜 로그인은 인증 연동 때 붙이고, 지금은 누르면 로그인된 것으로 본다.
+/// 로그인 뒤 갈 곳(온보딩 또는 홈)은 router 의 sessionRedirect 가 정한다.
+class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    void next() => context.push(AppRoutes.terms);
+  Widget build(BuildContext context, WidgetRef ref) {
+    void next() => ref.read(sessionProvider.notifier).logIn();
 
     return FlowScaffold(
       header: const SizedBox(height: _headerHeight),
