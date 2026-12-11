@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../app/router.dart';
 import '../../../core/design/emoji.dart';
@@ -146,8 +147,8 @@ class InviteScreen extends ConsumerWidget {
       ),
       bottom: PrimaryCta(
         label: '초대 링크 보내기',
-        // 공유 시트(share_plus)·딥링크 연동 전
-        onPressed: () => showComingSoon(context),
+        onPressed: () =>
+            SharePlus.instance.share(ShareParams(text: invite.shareText)),
       ),
     );
   }

@@ -16,11 +16,21 @@ class InvitedFriend {
   bool get rewarded => attendedDays >= inviteAttendDays;
 }
 
+/// 초대 링크 (딥링크·스토어 연결은 서버·출시 때 정한다)
+const inviteLinkBase = 'https://duckbun.app/invite';
+
 class InviteState {
   const InviteState({required this.code, required this.friends});
 
   final String code;
   final List<InvitedFriend> friends;
+
+  String get link => '$inviteLinkBase/$code';
+
+  /// 공유 시트에 넣을 문구
+  String get shareText =>
+      '덕분에에서 같이 펫 키워요! 내 초대 코드 $code 로 가입하고 '
+      '$inviteAttendDays일 출석하면 먹이 $inviteeFood개를 받아요.\n$link';
 
   /// 지금까지 초대로 받은 포인트
   int get earnedPoints =>
