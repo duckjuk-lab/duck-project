@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/ads/interstitial_ad_screen.dart';
 import '../core/design/tokens.dart';
 import '../features/benefit/presentation/benefit_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -52,6 +53,7 @@ abstract final class AppRoutes {
   static const roulette = '/reward/roulette';
   static const rewardOdds = '/reward/odds';
   static const petGrown = '/reward/pet-grown';
+  static const interstitialAd = '/ad/interstitial';
   static const invite = '/invite';
   static const pointStation = '/point-station';
   static String quiz(QuizKind kind) => '/quiz/${kind.name}';
@@ -146,6 +148,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.roulette,
         pageBuilder: (context, state) =>
             _rewardPage(state, const RouletteScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.interstitialAd,
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const InterstitialAdScreen()),
       ),
       GoRoute(
         path: AppRoutes.petGrown,

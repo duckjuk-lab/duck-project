@@ -64,10 +64,22 @@ class RouletteController extends Notifier<RouletteState> {
       freeUsed: state.freeUsed || free,
       adSpins: free ? state.adSpins : state.adSpins + 1,
       lastPoints: points,
-      interstitialShown: true,
+      interstitialShown: state.interstitialShown,
     );
     ref.read(walletProvider.notifier).earn(points: points, title: '룰렛');
     return points;
+  }
+
+  /// 결과 뒤 전면 광고를 띄울 차례인지. 하루 처음 한 번만 true 를 주고 표시한다.
+  bool takeInterstitial() {
+    if (state.interstitialShown) return false;
+    state = RouletteState(
+      freeUsed: state.freeUsed,
+      adSpins: state.adSpins,
+      lastPoints: state.lastPoints,
+      interstitialShown: true,
+    );
+    return true;
   }
 }
 
