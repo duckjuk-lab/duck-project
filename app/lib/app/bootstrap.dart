@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/env.dart';
+import '../core/session/session.dart';
 import '../firebase_options.dart';
 import 'app.dart';
 
@@ -38,5 +40,14 @@ Future<void> bootstrap() async {
     debugPrint('[bootstrap] SUPABASE_URL 미설정 — 서버 기능 없이 실행합니다.');
   }
 
-  runApp(const ProviderScope(child: DuckApp()));
+  // 로그인·온보딩 상태는 기기에 저장해 다시 열어도 유지한다
+  final prefs = await SharedPreferences.getInstance();
+  runApp(
+    ProviderScope(
+      overrides: [
+        sessionStoreProvider.overrideWithValue(PrefsSessionStore(prefs)),
+      ],
+      child: const DuckApp(),
+    ),
+  );
 }

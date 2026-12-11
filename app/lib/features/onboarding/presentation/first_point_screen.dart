@@ -10,6 +10,7 @@ import '../../../core/design/emoji.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../../core/session/session.dart';
 import '../../../core/korean.dart';
 import '../../pet/application/pet.dart';
 import '../../rewards/application/attendance.dart';
@@ -83,7 +84,11 @@ class FirstPointScreen extends ConsumerWidget {
       ),
       bottom: PrimaryCta(
         label: '시작하기',
-        onPressed: () => context.go(AppRoutes.home),
+        onPressed: () {
+          // 온보딩을 마친 기록을 남기면 다시는 온보딩을 보여 주지 않는다
+          ref.read(sessionProvider.notifier).finishOnboarding();
+          context.go(AppRoutes.home);
+        },
       ),
     );
   }

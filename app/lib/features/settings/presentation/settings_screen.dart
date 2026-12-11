@@ -8,6 +8,7 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../../core/session/session.dart';
 import '../../onboarding/application/onboarding.dart';
 import '../application/notification_prefs.dart';
 
@@ -28,7 +29,9 @@ class SettingsScreen extends ConsumerWidget {
         message: '다시 로그인하면 포인트와 펫은 그대로 있어요.',
         confirmLabel: '로그아웃',
       );
-      if (ok && context.mounted) context.go(AppRoutes.login);
+      if (!ok || !context.mounted) return;
+      ref.read(sessionProvider.notifier).logOut();
+      context.go(AppRoutes.login);
     }
 
     return FlowScaffold(

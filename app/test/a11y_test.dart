@@ -1,6 +1,7 @@
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/core/clock.dart';
+import 'package:duck_app/core/session/session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,12 +35,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final router = ProviderScope.containerOf(
+      final container = ProviderScope.containerOf(
         tester.element(find.byType(DuckApp)),
-      ).read(routerProvider);
+      );
+      final router = container.read(routerProvider);
 
       final failures = <String>[];
       for (final route in allRoutes) {
+        container.read(sessionProvider.notifier).debugSet(sessionFor(route));
         router.go(route);
         await tester.pumpAndSettle();
         final result = await g.value.evaluate(tester);

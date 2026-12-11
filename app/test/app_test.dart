@@ -1,5 +1,6 @@
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/core/clock.dart';
+import 'package:duck_app/core/session/session.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
 import 'package:duck_app/features/rewards/application/reward_rules.dart';
 import 'package:flutter/widgets.dart';
@@ -16,9 +17,14 @@ class _AlmostGrown extends PetController {
   PetState build() => super.build().copyWith(totalFed: petGrowFood - 1);
 }
 
+/// 온보딩까지 마친 사용자
+const _onboarded = SessionState(loggedIn: true, onboarded: true);
+
 Future<void> _pumpApp(
   WidgetTester tester, {
   List<Override> overrides = const [],
+  SessionState session = _onboarded,
+  SessionStore? store,
 }) async {
   // 시안 기준 화면 (390 x 844)
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -27,7 +33,13 @@ Future<void> _pumpApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [clockProvider.overrideWithValue(() => _now), ...overrides],
+      overrides: [
+        clockProvider.overrideWithValue(() => _now),
+        sessionStoreProvider.overrideWithValue(
+          store ?? MemorySessionStore(session),
+        ),
+        ...overrides,
+      ],
       child: const DuckApp(),
     ),
   );
@@ -44,7 +56,8 @@ Future<void> _tap(WidgetTester tester, String text) async {
 
 void main() {
   testWidgets('온보딩을 마치면 고른 펫의 고정 이름으로 홈이 열린다', (tester) async {
-    await _pumpApp(tester);
+    final store = MemorySessionStore();
+    await _pumpApp(tester, store: store);
 
     expect(find.text('덕분에'), findsOneWidget);
     await _tap(tester, '카카오 로그인');
@@ -70,16 +83,53 @@ void main() {
 
     expect(find.text(name), findsWidgets);
     expect(find.text('12,480P'), findsOneWidget);
+    // 온보딩을 마친 기록이 저장된다
+    expect(store.load(), _onboarded);
+  });
+
+  testWidgets('온보딩에는 건너뛰기가 없고, 뒤로는 이전 단계로 간다', (tester) async {
+    await _pumpApp(tester, session: const SessionState());
+    await _tap(tester, '카카오 로그인');
+    await _tap(tester, '필수 항목 모두 동의');
+    await _tap(tester, '다음');
+
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.bySemanticsLabel('건너뛰기'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('뒤로'));
+    await tester.pumpAndSettle();
+    expect(find.text('필수 항목 모두 동의'), findsOneWidget);
+  });
+
+  testWidgets('온보딩을 마친 사용자는 앱을 열면 바로 홈이다', (tester) async {
+    await _pumpApp(tester);
+    expect(find.text('배고파요…'), findsOneWidget);
+    expect(find.text('카카오 로그인'), findsNothing);
+  });
+
+  testWidgets('로그인만 하고 온보딩을 안 마쳤으면 온보딩부터 이어서 한다', (tester) async {
+    await _pumpApp(tester, session: const SessionState(loggedIn: true));
+    expect(find.text('필수 항목 모두 동의'), findsOneWidget);
+  });
+
+  testWidgets('로그아웃 후 다시 로그인하면 온보딩 없이 홈으로 간다', (tester) async {
+    final store = MemorySessionStore(_onboarded);
+    await _pumpApp(tester, store: store);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+
+    container.read(sessionProvider.notifier).logOut();
+    await tester.pumpAndSettle();
+    expect(find.text('카카오 로그인'), findsOneWidget);
+    expect(store.load(), const SessionState(onboarded: true));
+
+    await _tap(tester, '카카오 로그인');
+    expect(find.text('배고파요…'), findsOneWidget);
+    expect(find.text('필수 항목 모두 동의'), findsNothing);
   });
 
   testWidgets('홈에서 출석하면 1P와 먹이 5개를 받는다', (tester) async {
     await _pumpApp(tester);
-    await _tap(tester, '카카오 로그인');
-    await _tap(tester, '필수 항목 모두 동의');
-    await _tap(tester, '다음');
-    // 단계 머리의 뒤로 버튼은 온보딩을 건너뛴다
-    await tester.tap(find.bySemanticsLabel('건너뛰기'));
-    await tester.pumpAndSettle();
 
     expect(find.text('배고파요…'), findsOneWidget);
     await _tap(tester, '출석하기');
@@ -99,11 +149,6 @@ void main() {
       tester,
       overrides: [petProvider.overrideWith(_AlmostGrown.new)],
     );
-    await _tap(tester, '카카오 로그인');
-    await _tap(tester, '필수 항목 모두 동의');
-    await _tap(tester, '다음');
-    await tester.tap(find.bySemanticsLabel('건너뛰기'));
-    await tester.pumpAndSettle();
 
     await _tap(tester, '먹이 주기');
     expect(find.text('1,500원 기프티콘'), findsOneWidget);
@@ -112,11 +157,6 @@ void main() {
 
   testWidgets('퀴즈를 맞히면 포인트가 쌓이고, 포인트로 상품을 교환한다', (tester) async {
     await _pumpApp(tester);
-    await _tap(tester, '카카오 로그인');
-    await _tap(tester, '필수 항목 모두 동의');
-    await _tap(tester, '다음');
-    await tester.tap(find.bySemanticsLabel('건너뛰기'));
-    await tester.pumpAndSettle();
 
     await _tap(tester, '오늘의 퀴즈');
     await _tap(tester, '한국은행');
@@ -141,11 +181,6 @@ void main() {
 
   testWidgets('MY 에서 포인트 내역과 기프티콘함을 연다', (tester) async {
     await _pumpApp(tester);
-    await _tap(tester, '카카오 로그인');
-    await _tap(tester, '필수 항목 모두 동의');
-    await _tap(tester, '다음');
-    await tester.tap(find.bySemanticsLabel('건너뛰기'));
-    await tester.pumpAndSettle();
 
     await _tap(tester, '출석하기');
     await tester.tap(find.bySemanticsLabel('닫기'));
@@ -170,11 +205,6 @@ void main() {
 
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
     await _pumpApp(tester);
-    await _tap(tester, '카카오 로그인');
-    await _tap(tester, '필수 항목 모두 동의');
-    await _tap(tester, '다음');
-    await tester.tap(find.bySemanticsLabel('건너뛰기'));
-    await tester.pumpAndSettle();
 
     // 먹이 12개를 다 쓴다
     for (var i = 0; i < 12; i++) {
@@ -191,11 +221,6 @@ void main() {
 
   testWidgets('더기 말풍선을 누르면 광고 보기로 이어진다', (tester) async {
     await _pumpApp(tester);
-    await _tap(tester, '카카오 로그인');
-    await _tap(tester, '필수 항목 모두 동의');
-    await _tap(tester, '다음');
-    await tester.tap(find.bySemanticsLabel('건너뛰기'));
-    await tester.pumpAndSettle();
 
     // 예시 상태는 다음 광고까지 4분 12초가 남아 있다
     await tester.tap(find.byType(MascotBubble).first);
