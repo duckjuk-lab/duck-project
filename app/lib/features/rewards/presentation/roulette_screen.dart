@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -58,6 +60,12 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
       _spinning = false;
       _result = points;
     });
+    // 결과를 잠깐 보여 준 뒤, 하루 한 번 전면 광고
+    await Future<void>.delayed(_interstitialDelay);
+    if (!mounted) return;
+    if (ref.read(rouletteProvider.notifier).takeInterstitial()) {
+      unawaited(context.push(AppRoutes.interstitialAd));
+    }
   }
 
   @override
@@ -148,9 +156,16 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
           ],
         ),
       ),
-      bottom: PrimaryCta(
-        label: label,
-        onPressed: canSpin && !_spinning ? _spin : null,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PrimaryCta(
+            label: label,
+            onPressed: canSpin && !_spinning ? _spin : null,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          TextLink('당첨 확률 보기', onTap: () => context.push(AppRoutes.rewardOdds)),
+        ],
       ),
     );
   }
@@ -247,3 +262,6 @@ const _pointerSize = Size(22, 20);
 /// 멈추기 전까지 도는 바퀴 수와 시간
 const _spinTurns = 5;
 const _spinDuration = Duration(milliseconds: 2800);
+
+/// 결과를 보여 주고 전면 광고까지 기다리는 시간
+const _interstitialDelay = Duration(milliseconds: 1500);

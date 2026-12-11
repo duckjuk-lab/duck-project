@@ -1,14 +1,25 @@
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/core/clock.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
+import 'package:duck_app/features/rewards/application/reward_rules.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:duck_app/core/design/widgets.dart';
 
 final _now = DateTime(2026, 12, 9, 10);
 
-Future<void> _pumpApp(WidgetTester tester) async {
+/// 먹이 1개만 더 주면 다 자라는 펫
+class _AlmostGrown extends PetController {
+  @override
+  PetState build() => super.build().copyWith(totalFed: petGrowFood - 1);
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   // 시안 기준 화면 (390 x 844)
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -16,7 +27,7 @@ Future<void> _pumpApp(WidgetTester tester) async {
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [clockProvider.overrideWithValue(() => _now)],
+      overrides: [clockProvider.overrideWithValue(() => _now), ...overrides],
       child: const DuckApp(),
     ),
   );
@@ -81,6 +92,22 @@ void main() {
     expect(find.text('12,481P'), findsOneWidget);
     expect(find.text('먹이 17개 있어요'), findsOneWidget);
     expect(find.text('4일째 출석했어요'), findsOneWidget);
+  });
+
+  testWidgets('마지막 먹이를 주면 다 자란 축하 화면이 뜬다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [petProvider.overrideWith(_AlmostGrown.new)],
+    );
+    await _tap(tester, '카카오 로그인');
+    await _tap(tester, '필수 항목 모두 동의');
+    await _tap(tester, '다음');
+    await tester.tap(find.bySemanticsLabel('건너뛰기'));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, '먹이 주기');
+    expect(find.text('1,500원 기프티콘'), findsOneWidget);
+    expect(find.text('기프티콘함으로 보내 드렸어요'), findsOneWidget);
   });
 
   testWidgets('퀴즈를 맞히면 포인트가 쌓이고, 포인트로 상품을 교환한다', (tester) async {

@@ -13,6 +13,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../application/offerwall.dart';
+import 'offer_row.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
@@ -499,56 +500,13 @@ class _PointStation extends StatelessWidget {
           style: AppText.of(AppFontSize.label, color: AppColors.sub),
         ),
         const SizedBox(height: AppSpace.s8),
-        for (final m in sampleOffers)
-          DividedRow(
-            onTap: () => showComingSoon(context),
-            showDivider: m != sampleOffers.last,
-            child: Row(
-              children: [
-                EmojiTile(
-                  emoji: m.emoji,
-                  color: m.tile,
-                  size: _missionTileSize,
-                  emojiSize: 40,
-                  radius: AppRadius.tile,
-                ),
-                const SizedBox(width: AppSpace.s16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        m.hint,
-                        style: AppText.of(
-                          AppFontSize.label,
-                          color: AppColors.sub,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s2),
-                      Text(
-                        m.title,
-                        style: AppText.of(
-                          AppFontSize.subtitle,
-                          weight: W.semibold,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s2),
-                      Text(
-                        '+${formatPoint(m.points)}',
-                        style: AppText.of(
-                          AppFontSize.title4,
-                          weight: W.heavy,
-                          color: AppColors.primaryStrong,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        for (final (i, m) in sampleOffers.take(offerPreviewCount).indexed)
+          OfferRow(offer: m, showDivider: i < offerPreviewCount - 1),
         const SizedBox(height: AppSpace.s8),
-        GrayWideButton(label: '충전소 더보기', onTap: () => showComingSoon(context)),
+        GrayWideButton(
+          label: '충전소 더보기',
+          onTap: () => context.push(AppRoutes.pointStation),
+        ),
       ],
     );
   }
@@ -685,9 +643,6 @@ const _quizEmojiSize = 36.0;
 
 /// 출석 도장
 const _stampSize = 38.0;
-
-/// 미션 타일
-const _missionTileSize = 64.0;
 
 /// 상품 타일
 const _productTileSize = 140.0;

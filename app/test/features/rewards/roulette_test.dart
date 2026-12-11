@@ -50,6 +50,13 @@ void main() {
     expect(roulette.spin(), isNull);
   });
 
+  test('결과 뒤 전면 광고는 하루 한 번만', () {
+    final c = make();
+    final roulette = c.read(rouletteProvider.notifier);
+    expect(roulette.takeInterstitial(), isTrue);
+    expect(roulette.takeInterstitial(), isFalse);
+  });
+
   test('확률표 기대값은 약 2P', () {
     double expected(Iterable<({int points, int percent})> odds) =>
         odds.fold(0.0, (s, o) => s + o.points * o.percent / 100);

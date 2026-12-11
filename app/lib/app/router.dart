@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/ads/interstitial_ad_screen.dart';
 import '../core/design/tokens.dart';
 import '../features/benefit/presentation/benefit_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -23,8 +24,11 @@ import '../features/redemption/presentation/products_screen.dart';
 import '../features/rewards/presentation/ad_bonus_screen.dart';
 import '../features/rewards/presentation/attendance_reward_screen.dart';
 import '../features/rewards/presentation/points_screen.dart';
+import '../features/pet/presentation/pet_grown_screen.dart';
+import '../features/rewards/presentation/reward_odds_screen.dart';
 import '../features/rewards/presentation/roulette_screen.dart';
 import '../features/invite/presentation/invite_screen.dart';
+import '../features/benefit/presentation/point_station_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'shell.dart';
@@ -47,7 +51,11 @@ abstract final class AppRoutes {
   static const attendanceReward = '/reward/attendance';
   static const adBonus = '/reward/ad';
   static const roulette = '/reward/roulette';
+  static const rewardOdds = '/reward/odds';
+  static const petGrown = '/reward/pet-grown';
+  static const interstitialAd = '/ad/interstitial';
   static const invite = '/invite';
+  static const pointStation = '/point-station';
   static String quiz(QuizKind kind) => '/quiz/${kind.name}';
   static String exchange(String productId) => '/exchange/$productId';
   static String coupon(String couponId) => '/coupon/$couponId';
@@ -140,6 +148,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.roulette,
         pageBuilder: (context, state) =>
             _rewardPage(state, const RouletteScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.interstitialAd,
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const InterstitialAdScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.petGrown,
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const PetGrownScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.rewardOdds,
+        builder: (context, state) => const RewardOddsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.pointStation,
+        builder: (context, state) => const PointStationScreen(),
       ),
       GoRoute(
         path: AppRoutes.invite,
