@@ -9,6 +9,7 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../pet/application/pet.dart';
+import '../../rewards/application/reward_rules.dart';
 import '../application/onboarding.dart';
 import 'onboarding_widgets.dart';
 
@@ -37,7 +38,7 @@ class PetPickScreen extends ConsumerWidget {
           children: [
             const OnboardingTitle(
               title: '덕분에에서 함께 키울\n친구를 골라주세요',
-              description: '매일 먹이를 주면 30일쯤 다 자라요',
+              description: '매일 오면 $_daysToGrow일쯤 다 자라요',
             ),
             const SizedBox(height: AppSpace.s32),
             Row(
@@ -124,3 +125,6 @@ class PetPickScreen extends ConsumerWidget {
 
 /// 펫 얼굴
 const _faceEmojiSize = 85.0;
+
+/// 처음부터 다 키울 때까지 걸리는 날 (매일 미션을 다 하는 기준)
+const _daysToGrow = (petGrowFood + expectedDailyFood - 1) ~/ expectedDailyFood;

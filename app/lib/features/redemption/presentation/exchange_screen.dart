@@ -158,7 +158,8 @@ class ExchangeScreen extends ConsumerWidget {
             ],
             const SizedBox(height: AppSpace.s12),
             Text(
-              '1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.',
+              keepAll('1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.'),
+              semanticsLabel: '1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.',
               style: AppText.of(AppFontSize.label, color: AppColors.sub),
             ),
             if (!verified) ...[
@@ -194,7 +195,10 @@ class ExchangeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpace.s8),
                     Text(
-                      '휴대폰 본인인증은 첫 교환 때 한 번만 해요. 한 사람은 한 기기에서 한 계정만 쓸 수 있어요.',
+                      keepAll(
+                        '휴대폰 본인인증은 첫 교환 때 한 번만 해요. 한 사람은 한 기기에서 한 계정만 쓸 수 있어요.',
+                      ),
+                      semanticsLabel: '휴대폰 본인인증은 첫 교환 때 한 번만 해요. 한 사람은 한 기기에서 한 계정만 쓸 수 있어요.',
                       style: AppText.of(
                         AppFontSize.label,
                         color: AppColors.sub,

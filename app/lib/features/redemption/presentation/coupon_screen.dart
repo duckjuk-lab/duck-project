@@ -5,6 +5,7 @@ import '../../../app/router.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/korean.dart';
 import '../../../core/design/widgets.dart';
 import '../application/catalog.dart';
 
@@ -135,7 +136,8 @@ class CouponScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpace.s14),
             Text(
-              '매장에서 바코드를 보여주세요. 다 쓰면 기프티콘함에서 사용 완료로 바뀌어요.',
+              keepAll('매장에서 바코드를 보여주세요. 다 쓰면 기프티콘함에서 사용 완료로 바뀌어요.'),
+              semanticsLabel: '매장에서 바코드를 보여주세요. 다 쓰면 기프티콘함에서 사용 완료로 바뀌어요.',
               textAlign: TextAlign.center,
               style: AppText.of(
                 AppFontSize.label,
