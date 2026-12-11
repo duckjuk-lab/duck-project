@@ -10,6 +10,7 @@ import '../../../core/design/widgets.dart';
 import '../../pet/application/pet.dart';
 import '../application/ads.dart';
 import 'feed_now.dart';
+import 'odds_table.dart';
 
 /// 확률표 기준일 (시안 예시). 실제로는 서버가 확률표와 함께 내려준다.
 final _oddsUpdatedOn = DateTime(2026, 12, 8);
@@ -116,35 +117,12 @@ class AdBonusScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpace.s6),
-              for (final o in adBonusOdds)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s10),
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: AppColors.line)),
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: _oddsLabelWidth,
-                        child: Text(
-                          o.label,
-                          style: AppText.of(AppFontSize.body, weight: W.bold),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.s10),
-                      Expanded(child: ProgressBar(value: o.percent / 100)),
-                      const SizedBox(width: AppSpace.s10),
-                      SizedBox(
-                        width: _oddsPercentWidth,
-                        child: Text(
-                          '${o.percent}%',
-                          textAlign: TextAlign.right,
-                          style: AppText.of(AppFontSize.body, weight: W.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              OddsTable(
+                rows: [
+                  for (final o in adBonusOdds)
+                    (label: o.label, percent: o.percent),
+                ],
+              ),
             ],
           ),
         ),
@@ -180,7 +158,3 @@ class AdBonusScreen extends ConsumerWidget {
 /// 선물 상자
 const _giftBoxSize = 120.0;
 const _giftEmojiSize = 76.0;
-
-/// 확률표 칸 폭
-const _oddsLabelWidth = 52.0;
-const _oddsPercentWidth = 40.0;

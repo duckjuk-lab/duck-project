@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -147,7 +148,10 @@ class AttendanceRewardScreen extends ConsumerWidget {
           children: [
             const FeedNowCta(),
             const SizedBox(height: AppSpace.s4),
-            TextLink('보상 확률 보기', onTap: () => showComingSoon(context)),
+            TextLink(
+              '보상 확률 보기',
+              onTap: () => context.push(AppRoutes.rewardOdds),
+            ),
           ],
         ),
       ),

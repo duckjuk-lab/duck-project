@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -148,9 +149,16 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
           ],
         ),
       ),
-      bottom: PrimaryCta(
-        label: label,
-        onPressed: canSpin && !_spinning ? _spin : null,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PrimaryCta(
+            label: label,
+            onPressed: canSpin && !_spinning ? _spin : null,
+          ),
+          const SizedBox(height: AppSpace.s4),
+          TextLink('당첨 확률 보기', onTap: () => context.push(AppRoutes.rewardOdds)),
+        ],
       ),
     );
   }

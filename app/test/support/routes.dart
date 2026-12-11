@@ -16,6 +16,7 @@ final allRoutes = [
   AppRoutes.attendanceReward,
   AppRoutes.adBonus,
   AppRoutes.roulette,
+  AppRoutes.rewardOdds,
   AppRoutes.invite,
   AppRoutes.quiz(QuizKind.daily),
   AppRoutes.quiz(QuizKind.brand),
