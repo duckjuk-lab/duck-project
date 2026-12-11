@@ -118,7 +118,7 @@ void main() {
       tester.element(find.byType(DuckApp)),
     );
 
-    container.read(sessionProvider.notifier).logOut();
+    await container.read(sessionProvider.notifier).logOut();
     await tester.pumpAndSettle();
     expect(find.text('카카오 로그인'), findsOneWidget);
     expect(store.load(), const SessionState(onboarded: true));
