@@ -1,22 +1,52 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/auth/auth_repository.dart';
 import '../../../core/design/brand_logos.dart';
 import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/session/session.dart';
 
-/// 로그인 (시안 OnbLogin). 소셜 로그인은 인증 연동 때 붙이고, 지금은 누르면 로그인된 것으로 본다.
+/// 로그인 (시안 OnbLogin). 구글은 Supabase 로 인증하고, 카카오는 아직 준비 중이다.
+/// 서버 없이 실행하면 누르는 즉시 로그인된 것으로 본다.
 /// 로그인 뒤 갈 곳(온보딩 또는 홈)은 router 의 sessionRedirect 가 정한다.
-class LoginScreen extends ConsumerWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void next() => ref.read(sessionProvider.notifier).logIn();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
 
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  /// 로그인 창이 떠 있는 동안 버튼을 또 누르지 못하게 한다
+  bool _busy = false;
+
+  Future<void> _logIn(SocialProvider provider) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider.notifier).logIn(provider);
+    } on SignInCanceled {
+      // 사용자가 직접 닫았으니 안내하지 않는다
+    } on SignInUnavailable catch (e) {
+      final name = switch (e.provider) {
+        SocialProvider.kakao => '카카오',
+        SocialProvider.google => 'Google',
+      };
+      if (mounted) showToast(context, '$name 로그인은 곧 열려요');
+    } catch (e, st) {
+      debugPrint('[login] $provider 실패: $e\n$st');
+      if (mounted) showToast(context, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return FlowScaffold(
       header: const SizedBox(height: _headerHeight),
       body: Column(
@@ -65,7 +95,7 @@ class LoginScreen extends ConsumerWidget {
             color: AppColors.kakao,
             textColor: AppColors.kakaoLabel,
             logo: const KakaoSymbol(),
-            onTap: next,
+            onTap: () => _logIn(SocialProvider.kakao),
           ),
           const SizedBox(height: AppSpace.s10),
           _LoginButton(
@@ -74,7 +104,7 @@ class LoginScreen extends ConsumerWidget {
             textColor: AppColors.ink,
             logo: const GoogleG(),
             border: Border.all(color: AppColors.googleBorder),
-            onTap: next,
+            onTap: () => _logIn(SocialProvider.google),
           ),
           const SizedBox(height: AppSpace.s18),
           Text(

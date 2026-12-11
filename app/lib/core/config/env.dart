@@ -15,6 +15,12 @@ abstract final class Env {
   );
   static const bool firebaseEnabled = bool.fromEnvironment('FIREBASE_ENABLED');
 
+  /// Google Cloud 의 "웹 애플리케이션" OAuth 클라이언트 ID (공개 값).
+  /// Supabase 가 구글 ID 토큰을 검증할 때 이 값을 aud 로 본다.
+  static const String googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
+
   static AppEnv get appEnv => AppEnv.values.firstWhere(
     (e) => e.name == _appEnv,
     orElse: () => AppEnv.local,

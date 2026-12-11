@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +32,8 @@ class SettingsScreen extends ConsumerWidget {
         confirmLabel: '로그아웃',
       );
       if (!ok || !context.mounted) return;
-      ref.read(sessionProvider.notifier).logOut();
+      // 화면은 바로 로그인으로 보내고, 서버 로그아웃은 뒤에서 마친다
+      unawaited(ref.read(sessionProvider.notifier).logOut());
       context.go(AppRoutes.login);
     }
 

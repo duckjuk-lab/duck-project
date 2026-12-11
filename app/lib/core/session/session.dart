@@ -4,9 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../auth/auth_repository.dart';
+
 /// 로그인했는지, 온보딩을 마쳤는지.
-/// 서버 연동 전에는 기기에 저장한다. 연동하면 [loggedIn] 은 Supabase 세션,
-/// [onboarded] 는 서버 회원 정보에서 읽도록 [SessionStore] 만 바꾼다.
+/// 서버가 있으면 [loggedIn] 은 Supabase 세션([authRepositoryProvider])을 따른다.
+/// 서버가 없으면(테스트, SUPABASE_URL 미설정) 기기에 저장한 값을 쓴다.
+/// [onboarded] 는 아직 기기에 저장한다 (서버 회원 정보 연동 전).
 @immutable
 class SessionState {
   const SessionState({this.loggedIn = false, this.onboarded = false});
@@ -79,15 +82,33 @@ final sessionStoreProvider = Provider<SessionStore>(
 
 class SessionController extends Notifier<SessionState> {
   @override
-  SessionState build() => ref.read(sessionStoreProvider).load();
+  SessionState build() {
+    final stored = ref.read(sessionStoreProvider).load();
+    final auth = ref.read(authRepositoryProvider);
+    if (auth == null) return stored;
 
-  /// 서버 연동 전: 로그인 버튼을 누르면 바로 로그인된 것으로 본다.
-  void logIn() => _set(state.copyWith(loggedIn: true));
+    // 세션 만료·다른 곳에서의 로그아웃도 반영한다
+    final sub = auth.signedInChanges.listen((signedIn) {
+      if (signedIn != state.loggedIn) _set(state.copyWith(loggedIn: signedIn));
+    });
+    ref.onDispose(sub.cancel);
+    return stored.copyWith(loggedIn: auth.isSignedIn);
+  }
+
+  /// 서버가 없으면 바로 로그인된 것으로 본다.
+  /// 실패하면 [AuthRepository.signIn] 의 예외를 그대로 던진다.
+  Future<void> logIn(SocialProvider provider) async {
+    await ref.read(authRepositoryProvider)?.signIn(provider);
+    _set(state.copyWith(loggedIn: true));
+  }
 
   void finishOnboarding() => _set(state.copyWith(onboarded: true));
 
   /// 로그아웃해도 온보딩을 마친 기록은 남긴다.
-  void logOut() => _set(state.copyWith(loggedIn: false));
+  Future<void> logOut() async {
+    _set(state.copyWith(loggedIn: false));
+    await ref.read(authRepositoryProvider)?.signOut();
+  }
 
   /// 레이아웃·접근성 테스트에서 화면마다 필요한 상태로 바꾼다.
   @visibleForTesting
