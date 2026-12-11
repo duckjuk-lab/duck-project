@@ -4,13 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/ads/ad_banner_slot.dart';
+import '../../../core/auth/auth_repository.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../../core/session/session.dart';
 import '../../pet/application/pet.dart';
 import '../../rewards/application/wallet.dart';
+import '../../settings/application/notification_prefs.dart';
 
 /// MY 탭 (시안 My)
 class MyScreen extends ConsumerWidget {
@@ -20,6 +23,7 @@ class MyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wallet = ref.watch(walletProvider);
     final pet = ref.watch(petProvider);
+    final account = ref.watch(accountProvider);
 
     void openCoupons() => context.push(AppRoutes.coupons);
 
@@ -80,8 +84,12 @@ class MyScreen extends ConsumerWidget {
                             const SizedBox(width: AppSpace.s16),
                             Expanded(
                               child: TitleSub(
-                                title: '김덕분',
-                                sub: '카카오로 가입했어요',
+                                title: account?.name ?? '덕분 회원',
+                                sub: switch (account?.provider) {
+                                  SocialProvider.google => '구글로 가입했어요',
+                                  SocialProvider.kakao => '카카오로 가입했어요',
+                                  null => '로그인했어요',
+                                },
                                 titleStyle: AppText.of(
                                   AppFontSize.title3,
                                   weight: W.heavy,
@@ -317,11 +325,12 @@ class _Pets extends StatelessWidget {
   }
 }
 
-class _Menu extends StatelessWidget {
+class _Menu extends ConsumerWidget {
   const _Menu();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pushCount = ref.watch(notificationPrefsProvider).length;
     Widget item(
       AppIconData icon,
       String label,
@@ -350,7 +359,7 @@ class _Menu extends StatelessWidget {
         item(
           AppIconData.bell,
           '알림 설정',
-          '하루 최대 3번',
+          notificationSummary(pushCount),
           true,
           AppRoutes.notificationSettings,
         ),

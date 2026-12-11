@@ -163,3 +163,14 @@ class SessionController extends Notifier<SessionState> {
 final sessionProvider = NotifierProvider<SessionController, SessionState>(
   SessionController.new,
 );
+
+/// 화면에 보여 줄 내 계정. 로그인 상태가 바뀌면 다시 읽는다.
+/// 서버 없이 실행하면 시안 값을 쓴다.
+final accountProvider = Provider<AccountInfo?>((ref) {
+  final loggedIn = ref.watch(sessionProvider.select((s) => s.loggedIn));
+  final auth = ref.watch(authRepositoryProvider);
+  if (auth == null) {
+    return const AccountInfo(name: '김덕분', provider: SocialProvider.kakao);
+  }
+  return loggedIn ? auth.account : null;
+});

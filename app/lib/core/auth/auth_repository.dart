@@ -21,9 +21,23 @@ class SignInUnavailable implements Exception {
   final SocialProvider provider;
 }
 
+/// 로그인한 계정을 화면에 보여 줄 정보
+class AccountInfo {
+  const AccountInfo({this.name, this.provider});
+
+  /// 소셜 계정의 이름. 받지 못했으면 null.
+  final String? name;
+
+  /// 가입한 로그인 수단. 알 수 없으면 null.
+  final SocialProvider? provider;
+}
+
 /// 서버 인증. 로그인 여부의 기준은 이 저장소다.
 abstract interface class AuthRepository {
   bool get isSignedIn;
+
+  /// 로그인하지 않았으면 null.
+  AccountInfo? get account;
 
   /// 로그인·로그아웃·세션 만료 때 바뀐 값을 알린다.
   Stream<bool> get signedInChanges;
@@ -45,6 +59,21 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   bool get isSignedIn => _auth.currentSession != null;
+
+  @override
+  AccountInfo? get account {
+    final user = _auth.currentUser;
+    if (user == null) return null;
+    final name = user.userMetadata?['full_name'] ?? user.userMetadata?['name'];
+    return AccountInfo(
+      name: name is String && name.trim().isNotEmpty ? name.trim() : null,
+      provider: switch (user.appMetadata['provider']) {
+        'google' => SocialProvider.google,
+        'kakao' => SocialProvider.kakao,
+        _ => null,
+      },
+    );
+  }
 
   @override
   Stream<bool> get signedInChanges =>

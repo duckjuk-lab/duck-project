@@ -19,6 +19,11 @@ class _FakeAuth implements AuthRepository {
   @override
   bool get isSignedIn => signedIn;
 
+  AccountInfo info = const AccountInfo();
+
+  @override
+  AccountInfo? get account => signedIn ? info : null;
+
   @override
   Stream<bool> get signedInChanges => _changes.stream;
 
@@ -214,5 +219,20 @@ void main() {
       await pumpEventQueue();
       expect(c.read(sessionProvider).loggedIn, isFalse);
     });
+  });
+
+  test('MY 의 계정 정보는 로그인 상태를 따른다', () async {
+    final auth = _FakeAuth()
+      ..info = const AccountInfo(name: '이덕분', provider: SocialProvider.google);
+    final container = ProviderContainer(
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(accountProvider), isNull);
+    await container.read(sessionProvider.notifier).logIn(SocialProvider.google);
+    expect(container.read(accountProvider)?.name, '이덕분');
+    await container.read(sessionProvider.notifier).logOut();
+    expect(container.read(accountProvider), isNull);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -124,6 +125,13 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
             EmptyState(
               emoji: EmojiAsset.moneyBag,
               title: _filter == _Filter.spent ? '아직 쓴 포인트가 없어요' : '아직 내역이 없어요',
+              message: _filter == _Filter.spent
+                  ? '모은 포인트로 기프티콘을 바꿔 보세요'
+                  : '출석·퀴즈·광고로 포인트를 모아 보세요',
+              actionLabel: _filter == _Filter.spent ? '교환소 보기' : '포인트 모으러 가기',
+              onAction: () => _filter == _Filter.spent
+                  ? context.push(AppRoutes.products)
+                  : context.go(AppRoutes.benefit),
             )
           else
             for (final g in groups.entries)
