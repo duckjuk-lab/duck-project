@@ -34,6 +34,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
   @override
   Widget build(BuildContext context) {
     final coupons = ref.watch(couponProvider.select((c) => c.coupons));
+    final deliveries = ref.watch(couponProvider.select((c) => c.deliveries));
     final now = ref.watch(clockProvider)();
     bool inTab(Coupon c, _CouponTab tab) => switch (tab) {
       _CouponTab.usable => !c.used && !c.expired(now),
@@ -65,6 +66,18 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
             onSelected: (t) => setState(() => _tab = t),
           ),
           const SizedBox(height: AppSpace.s8),
+          // 교환했는데 아직 안 온 것: 맨 위 카드 (발송 준비 중 / 확인이 더 필요해요)
+          if (_tab == _CouponTab.usable)
+            for (final d in deliveries)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s20,
+                  AppSpace.s8,
+                  AppSpace.s20,
+                  AppSpace.s8,
+                ),
+                child: _DeliveryCard(delivery: d),
+              ),
           if (shown.isEmpty)
             _tab == _CouponTab.usable
                 ? EmptyState(
@@ -191,3 +204,78 @@ class _DdayBadge extends StatelessWidget {
     );
   }
 }
+
+/// 교환 신청 카드. 발송되면 바코드 기프티콘으로 바뀌고 푸시가 온다.
+class _DeliveryCard extends StatelessWidget {
+  const _DeliveryCard({required this.delivery});
+
+  final Delivery delivery;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = delivery;
+    final review = d.status == DeliveryStatus.needsReview;
+    final asked = '${d.requestedAt.month}월 ${d.requestedAt.day}일 교환';
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: BoxDecoration(
+        color: review ? AppColors.wrongTint : AppColors.primaryTint,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              EmojiTile(
+                emoji: d.product.emoji,
+                color: d.product.tile,
+                size: _deliveryTileSize,
+                emojiSize: 30,
+                radius: AppRadius.tileSm,
+              ),
+              const SizedBox(width: AppSpace.s12),
+              Expanded(
+                child: TitleSub(
+                  title: review ? '확인이 더 필요해요' : '발송 준비 중',
+                  sub: '${d.product.name} · $asked',
+                  titleStyle: AppText.of(
+                    AppFontSize.bodyLarge,
+                    weight: W.heavy,
+                    color: review
+                        ? AppColors.wrongText
+                        : AppColors.primaryStrong,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s10),
+          Text(
+            review
+                ? '쓴 포인트는 돌려드렸어요. 고객센터에 문의해 주시면 빠르게 확인해 드릴게요.'
+                : '${d.deliverBy.month}월 ${d.deliverBy.day}일까지 보내 드려요. 오면 알림으로 알려 드릴게요.',
+            style: AppText.of(
+              AppFontSize.label,
+              color: AppColors.sub,
+              leading: AppLeading.normal,
+            ),
+          ),
+          if (review) ...[
+            const SizedBox(height: AppSpace.s10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SmallPrimaryButton(
+                label: '고객센터 문의',
+                onTap: () => context.push(AppRoutes.support),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 교환 신청 카드 상품 그림
+const _deliveryTileSize = 44.0;

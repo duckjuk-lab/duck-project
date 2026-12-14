@@ -86,7 +86,7 @@ class PetGrownScreen extends ConsumerWidget {
                     Expanded(
                       child: TitleSub(
                         title: '${formatNumber(petGiftWon)}원 기프티콘',
-                        sub: '기프티콘함으로 보내 드렸어요',
+                        sub: '3영업일 안에 기프티콘함으로 보내 드려요',
                       ),
                     ),
                   ],

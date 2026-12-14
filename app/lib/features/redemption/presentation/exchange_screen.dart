@@ -13,6 +13,7 @@ import '../../benefit/application/offerwall.dart';
 import '../../benefit/presentation/offer_row.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/catalog.dart';
+import '../application/goal.dart';
 
 /// 포인트로 상품 교환 (시안 FlowExchange)
 class ExchangeScreen extends ConsumerWidget {
@@ -27,6 +28,10 @@ class ExchangeScreen extends ConsumerWidget {
     final verified = ref.watch(couponProvider.select((c) => c.verified));
     final after = points - product.price;
     final enough = after >= 0;
+    final gate = ref.watch(exchangeGateProvider);
+    final needAds = enough && gate.gate == ExchangeGate.needAds;
+    final closedToday = gate.gate == ExchangeGate.closedToday;
+    final isGoal = ref.watch(goalProvider) == product.id;
 
     Future<void> exchange() async {
       final ok = await showConfirmSheet(
@@ -40,15 +45,22 @@ class ExchangeScreen extends ConsumerWidget {
         ),
         title:
             '${formatPoint(product.price)}로\n${josa(product.name, '를', '을')} 받을까요?',
-        message: '교환하면 포인트가 바로 빠지고, 기프티콘함에 들어가요.',
+        message: closedToday
+            ? '포인트는 바로 빠지고, 신청은 내일 순서대로 처리해요.'
+            : '포인트는 바로 빠지고, $deliveryBusinessDays영업일 안에 기프티콘함으로 보내 드려요.',
         confirmLabel: '교환하기',
       );
       if (!ok || !context.mounted) return;
-      // 본인인증은 인증 연동 때 붙인다. 지금은 바로 교환 처리.
-      final coupon = ref.read(couponProvider.notifier).exchange(product);
-      if (coupon == null) return;
+      // 본인인증은 인증 연동 때 붙인다. 지금은 바로 교환 신청.
+      final delivery = ref
+          .read(couponProvider.notifier)
+          .exchange(product, nextDay: closedToday);
+      if (delivery == null) return;
+      ref.read(goalProvider.notifier).exchanged(product.id);
       rewardHaptic();
-      context.pushReplacement(AppRoutes.coupon(coupon.id));
+      final by = delivery.deliverBy;
+      showToast(context, '${by.month}월 ${by.day}일까지 기프티콘함으로 보내 드려요');
+      context.pushReplacement(AppRoutes.coupons);
     }
 
     return FlowScaffold(
@@ -131,6 +143,17 @@ class ExchangeScreen extends ConsumerWidget {
               const SizedBox(height: AppSpace.s12),
               _Shortage(shortage: -after),
             ],
+            if (needAds) ...[
+              const SizedBox(height: AppSpace.s12),
+              _NeedAds(count: gate.adsNeeded),
+            ],
+            if (closedToday) ...[
+              const SizedBox(height: AppSpace.s12),
+              const _Notice(
+                title: '오늘 교환 신청이 많아요',
+                body: '신청은 지금 받고, 내일 순서대로 처리해요.',
+              ),
+            ],
             const SizedBox(height: AppSpace.s12),
             Text(
               keepAll('1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.'),
@@ -187,13 +210,104 @@ class ExchangeScreen extends ConsumerWidget {
           ],
         ),
       ),
-      bottom: PrimaryCta(
-        label: !enough
-            ? '${formatPoint(-after)} 더 모아야 해요'
-            : verified
-            ? '교환하기'
-            : '본인인증하고 교환하기',
-        onPressed: enough ? exchange : null,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 지금 못 바꾸는 상품은 목표로 정해 두면 홈에서 진행을 보여 준다
+          SubtleButton(
+            label: isGoal ? '목표에서 빼기' : '목표로 정하기',
+            onPressed: () {
+              final goal = ref.read(goalProvider.notifier);
+              if (isGoal) {
+                goal.clear();
+              } else {
+                goal.set(product.id);
+                showToast(context, '목표로 정했어요. 홈에서 얼마나 모였는지 보여 드려요');
+              }
+            },
+          ),
+          const SizedBox(height: AppSpace.s8),
+          PrimaryCta(
+            label: !enough
+                ? '${formatPoint(-after)} 더 모아야 해요'
+                : needAds
+                ? '광고 ${gate.adsNeeded}번 더 보면 교환할 수 있어요'
+                : verified
+                ? '교환하기'
+                : '본인인증하고 교환하기',
+            onPressed: enough && !needAds ? exchange : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 포인트는 됐는데 광고가 모자랄 때 (기획서 3-8, #8). 탓하는 말투 없이 이유 한 줄.
+class _NeedAds extends StatelessWidget {
+  const _NeedAds({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryTint,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TitleSub(
+            title: '포인트는 다 모였어요! 광고 $count번만 더 보면 바꿀 수 있어요',
+            sub: '포인트를 공정하게 나누려고, 받은 보상만큼 광고를 봐 주신 분께 먼저 보내 드려요',
+            titleStyle: AppText.of(AppFontSize.bodyLarge, weight: W.heavy),
+          ),
+          const SizedBox(height: AppSpace.s12),
+          Row(
+            children: [
+              Expanded(
+                child: SmallPrimaryButton(
+                  label: '광고 보기',
+                  onTap: () => context.push(AppRoutes.adBonus),
+                ),
+              ),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: SubtleButton(
+                  label: '충전소 가기',
+                  onPressed: () => context.push(AppRoutes.pointStation),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 교환 화면 안내 상자
+class _Notice extends StatelessWidget {
+  const _Notice({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: BoxDecoration(
+        color: AppColors.bg,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: TitleSub(
+        title: title,
+        sub: body,
+        titleStyle: AppText.of(AppFontSize.bodyLarge, weight: W.heavy),
       ),
     );
   }

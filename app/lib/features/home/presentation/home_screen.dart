@@ -13,11 +13,13 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
 import '../../pet/presentation/pet_news.dart';
+import '../../redemption/application/catalog.dart';
+import '../../redemption/application/goal.dart';
+import '../../today/presentation/today_tasks_view.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
 import '../../benefit/application/offerwall.dart';
 import '../../quiz/application/quiz.dart';
-import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/roulette.dart';
@@ -121,6 +123,8 @@ class _TopArea extends ConsumerWidget {
             onTap: () => context.go(AppRoutes.pet),
             child: const PetNews(),
           ),
+          const SizedBox(height: AppSpace.s12),
+          const TodayTasksCard(),
           const SizedBox(height: AppSpace.s12),
           const _TodayFoodCard(),
           const SizedBox(height: AppSpace.s16),
@@ -234,8 +238,10 @@ class _PetTile extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpace.s4),
+                    // 밥 시간이 가까우면 밥 시간 배지, 아니면 먹이 수
                     Text(
-                      food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요',
+                      mealBadge(pet, now) ??
+                          (food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요'),
                       style: AppText.of(
                         AppFontSize.label,
                         weight: W.semibold,
@@ -283,6 +289,7 @@ class _PointTile extends ConsumerWidget {
     final daysToGift = ref.watch(
       attendanceProvider.select((a) => a.daysToGift),
     );
+    final goalId = ref.watch(goalProvider);
     return Pressable(
       onTap: () => context.go(AppRoutes.my),
       color: AppColors.surface,
@@ -323,49 +330,129 @@ class _PointTile extends ConsumerWidget {
             ),
           ),
           const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(AppSpace.s10),
-            decoration: BoxDecoration(
-              color: AppColors.bg,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-            child: Row(
-              children: [
-                const Emoji(EmojiAsset.wrappedGift, size: _giftEmojiSize),
-                const SizedBox(width: AppSpace.s8),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '선물 상자까지',
-                          style: AppText.of(
-                            AppFontSize.caption,
-                            weight: W.heavy,
+          if (goalId != null)
+            _GoalBox(product: productById(goalId), points: wallet.points)
+          else
+            Container(
+              padding: const EdgeInsets.all(AppSpace.s10),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+              child: Row(
+                children: [
+                  const Emoji(EmojiAsset.wrappedGift, size: _giftEmojiSize),
+                  const SizedBox(width: AppSpace.s8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '선물 상자까지',
+                            style: AppText.of(
+                              AppFontSize.caption,
+                              weight: W.heavy,
+                            ),
                           ),
-                        ),
-                        Text(
-                          daysToGift <= 0 ? '오늘 받을 수 있어요' : '$daysToGift일 남았어요',
-                          style: AppText.of(
-                            AppFontSize.caption,
-                            color: AppColors.sub,
+                          Text(
+                            daysToGift <= 0
+                                ? '오늘 받을 수 있어요'
+                                : '$daysToGift일 남았어요',
+                            style: AppText.of(
+                              AppFontSize.caption,
+                              color: AppColors.sub,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
+
+/// 목표 상품 진행 (포인트 카드 아래 칸). 누르면 그 상품 교환 화면.
+class _GoalBox extends ConsumerWidget {
+  const _GoalBox({required this.product, required this.points});
+
+  final Product product;
+  final int points;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gate = ref.watch(exchangeGateProvider);
+    final left = product.price - points;
+    final name = product.name.replaceFirst(RegExp(r' T$'), '');
+    final (title, sub) = left > 0
+        ? ('$name까지', formatPoint(left))
+        : gate.gate == ExchangeGate.needAds
+        ? ('포인트는 다 모였어요!', '광고 ${gate.adsNeeded}번만 더')
+        : ('지금 바꿀 수 있어요', name);
+
+    return Pressable(
+      onTap: () => context.push(AppRoutes.exchange(product.id)),
+      color: left > 0 ? AppColors.bg : AppColors.primaryTint,
+      radius: AppRadius.button,
+      padding: const EdgeInsets.all(AppSpace.s10),
+      semanticLabel: '목표 상품, $title $sub',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Emoji(product.emoji, size: _giftEmojiSize),
+              const SizedBox(width: AppSpace.s8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppText.of(AppFontSize.caption, weight: W.heavy),
+                      ),
+                      Text(
+                        sub,
+                        style: AppText.of(
+                          AppFontSize.caption,
+                          weight: left > 0 ? W.regular : W.bold,
+                          color: left > 0
+                              ? AppColors.sub
+                              : AppColors.primaryStrong,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (left > 0) ...[
+            const SizedBox(height: AppSpace.s6),
+            ProgressBar(
+              value: (points / product.price).clamp(0.0, 1.0),
+              height: _goalBarHeight,
+              trackColor: AppColors.line,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 목표 진행 바
+const _goalBarHeight = 4.0;
 
 class _TodayFoodCard extends ConsumerWidget {
   const _TodayFoodCard();
