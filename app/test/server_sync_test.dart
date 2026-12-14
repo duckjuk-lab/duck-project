@@ -109,7 +109,7 @@ void main() {
       expect(snap.foodToday, 10);
       // 먹이(care) 는 포인트 내역에 넣지 않고, 최근 것이 앞
       expect(snap.history.map((e) => (e.title, e.points)), [
-        ('기프티콘 교환', -4700),
+        ('교환', -4700),
         ('광고·제휴 적립', 300),
         ('운영 지급', 50),
       ]);

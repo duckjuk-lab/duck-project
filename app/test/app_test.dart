@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/core/clock.dart';
+import 'package:duck_app/core/notifications/notification_permission.dart';
 import 'package:duck_app/core/session/session.dart';
+import 'package:duck_app/features/rewards/application/attendance.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
@@ -107,9 +109,21 @@ void main() {
     await _tap(tester, '고양이');
     await _tap(tester, '다음');
 
+    // 펫을 고르면 바로 첫 먹이를 직접 줘 본다
     final name = PetSpecies.cat.petName;
+    expect(find.text('3 / 3'), findsOneWidget);
+    expect(find.text('$name에게\n첫 먹이를 줘 볼까요?'), findsOneWidget);
+    await _tap(tester, '먹이 주기');
+    expect(find.bySemanticsLabel('냠냠! 고마워요'), findsOneWidget);
+    await _tap(tester, '다음');
+
     expect(find.text('$name를 만났어요\n1P를 드릴게요'), findsOneWidget);
     await _tap(tester, '시작하기');
+
+    // 마지막으로 알림 허용을 묻는다. 거절해도 온보딩은 끝난다
+    expect(find.text('밥 시간에\n알려 드릴까요?'), findsOneWidget);
+    expect(store.load(), isNot(_onboarded));
+    await _tap(tester, '나중에 할게요');
 
     expect(find.text(name), findsWidgets);
     expect(find.text('12,480P'), findsOneWidget);
@@ -219,20 +233,30 @@ void main() {
     await tester.tap(find.bySemanticsLabel('MY'));
     await tester.pumpAndSettle();
     await _tap(tester, '포인트 내역');
-    expect(find.text('출석체크'), findsWidgets);
+    // 항목 이름은 하나로 통일하고, 무엇인지는 시간 옆에 작게
+    expect(find.text('출석'), findsWidgets);
     expect(find.text('+1P'), findsWidgets);
+    // 곧 사라질 포인트는 맨 위에 고정, 바로 바꾸러 갈 수 있다
+    expect(find.text('320P가 1월 31일에 사라져요'), findsOneWidget);
+    expect(find.text('소멸 전에 바꾸기'), findsOneWidget);
     await _tap(tester, '사용');
-    expect(find.text('카페 라떼 T 교환'), findsOneWidget);
-    expect(find.text('출석체크'), findsNothing);
+    expect(find.text('교환'), findsOneWidget);
+    expect(find.textContaining('카페 라떼 T'), findsOneWidget);
+    expect(find.text('출석'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('뒤로'));
     await tester.pumpAndSettle();
+    // 곧 만료되는 기프티콘이 있으면 MY 에서 바로 보인다
+    expect(find.text('곧 만료 1개'), findsOneWidget);
     await _tap(tester, '기프티콘함');
     expect(find.text('사용 가능 2'), findsOneWidget);
     // 곧 만료되는 기프티콘이 맨 위에 배지와 함께
     expect(find.text('D-3'), findsOneWidget);
     await _tap(tester, '사용 완료');
     expect(find.text('다 쓴 기프티콘이 없어요'), findsOneWidget);
+    // 기간이 지난 기프티콘은 따로 모아 둔다
+    await _tap(tester, '만료');
+    expect(find.textContaining('만료됐어요'), findsOneWidget);
   });
 
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
@@ -354,5 +378,52 @@ void main() {
 
     await _tap(tester, '펫보험 무료 견적 받기');
     expect(find.text('참여하고 4,200P 받기'), findsOneWidget);
+  });
+
+  testWidgets('홈에서 펫이 먼저 오늘의 한 줄을 건넨다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    final line = petNewsLine(
+      container.read(petProvider),
+      streak: container.read(attendanceProvider).streak,
+      now: _now,
+    );
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(line))), findsWidgets);
+  });
+
+  testWidgets('제휴 상품과 충전소 미션에는 광고라고 밝힌다', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('혜택'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('광고 · '), findsWidgets);
+    expect(find.text('광고'), findsWidgets);
+  });
+
+  testWidgets('알림 받기를 누르면 권한을 묻고 온보딩을 마친다', (tester) async {
+    var asked = 0;
+    final store = MemorySessionStore(
+      const SessionState(loggedIn: true, onboarded: false),
+    );
+    await _pumpApp(
+      tester,
+      store: store,
+      overrides: [
+        notificationPermissionProvider.overrideWithValue(() async {
+          asked++;
+          return true;
+        }),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    container.read(routerProvider).go(AppRoutes.notifyAsk);
+    await tester.pumpAndSettle();
+
+    await _tap(tester, '알림 받기');
+    expect(asked, 1);
+    expect(store.load(), _onboarded);
   });
 }

@@ -13,7 +13,8 @@ import '../application/catalog.dart';
 
 enum _CouponTab {
   usable('사용 가능'),
-  used('사용 완료');
+  used('사용 완료'),
+  expired('만료');
 
   const _CouponTab(this.label);
   final String label;
@@ -34,12 +35,19 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
   Widget build(BuildContext context) {
     final coupons = ref.watch(couponProvider.select((c) => c.coupons));
     final now = ref.watch(clockProvider)();
-    final filtered = coupons.where((c) => c.used == (_tab == _CouponTab.used));
+    bool inTab(Coupon c, _CouponTab tab) => switch (tab) {
+      _CouponTab.usable => !c.used && !c.expired(now),
+      _CouponTab.used => c.used,
+      _CouponTab.expired => c.expired(now),
+    };
+    final filtered = coupons.where((c) => inTab(c, _tab));
     // 쓸 수 있는 것은 만료가 가까운 것부터
     final shown = _tab == _CouponTab.usable
         ? sortByExpiry(filtered)
         : filtered.toList();
-    final usableCount = coupons.where((c) => !c.used).length;
+    final usableCount = coupons
+        .where((c) => inTab(c, _CouponTab.usable))
+        .length;
 
     return FlowScaffold(
       title: '기프티콘함',
@@ -66,9 +74,11 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                     actionLabel: '교환하러 가기',
                     onAction: () => context.push(AppRoutes.products),
                   )
-                : const EmptyState(
+                : EmptyState(
                     emoji: EmojiAsset.ticket,
-                    title: '다 쓴 기프티콘이 없어요',
+                    title: _tab == _CouponTab.used
+                        ? '다 쓴 기프티콘이 없어요'
+                        : '만료된 기프티콘이 없어요',
                   )
           else
             Padding(
@@ -80,7 +90,7 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                       onTap: () => context.push(AppRoutes.coupon(c.id)),
                       showDivider: c != shown.last,
                       child: Opacity(
-                        opacity: c.used ? 0.5 : 1,
+                        opacity: c.used || c.expired(now) ? 0.5 : 1,
                         child: Row(
                           children: [
                             EmojiTile(
@@ -121,11 +131,13 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                                         child: Text(
                                           c.used
                                               ? '사용 완료'
+                                              : c.expired(now)
+                                              ? '만료됐어요 · ${c.validUntil.year}.${c.validUntil.month}.${c.validUntil.day}'
                                               : '${c.validUntil.year}.${c.validUntil.month}.${c.validUntil.day}까지',
                                           style: AppText.of(
                                             AppFontSize.label,
                                             weight: W.bold,
-                                            color: c.used
+                                            color: c.used || c.expired(now)
                                                 ? AppColors.sub
                                                 : c.expiringSoon(now)
                                                 ? AppColors.wrongText

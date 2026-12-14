@@ -125,6 +125,9 @@ class Coupon {
     return !used && left >= 0 && left <= couponExpiringDays;
   }
 
+  /// 사용 표시 없이 유효기간이 지난 기프티콘 ("만료됐어요" 목록)
+  bool expired(DateTime now) => !used && daysLeft(now) < 0;
+
   Coupon markUsed() => Coupon(
     id: id,
     product: product,
@@ -167,6 +170,13 @@ class CouponController extends Notifier<CouponState> {
         barcode: '5678 9012 3456',
         validUntil: ref.read(clockProvider)().add(const Duration(days: 3)),
       ),
+      // 시안 예시: 사용 표시 없이 만료된 기프티콘 ("만료" 목록)
+      Coupon(
+        id: 'sample-expired',
+        product: productById('hot-latte'),
+        barcode: '3456 7890 1234',
+        validUntil: ref.read(clockProvider)().subtract(const Duration(days: 5)),
+      ),
     ],
     verified: false,
   );
@@ -176,7 +186,11 @@ class CouponController extends Notifier<CouponState> {
   Coupon? exchange(Product product) {
     if (!ref
         .read(walletProvider.notifier)
-        .spendPoints(product.price, title: '${product.name} 교환')) {
+        .spendPoints(
+          product.price,
+          title: PointTitle.exchange,
+          detail: product.name,
+        )) {
       return null;
     }
     final n = state.coupons.length + 1;

@@ -101,20 +101,54 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                     format: formatPoint,
                     style: AppText.of(AppFontSize.display2, weight: W.heavy),
                   ),
-                  const SizedBox(height: AppSpace.s4),
-                  if (wallet.hasExpiring)
-                    Text(
-                      '${formatPoint(wallet.expiringPoints)}는 '
-                      '${wallet.expiringOn!.month}월 ${wallet.expiringOn!.day}일에 사라져요',
-                      style: AppText.of(
-                        AppFontSize.caption,
-                        color: AppColors.sub,
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
+          // 곧 사라질 포인트는 맨 위에 고정하고 바로 바꾸러 가게 한다 (유효기간: 적립일부터 1년)
+          if (wallet.hasExpiring)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.s20,
+                0,
+                AppSpace.s20,
+                AppSpace.s20,
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.s16,
+                  AppSpace.s14,
+                  AppSpace.s12,
+                  AppSpace.s14,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.wrongTint,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TitleSub(
+                        title:
+                            '${formatPoint(wallet.expiringPoints)}가 '
+                            '${wallet.expiringOn!.month}월 ${wallet.expiringOn!.day}일에 사라져요',
+                        sub: '포인트는 모은 날부터 1년 동안 쓸 수 있어요',
+                        titleStyle: AppText.of(
+                          AppFontSize.body,
+                          weight: W.heavy,
+                          color: AppColors.wrongText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s8),
+                    SmallPrimaryButton(
+                      label: '소멸 전에 바꾸기',
+                      onTap: () => context.push(AppRoutes.products),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ChoiceChipRow<_Filter>(
             values: _Filter.values,
             selected: _filter,
@@ -168,7 +202,12 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: TitleSub(title: e.title, sub: time(e.at)),
+                              child: TitleSub(
+                                title: e.title,
+                                sub: e.detail == null
+                                    ? time(e.at)
+                                    : '${time(e.at)} · ${e.detail}',
+                              ),
                             ),
                             Text(
                               e.points > 0

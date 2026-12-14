@@ -116,7 +116,7 @@ class PetPickScreen extends ConsumerWidget {
           controller
             ..selectSpecies(selected)
             ..finish();
-          context.go(AppRoutes.firstPoint);
+          context.go(AppRoutes.firstFeed);
         },
       ),
     );

@@ -350,6 +350,91 @@ class _BounceState extends State<Bounce> with SingleTickerProviderStateMixin {
   }
 }
 
+/// [active] 인 동안 몇 번만 살짝 커졌다 작아지며 눈길을 끈다 (배고플 때 먹이 주기 버튼).
+/// 계속 깜빡이지 않고 [_nudgeTimes] 번만. 움직임 줄이기 설정이면 움직이지 않는다.
+class Nudge extends StatefulWidget {
+  const Nudge({super.key, required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<Nudge> createState() => _NudgeState();
+}
+
+class _NudgeState extends State<Nudge> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: _nudgeDuration * _nudgeTimes,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.active && !_c.isAnimating && _c.value == 0) _start();
+  }
+
+  @override
+  void didUpdateWidget(Nudge old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _start();
+  }
+
+  void _start() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) {
+        // 0 → 1 을 [_nudgeTimes] 번의 파동으로
+        final wave = math.sin(math.pi * (_c.value * _nudgeTimes % 1));
+        return Transform.scale(scale: 1 + 0.06 * wave, child: child);
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// [trigger] 가 바뀔 때마다 [child] 가 위로 떠오르며 사라진다 (쓰다듬기 하트)
+class FloatUp extends StatelessWidget {
+  const FloatUp({super.key, required this.trigger, required this.child});
+
+  /// 0 이면 보이지 않는다
+  final int trigger;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (trigger == 0) return const SizedBox.shrink();
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(trigger),
+      tween: Tween(begin: 0, end: 1),
+      duration: _floatUpDuration,
+      builder: (context, t, child) => Opacity(
+        opacity: (1 - t).clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, -_floatUpDistance * Curves.easeOut.transform(t)),
+          child: Transform.scale(
+            scale: 0.7 + 0.3 * math.min(1, t * 3),
+            child: child,
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// [trigger] 가 바뀌면 [flash] 를 잠깐 보여주고 [normal] 로 돌아간다
 class FlashText extends StatefulWidget {
   const FlashText({
@@ -437,6 +522,14 @@ const _riseInDuration = Duration(milliseconds: 420);
 
 /// 한 번 튀는 시간
 const _bounceDuration = Duration(milliseconds: 450);
+
+/// 눈길 끌기 한 번 시간과 횟수
+const _nudgeDuration = Duration(milliseconds: 700);
+const _nudgeTimes = 3;
+
+/// 떠오르며 사라지는 시간과 거리
+const _floatUpDuration = Duration(milliseconds: 900);
+const _floatUpDistance = 44.0;
 
 /// 바뀐 글자를 보여 주는 시간
 const _flashDuration = Duration(milliseconds: 1600);

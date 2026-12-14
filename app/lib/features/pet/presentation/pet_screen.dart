@@ -9,12 +9,12 @@ import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
-import '../../../core/korean.dart';
 import '../../quiz/application/quiz.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/pet.dart';
 import 'feed_action.dart';
+import 'pet_news.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -56,7 +56,7 @@ class PetScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: AppSpace.s12),
-                        const _PetNews(),
+                        const PetNews(),
                         const SizedBox(height: AppSpace.s12),
                         const _Room(),
                         const SizedBox(height: AppSpace.s12),
@@ -126,50 +126,6 @@ class PetScreen extends ConsumerWidget {
   }
 }
 
-/// 오늘의 펫 소식: 펫이 먼저 거는 한 줄 (기획서 P0-4). 더기 말풍선(안내)과 달리 감정을 말한다.
-class _PetNews extends ConsumerWidget {
-  const _PetNews();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pet = ref.watch(petProvider);
-    final streak = ref.watch(attendanceProvider.select((a) => a.streak));
-    final now = ref.watch(clockProvider)();
-    final line = petNewsLine(pet, streak: streak, now: now);
-    return Semantics(
-      label: '${pet.name}의 오늘 소식: $line',
-      excludeSemantics: true,
-      child: Row(
-        children: [
-          Emoji(pet.species.face, size: _newsFaceSize),
-          const SizedBox(width: AppSpace.s8),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.s14,
-                vertical: AppSpace.s10,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(AppRadius.bubbleTail),
-                  topRight: Radius.circular(AppRadius.bubble),
-                  bottomRight: Radius.circular(AppRadius.bubble),
-                  bottomLeft: Radius.circular(AppRadius.bubble),
-                ),
-              ),
-              child: Text(
-                keepAll(line),
-                style: AppText.of(AppFontSize.body, weight: W.bold),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// 펫 방. 펫을 누르면 쓰다듬기 반응을 한다 (기획서 P0-5, 보상 없음).
 class _Room extends ConsumerStatefulWidget {
   const _Room();
@@ -181,6 +137,9 @@ class _Room extends ConsumerStatefulWidget {
 class _RoomState extends ConsumerState<_Room> {
   /// 반응할 때마다 바뀐다 (통통 튀기·말풍선)
   int _reaction = 0;
+
+  /// 쓰다듬을 때마다 바뀐다 (하트가 떠오름)
+  int _hearts = 0;
   String _flash = _fedLine;
   int _touches = 0;
   DateTime? _lastTouch;
@@ -206,6 +165,7 @@ class _RoomState extends ConsumerState<_Room> {
     }
     final pet = ref.read(petProvider);
     final lines = petTouchLines[pet.hunger(now)]!;
+    _hearts++;
     _react(lines[_random.nextInt(lines.length)]);
   }
 
@@ -284,6 +244,22 @@ class _RoomState extends ConsumerState<_Room> {
                       child: Bounce(
                         trigger: _reaction,
                         child: Emoji(pet.species.body, size: _petEmojiSize),
+                      ),
+                    ),
+                  ),
+                ),
+                // 쓰다듬으면 하트가 떠오른다
+                Positioned(
+                  left: mid - _heartSize / 2,
+                  bottom: _petBottom + _petEmojiSize - _heartSize,
+                  child: IgnorePointer(
+                    child: FloatUp(
+                      trigger: _hearts,
+                      child: const AppIcon(
+                        AppIconData.heart,
+                        size: _heartSize,
+                        color: AppColors.danger,
+                        filled: true,
                       ),
                     ),
                   ),
@@ -429,6 +405,11 @@ class _ActionButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final food = ref.watch(walletProvider.select((w) => w.food));
+    final now = ref.watch(clockProvider)();
+    // 배고픈데 먹이가 있으면 먹이 주기 버튼이 몇 번 깜빡인다
+    final hungry = ref.watch(
+      petProvider.select((p) => p.hunger(now) == Hunger.hungry),
+    );
 
     void feed() => feedPet(context, ref);
 
@@ -461,40 +442,43 @@ class _ActionButtons extends ConsumerWidget {
       children: [
         Expanded(
           flex: 13,
-          child: Pressable(
-            onTap: feed,
-            height: _actionHeight,
-            radius: AppRadius.buttonLg,
-            color: AppColors.primary,
-            padding: const EdgeInsets.all(AppSpace.s8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const AppIcon(
-                    AppIconData.bowl,
-                    size: AppIconSize.xxl,
-                    color: AppColors.onPrimary,
-                  ),
-                  const SizedBox(height: AppSpace.s6),
-                  Text(
-                    '먹이 주기',
-                    style: AppText.of(
-                      AppFontSize.subtitle,
-                      weight: W.heavy,
+          child: Nudge(
+            active: hungry && food > 0,
+            child: Pressable(
+              onTap: feed,
+              height: _actionHeight,
+              radius: AppRadius.buttonLg,
+              color: AppColors.primary,
+              padding: const EdgeInsets.all(AppSpace.s8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const AppIcon(
+                      AppIconData.bowl,
+                      size: AppIconSize.xxl,
                       color: AppColors.onPrimary,
                     ),
-                  ),
-                  Text(
-                    food == 0 ? '먹이 없음' : '$food개 남음',
-                    style: AppText.of(
-                      AppFontSize.caption2,
-                      weight: W.bold,
-                      color: AppColors.onPrimarySub,
+                    const SizedBox(height: AppSpace.s6),
+                    Text(
+                      '먹이 주기',
+                      style: AppText.of(
+                        AppFontSize.subtitle,
+                        weight: W.heavy,
+                        color: AppColors.onPrimary,
+                      ),
                     ),
-                  ),
-                ],
+                    Text(
+                      food == 0 ? '먹이 없음' : '$food개 남음',
+                      style: AppText.of(
+                        AppFontSize.caption2,
+                        weight: W.bold,
+                        color: AppColors.onPrimarySub,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -707,9 +691,6 @@ const _touchGap = Duration(seconds: 2);
 /// 이만큼 넘게 쓰다듬으면 "간지러워요!" 한 번
 const _tickleAfter = 10;
 
-/// 펫 소식 앞 얼굴
-const _newsFaceSize = 32.0;
-
 /// 미션 오른쪽 칸 폭. '받았어요'(15pt)가 들어가는 크기.
 const double _missionTrailingWidth = 64;
 
@@ -805,6 +786,9 @@ const _rugWidth = 220.0;
 const _rugHeight = 44.0;
 const _petBottom = 46.0;
 const _petEmojiSize = 176.0;
+
+/// 쓰다듬기 하트
+const _heartSize = 36.0;
 const _bowlRight = 26.0;
 const _bowlBottom = 22.0;
 const _bowlEmojiSize = 56.0;

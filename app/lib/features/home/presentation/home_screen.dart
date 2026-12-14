@@ -12,6 +12,7 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
+import '../../pet/presentation/pet_news.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
 import '../../benefit/application/offerwall.dart';
@@ -113,6 +114,12 @@ class _TopArea extends ConsumerWidget {
                 Expanded(child: _PointTile()),
               ],
             ),
+          ),
+          const SizedBox(height: AppSpace.s12),
+          // 펫이 먼저 거는 오늘의 한 줄 (누르면 펫 탭)
+          PlainTap(
+            onTap: () => context.go(AppRoutes.pet),
+            child: const PetNews(),
           ),
           const SizedBox(height: AppSpace.s12),
           const _TodayFoodCard(),

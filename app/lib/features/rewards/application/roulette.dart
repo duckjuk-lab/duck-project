@@ -66,7 +66,9 @@ class RouletteController extends Notifier<RouletteState> {
       lastPoints: points,
       interstitialShown: state.interstitialShown,
     );
-    ref.read(walletProvider.notifier).earn(points: points, title: '룰렛');
+    ref
+        .read(walletProvider.notifier)
+        .earn(points: points, title: PointTitle.roulette);
     return points;
   }
 

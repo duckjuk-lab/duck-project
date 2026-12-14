@@ -37,7 +37,8 @@ class OfferRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  offer.hint,
+                  // 광고주 미션이라 광고임을 밝힌다
+                  '광고 · ${offer.hint}',
                   style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),
                 const SizedBox(height: AppSpace.s2),

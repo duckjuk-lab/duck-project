@@ -11,7 +11,9 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/session/session.dart';
+import '../../../core/clock.dart';
 import '../../pet/application/pet.dart';
+import '../../redemption/application/catalog.dart';
 import '../../rewards/application/wallet.dart';
 import '../../settings/application/notification_prefs.dart';
 
@@ -24,6 +26,12 @@ class MyScreen extends ConsumerWidget {
     final wallet = ref.watch(walletProvider);
     final pet = ref.watch(petProvider);
     final account = ref.watch(accountProvider);
+    final now = ref.watch(clockProvider)();
+    final expiringCoupons = ref.watch(
+      couponProvider.select(
+        (c) => c.coupons.where((x) => x.expiringSoon(now)).length,
+      ),
+    );
 
     void openCoupons() => context.push(AppRoutes.coupons);
 
@@ -166,7 +174,10 @@ class MyScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpace.s24),
-                    _QuickLinks(onCoupons: openCoupons),
+                    _QuickLinks(
+                      onCoupons: openCoupons,
+                      expiringCoupons: expiringCoupons,
+                    ),
                     const SizedBox(height: AppSpace.s24),
                     _Padded(_Pets(pet: pet)),
                     const SizedBox(height: AppSpace.s24),
@@ -197,26 +208,63 @@ class _Padded extends StatelessWidget {
 }
 
 class _QuickLinks extends StatelessWidget {
-  const _QuickLinks({required this.onCoupons});
+  const _QuickLinks({required this.onCoupons, required this.expiringCoupons});
 
   final VoidCallback onCoupons;
 
+  /// 7일 안에 만료되는 기프티콘 수 (빨간 점 + "곧 만료 n개")
+  final int expiringCoupons;
+
   @override
   Widget build(BuildContext context) {
-    Widget link(AppIconData icon, String label, VoidCallback onTap) => Expanded(
+    Widget link(
+      AppIconData icon,
+      String label,
+      VoidCallback onTap, {
+      String? alert,
+    }) => Expanded(
       child: Pressable(
         onTap: onTap,
         padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
         radius: AppRadius.button,
+        semanticLabel: alert == null ? null : '$label, $alert',
         child: Column(
           children: [
-            AppIcon(
-              icon,
-              size: AppIconSize.xxl,
-              strokeWidth: AppIconStroke.light,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AppIcon(
+                  icon,
+                  size: AppIconSize.xxl,
+                  strokeWidth: AppIconStroke.light,
+                ),
+                if (alert != null)
+                  const Positioned(
+                    top: -2,
+                    right: -4,
+                    child: SizedBox.square(
+                      dimension: _alertDotSize,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.danger,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpace.s8),
             Text(label, style: AppText.of(AppFontSize.body, weight: W.bold)),
+            if (alert != null)
+              Text(
+                alert,
+                style: AppText.of(
+                  AppFontSize.caption,
+                  weight: W.bold,
+                  color: AppColors.wrongText,
+                ),
+              ),
           ],
         ),
       ),
@@ -231,7 +279,12 @@ class _QuickLinks extends StatelessWidget {
       ),
       child: Row(
         children: [
-          link(AppIconData.ticket, '기프티콘함', onCoupons),
+          link(
+            AppIconData.ticket,
+            '기프티콘함',
+            onCoupons,
+            alert: expiringCoupons > 0 ? '곧 만료 $expiringCoupons개' : null,
+          ),
           link(
             AppIconData.calendarCheck,
             '포인트 내역',
@@ -380,3 +433,6 @@ const _sectionBandWidth = 10.0;
 
 /// 펫 목록 원
 const _petCircleSmSize = 52.0;
+
+/// 기프티콘 곧 만료 빨간 점
+const _alertDotSize = 8.0;
