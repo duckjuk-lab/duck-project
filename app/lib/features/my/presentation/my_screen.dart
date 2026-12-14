@@ -416,7 +416,8 @@ class _Menu extends ConsumerWidget {
           true,
           AppRoutes.notificationSettings,
         ),
-        item(AppIconData.notice, '공지사항', '', false, AppRoutes.notices),
+        item(AppIconData.notice, '공지사항', '', true, AppRoutes.notices),
+        item(AppIconData.person, '고객센터', '', false, AppRoutes.support),
       ],
     );
   }

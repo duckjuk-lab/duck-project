@@ -36,6 +36,8 @@ final allRoutes = [
   AppRoutes.settings,
   AppRoutes.notificationSettings,
   AppRoutes.notices,
+  AppRoutes.support,
+  AppRoutes.supportAsk,
   AppRoutes.termsList,
   AppRoutes.termsDetail(TermsItem.privacy),
 ];

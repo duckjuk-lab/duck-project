@@ -144,10 +144,61 @@ const couponExpiringDays = 7;
 List<Coupon> sortByExpiry(Iterable<Coupon> coupons) =>
     [...coupons]..sort((a, b) => a.validUntil.compareTo(b.validUntil));
 
+/// 교환 신청 뒤 기프티콘이 오기 전 상태 (기획서 3-9)
+enum DeliveryStatus {
+  /// 공급사에 발급을 요청했다. 발송되면 바코드 기프티콘으로 바뀐다
+  preparing,
+
+  /// 검토에서 막혔다. 포인트는 돌려주고 고객센터로 안내한다
+  needsReview,
+}
+
+/// 교환 신청 한 건 (아직 기프티콘이 오지 않은 것)
+class Delivery {
+  const Delivery({
+    required this.id,
+    required this.product,
+    required this.requestedAt,
+    required this.deliverBy,
+    this.status = DeliveryStatus.preparing,
+  });
+
+  final String id;
+  final Product product;
+  final DateTime requestedAt;
+
+  /// 이 날까지 보낸다 (3영업일)
+  final DateTime deliverBy;
+  final DeliveryStatus status;
+}
+
+/// 교환하고 기프티콘이 올 때까지 걸리는 영업일
+const deliveryBusinessDays = 3;
+
+/// [from] 에서 주말을 빼고 [days] 영업일 뒤 (공휴일은 서버 연동 때)
+DateTime addBusinessDays(DateTime from, int days) {
+  var d = DateTime(from.year, from.month, from.day);
+  var left = days;
+  while (left > 0) {
+    d = d.add(const Duration(days: 1));
+    if (d.weekday != DateTime.saturday && d.weekday != DateTime.sunday) {
+      left--;
+    }
+  }
+  return d;
+}
+
 class CouponState {
-  const CouponState({required this.coupons, required this.verified});
+  const CouponState({
+    required this.coupons,
+    required this.verified,
+    this.deliveries = const [],
+  });
 
   final List<Coupon> coupons;
+
+  /// 발송 준비 중·확인이 더 필요한 교환 신청 (기프티콘함 맨 위)
+  final List<Delivery> deliveries;
 
   /// 본인인증 여부 (첫 교환 때 한 번)
   final bool verified;
@@ -178,12 +229,26 @@ class CouponController extends Notifier<CouponState> {
         validUntil: ref.read(clockProvider)().subtract(const Duration(days: 5)),
       ),
     ],
+    deliveries: [
+      // 시안 예시: 검토에서 막힌 교환 ("확인이 더 필요해요")
+      Delivery(
+        id: 'sample-review',
+        product: productById('store-voucher'),
+        requestedAt: ref
+            .read(clockProvider)()
+            .subtract(const Duration(days: 2)),
+        deliverBy: ref.read(clockProvider)().add(const Duration(days: 1)),
+        status: DeliveryStatus.needsReview,
+      ),
+    ],
     verified: false,
   );
 
-  /// 교환. 포인트가 부족하면 null.
+  /// 교환 신청. 포인트가 부족하면 null.
+  /// 포인트는 바로 빠지고, 기프티콘은 [deliveryBusinessDays] 영업일 안에 온다 (발송 준비 중).
+  /// [nextDay] 면 오늘 마감이라 처리만 하루 미룬다.
   /// 서버 연동 시 request_redemption RPC → 공급사 발급 결과로 바꾼다.
-  Coupon? exchange(Product product) {
+  Delivery? exchange(Product product, {bool nextDay = false}) {
     if (!ref
         .read(walletProvider.notifier)
         .spendPoints(
@@ -193,20 +258,46 @@ class CouponController extends Notifier<CouponState> {
         )) {
       return null;
     }
-    final n = state.coupons.length + 1;
-    final coupon = Coupon(
-      id: 'local-$n',
+    final now = ref.read(clockProvider)();
+    final delivery = Delivery(
+      id: 'local-${state.coupons.length + state.deliveries.length + 1}',
       product: product,
-      barcode: '9012 3456 78${n.toString().padLeft(2, '0')}',
-      validUntil: DateTime(2027, 12, 8),
+      requestedAt: now,
+      deliverBy: addBusinessDays(now, deliveryBusinessDays + (nextDay ? 1 : 0)),
     );
-    state = CouponState(coupons: [coupon, ...state.coupons], verified: true);
+    state = CouponState(
+      coupons: state.coupons,
+      deliveries: [delivery, ...state.deliveries],
+      verified: true,
+    );
+    return delivery;
+  }
+
+  /// 공급사가 발급하면 발송 준비 중이 바코드 기프티콘이 된다 (서버 푸시로 들어온다)
+  Coupon? deliver(String deliveryId, {required String barcode}) {
+    final d = state.deliveries.where((x) => x.id == deliveryId).firstOrNull;
+    if (d == null) return null;
+    final coupon = Coupon(
+      id: d.id,
+      product: d.product,
+      barcode: barcode,
+      validUntil: ref.read(clockProvider)().add(const Duration(days: 365)),
+    );
+    state = CouponState(
+      coupons: [coupon, ...state.coupons],
+      deliveries: [
+        for (final x in state.deliveries)
+          if (x.id != deliveryId) x,
+      ],
+      verified: state.verified,
+    );
     return coupon;
   }
 
   void markUsed(String id) {
     state = CouponState(
       coupons: [for (final c in state.coupons) c.id == id ? c.markUsed() : c],
+      deliveries: state.deliveries,
       verified: state.verified,
     );
   }
