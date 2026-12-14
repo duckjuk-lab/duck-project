@@ -21,8 +21,9 @@ class QuizScreen extends ConsumerWidget {
     final state = ref.watch(quizProvider(kind));
     final controller = ref.read(quizProvider(kind).notifier);
     final quiz = controller.quiz;
-    final answered = state.selected != null;
+    final answered = state.answered;
     final correct = state.selected == quiz.answerIndex;
+    final showAnswer = state.showAnswer;
 
     void close() => context.closeFlow(AppRoutes.benefit);
 
@@ -45,17 +46,23 @@ class QuizScreen extends ConsumerWidget {
           SubtleButton(label: '다음에 할게요', onPressed: close),
         ],
       );
+    } else if (showAnswer) {
+      bottom = PrimaryCta(
+        label: '확인',
+        fontSize: AppFontSize.title5,
+        onPressed: close,
+      );
     } else if (answered) {
       bottom = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           PrimaryCta(
-            label: state.retried ? '오늘 다시 풀기를 썼어요' : '광고 보고 다시 풀기',
+            label: '광고 보고 다시 풀기',
             fontSize: AppFontSize.title5,
-            onPressed: state.retried ? null : controller.retry,
+            onPressed: controller.retry,
           ),
           const SizedBox(height: AppSpace.s10),
-          SubtleButton(label: '괜찮아요, 내일 풀게요', onPressed: close),
+          SubtleButton(label: '정답 볼게요', onPressed: controller.reveal),
         ],
       );
     }
@@ -75,7 +82,8 @@ class QuizScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              quiz.category,
+              // 브랜드 퀴즈는 광고임을 밝힌다 (기획서 S12)
+              kind == QuizKind.brand ? '${quiz.category} · 광고' : quiz.category,
               style: AppText.of(
                 AppFontSize.label,
                 weight: W.bold,
@@ -100,6 +108,9 @@ class QuizScreen extends ConsumerWidget {
                     ? _Mark.none
                     : i == state.selected
                     ? (correct ? _Mark.right : _Mark.wrong)
+                    // 틀린 뒤 정답을 확인하면 정답 보기도 표시한다
+                    : showAnswer && i == quiz.answerIndex
+                    ? _Mark.right
                     : _Mark.none,
                 onTap: answered ? null : () => controller.answer(i),
               ),
@@ -114,24 +125,52 @@ class QuizScreen extends ConsumerWidget {
                   color: correct ? AppColors.primaryTint : AppColors.bg,
                   borderRadius: BorderRadius.circular(AppRadius.cardSm),
                 ),
-                child: TitleSub(
-                  title: correct
-                      ? '정답이에요, ${quiz.rewardPoints}P와 먹이 $quizFood개!'
-                      : '아쉽게 틀렸어요',
-                  sub: correct
-                      ? quiz.explanation
-                      : state.retried
-                      ? '내일 새 문제로 다시 만나요.'
-                      : '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.',
-                  titleStyle: AppText.of(AppFontSize.title5, weight: W.heavy),
-                  subStyle: AppText.of(
-                    AppFontSize.label,
-                    color: AppColors.sub,
-                    leading: AppLeading.normal,
-                  ),
-                  gap: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TitleSub(
+                      title: correct
+                          ? '정답이에요, ${quiz.rewardPoints}P와 먹이 $quizFood개!'
+                          : showAnswer
+                          ? '정답은 ${quiz.answerIndex + 1}번 ${quiz.options[quiz.answerIndex]}'
+                          : '아쉽게 틀렸어요',
+                      sub: showAnswer
+                          ? quiz.explanation
+                          : '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.',
+                      titleStyle: AppText.of(
+                        AppFontSize.title5,
+                        weight: W.heavy,
+                      ),
+                      subStyle: AppText.of(
+                        AppFontSize.label,
+                        color: AppColors.sub,
+                        leading: AppLeading.normal,
+                      ),
+                      gap: 6,
+                    ),
+                    if (showAnswer && quiz.source != null) ...[
+                      const SizedBox(height: AppSpace.s6),
+                      Text(
+                        '출처: ${quiz.source}',
+                        style: AppText.of(
+                          AppFontSize.caption2,
+                          color: AppColors.sub,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
+              if (showAnswer) ...[
+                const SizedBox(height: AppSpace.s12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _HelpfulChip(
+                    selected: state.helpful,
+                    onTap: controller.toggleHelpful,
+                  ),
+                ),
+              ],
             ],
           ],
         ),
@@ -142,6 +181,46 @@ class QuizScreen extends ConsumerWidget {
 }
 
 enum _Mark { none, right, wrong }
+
+/// "이 퀴즈 유익했어요" 한 번 누르기 (문제 품질 데이터)
+class _HelpfulChip extends StatelessWidget {
+  const _HelpfulChip({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      child: Pressable(
+        onTap: onTap,
+        height: _helpfulHeight,
+        radius: AppRadius.pill,
+        color: selected ? AppColors.primaryTint : AppColors.surface,
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.border,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14),
+        semanticLabel: '이 퀴즈 유익했어요',
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            selected ? '유익했다고 남겼어요' : '이 퀴즈 유익했어요',
+            style: AppText.of(
+              AppFontSize.label,
+              weight: W.bold,
+              color: selected ? AppColors.primaryStrong : AppColors.sub,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 유익했어요 버튼 높이 (누르는 영역은 48로 넓어진다)
+const _helpfulHeight = 36.0;
 
 class _Option extends StatelessWidget {
   const _Option({

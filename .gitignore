@@ -9,3 +9,6 @@
 .env
 .env.*
 !.env.example
+
+# 웹 시안 배포용 복사본과 Vercel 연결 정보 (tool/deploy_web_demo.sh)
+.deploy/

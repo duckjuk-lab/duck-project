@@ -26,6 +26,7 @@ import '../features/rewards/presentation/ad_bonus_screen.dart';
 import '../features/rewards/presentation/attendance_reward_screen.dart';
 import '../features/rewards/presentation/points_screen.dart';
 import '../features/pet/presentation/pet_grown_screen.dart';
+import '../features/pet/presentation/pet_stage_up_screen.dart';
 import '../features/rewards/presentation/reward_odds_screen.dart';
 import '../features/rewards/presentation/roulette_screen.dart';
 import '../features/invite/presentation/invite_screen.dart';
@@ -54,6 +55,7 @@ abstract final class AppRoutes {
   static const roulette = '/reward/roulette';
   static const rewardOdds = '/reward/odds';
   static const petGrown = '/reward/pet-grown';
+  static const petStageUp = '/reward/pet-stage-up';
   static const interstitialAd = '/ad/interstitial';
   static const invite = '/invite';
   static const pointStation = '/point-station';
@@ -194,6 +196,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.petGrown,
         pageBuilder: (context, state) =>
             _rewardPage(state, const PetGrownScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.petStageUp,
+        pageBuilder: (context, state) =>
+            _rewardPage(state, const PetStageUpScreen()),
       ),
       GoRoute(
         path: AppRoutes.rewardOdds,
