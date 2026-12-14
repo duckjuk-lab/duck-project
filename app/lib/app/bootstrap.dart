@@ -12,6 +12,7 @@ import '../core/session/session.dart';
 import '../features/onboarding/data/consent_repository.dart';
 import '../firebase_options.dart';
 import 'app.dart';
+import 'gallery.dart';
 
 /// 앱 시작 시 한 번 실행되는 초기화.
 ///
@@ -40,6 +41,12 @@ Future<void> bootstrap() async {
     );
   } else {
     debugPrint('[bootstrap] SUPABASE_URL 미설정 — 서버 기능 없이 실행합니다.');
+  }
+
+  // 둘러보기 웹에서 #/gallery 로 열면 모든 화면을 한 페이지에 모아 보여 준다
+  if (Env.demo && Uri.base.fragment.startsWith('/gallery')) {
+    runApp(const GalleryApp());
+    return;
   }
 
   // 로그인·온보딩 상태는 기기에 저장해 다시 열어도 유지한다

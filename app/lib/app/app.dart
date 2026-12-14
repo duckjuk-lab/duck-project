@@ -5,23 +5,66 @@ import 'phone_frame.dart';
 import 'router.dart';
 import 'theme.dart';
 
+/// 앱 화면 크기를 고정할 때 (화면 모음에서 작은 폰으로 그릴 때). null 이면 기기 크기.
+final appViewSizeProvider = Provider<Size?>((ref) => null);
+
 class DuckApp extends ConsumerWidget {
   const DuckApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final viewSize = ref.watch(appViewSizeProvider);
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: '덕분에',
       theme: buildAppTheme(),
-      routerConfig: ref.watch(routerProvider),
+      routerDelegate: router.routerDelegate,
+      routeInformationParser: router.routeInformationParser,
+      // 화면 모음에서는 칸마다 앱이 따로 돌아서, 브라우저 주소를 바꾸지 않게 한다
+      routeInformationProvider: viewSize == null
+          ? router.routeInformationProvider
+          : _QuietRouteInformation(router.routeInformationProvider),
+      backButtonDispatcher: router.backButtonDispatcher,
       debugShowCheckedModeBanner: false,
       // 시스템 글자 크기는 1.3배까지만 따른다. 그 이상은 고정 높이 카드가 깨진다.
-      builder: (context, child) => PhoneFrame(
-        child: MediaQuery.withClampedTextScaling(
+      builder: (context, child) {
+        final app = MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.3,
           child: child!,
-        ),
-      ),
+        );
+        if (viewSize == null) return PhoneFrame(child: app);
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            size: viewSize,
+            padding: EdgeInsets.zero,
+            viewPadding: EdgeInsets.zero,
+            viewInsets: EdgeInsets.zero,
+          ),
+          child: app,
+        );
+      },
     );
   }
+}
+
+/// 브라우저 주소에 화면 경로를 적지 않는 RouteInformationProvider
+class _QuietRouteInformation extends RouteInformationProvider {
+  _QuietRouteInformation(this._inner);
+
+  final RouteInformationProvider _inner;
+
+  @override
+  RouteInformation get value => _inner.value;
+
+  @override
+  void addListener(VoidCallback listener) => _inner.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _inner.removeListener(listener);
+
+  @override
+  void routerReportsNewRouteInformation(
+    RouteInformation routeInformation, {
+    RouteInformationReportingType type = RouteInformationReportingType.none,
+  }) {}
 }
