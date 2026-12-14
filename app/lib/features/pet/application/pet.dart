@@ -203,6 +203,15 @@ class PetController extends Notifier<PetState> {
     return true;
   }
 
+  /// 온보딩 첫 먹이: 지갑 먹이를 쓰지 않고 한 번 준다 (첫 성공 경험)
+  void welcomeFeed() {
+    state = state.copyWith(
+      totalFed: state.totalFed + 1,
+      lastFedAt: ref.read(clockProvider)(),
+      fedToday: state.fedToday + 1,
+    );
+  }
+
   void adopt({required PetSpecies species, required String name}) {
     state = state.copyWith(species: species, name: name);
   }

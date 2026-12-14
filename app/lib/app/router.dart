@@ -10,7 +10,9 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/my/presentation/my_screen.dart';
 import '../features/onboarding/application/onboarding.dart';
+import '../features/onboarding/presentation/first_feed_screen.dart';
 import '../features/onboarding/presentation/first_point_screen.dart';
+import '../features/onboarding/presentation/notify_ask_screen.dart';
 import '../features/onboarding/presentation/guardian_screen.dart';
 import '../features/onboarding/presentation/login_screen.dart';
 import '../features/onboarding/presentation/pet_pick_screen.dart';
@@ -40,7 +42,9 @@ abstract final class AppRoutes {
   static const terms = '/onboarding/terms';
   static const guardian = '/onboarding/guardian';
   static const petPick = '/onboarding/pet';
+  static const firstFeed = '/onboarding/feed';
   static const firstPoint = '/onboarding/start';
+  static const notifyAsk = '/onboarding/notify';
 
   // 하단 탭
   static const home = '/home';
@@ -78,7 +82,9 @@ const onboardingPaths = {
   AppRoutes.terms,
   AppRoutes.guardian,
   AppRoutes.petPick,
+  AppRoutes.firstFeed,
   AppRoutes.firstPoint,
+  AppRoutes.notifyAsk,
 };
 
 /// 세션에 맞는 화면으로 보낸다. 그대로 두면 null.
@@ -130,8 +136,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PetPickScreen(),
       ),
       GoRoute(
+        path: AppRoutes.firstFeed,
+        builder: (context, state) => const FirstFeedScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.firstPoint,
         builder: (context, state) => const FirstPointScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifyAsk,
+        builder: (context, state) => const NotifyAskScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),

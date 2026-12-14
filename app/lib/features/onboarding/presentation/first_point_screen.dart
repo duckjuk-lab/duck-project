@@ -11,13 +11,12 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
-import '../../../core/session/session.dart';
 import '../../../core/korean.dart';
 import '../../pet/application/pet.dart';
 import '../application/onboarding.dart';
 import '../../rewards/application/attendance.dart';
 
-/// 첫 출석 보상 (시안 OnbFirstPoint, 4/4)
+/// 첫 출석 보상 (시안 OnbFirstPoint). 다음은 알림 허용 안내.
 class FirstPointScreen extends ConsumerStatefulWidget {
   const FirstPointScreen({super.key});
 
@@ -43,9 +42,8 @@ class _FirstPointScreenState extends ConsumerState<FirstPointScreen> {
       return;
     }
     if (!mounted) return;
-    // 온보딩을 마친 기록을 남기면 다시는 온보딩을 보여 주지 않는다
-    ref.read(sessionProvider.notifier).finishOnboarding();
-    context.go(AppRoutes.home);
+    // 마지막으로 알림 허용을 묻고 온보딩을 마친다
+    context.go(AppRoutes.notifyAsk);
   }
 
   @override
