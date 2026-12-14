@@ -11,6 +11,7 @@ import '../features/quiz/application/quiz.dart';
 import '../features/redemption/application/catalog.dart';
 import '../features/redemption/application/goal.dart';
 import '../features/rewards/application/attendance.dart';
+import '../features/rewards/application/roulette.dart';
 import '../features/rewards/application/wallet.dart';
 import 'app.dart';
 import 'router.dart';
@@ -147,11 +148,43 @@ final gallerySections = [
     GalleryEntry(
       '목표 상품 모으는 중',
       AppRoutes.home,
-      note: '포인트 카드 아래 목표 진행',
+      note: '목표 진행 + 더기가 충전소 미션 하나 추천',
       overrides: () => [
         goalProvider.overrideWith(_GiftCardGoal.new),
         walletProvider.overrideWith(_LowWallet.new),
+        attendanceProvider.overrideWith(_Attended.new),
       ],
+    ),
+    GalleryEntry(
+      '목표 상품을 교환한 뒤',
+      AppRoutes.home,
+      note: '포인트 카드에 다음 목표 고르기',
+      overrides: () => [
+        goalReachedProvider.overrideWith(_ReachedAmericano.new),
+      ],
+    ),
+    GalleryEntry(
+      '룰렛 확률이 바뀐 날',
+      AppRoutes.roulette,
+      note: '서버가 판단하면 켜져요',
+      overrides: () => [_oddsChanged],
+    ),
+    GalleryEntry(
+      '확률표 (바뀐 날)',
+      AppRoutes.rewardOdds,
+      note: '오늘 확률 + 평소 확률',
+      overrides: () => [_oddsChanged],
+    ),
+    const GalleryEntry(
+      '리뷰 요청 (단계 업)',
+      AppRoutes.petStageUp,
+      note: '계속하기를 누르면 스토어 리뷰 창 자리',
+    ),
+    GalleryEntry(
+      '리뷰 요청 (14일 연속 출석)',
+      AppRoutes.attendanceReward,
+      note: '닫기(X)를 누르면 스토어 리뷰 창 자리',
+      overrides: () => [attendanceProvider.overrideWith(_Streak14.new)],
     ),
     GalleryEntry(
       '포인트가 모자란 교환',
@@ -204,6 +237,28 @@ class _MissedYesterday extends AttendanceController {
   @override
   AttendanceState build() =>
       const AttendanceState(streak: 0, attendedToday: false, brokenStreak: 12);
+}
+
+/// 룰렛 확률을 낮춘 날
+final _oddsChanged = rouletteOddsProvider.overrideWithValue(
+  const RouletteOddsState(changedToday: true),
+);
+
+class _Attended extends AttendanceController {
+  @override
+  AttendanceState build() =>
+      const AttendanceState(streak: 5, attendedToday: true);
+}
+
+class _Streak14 extends AttendanceController {
+  @override
+  AttendanceState build() =>
+      const AttendanceState(streak: 14, attendedToday: true);
+}
+
+class _ReachedAmericano extends GoalReachedController {
+  @override
+  String? build() => 'iced-americano';
 }
 
 class _GiftCardGoal extends GoalController {
