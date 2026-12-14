@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/router.dart';
+import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
@@ -28,11 +29,11 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
   final _cardKey = GlobalKey();
   bool _sharing = false;
 
-  Future<void> _share(PetState pet) async {
+  Future<void> _share(PetState pet, int? days) async {
     setState(() => _sharing = true);
     final text =
         '${josa(pet.name, '가', '이')} ${josa(pet.stageName, '가', '이')} 됐어요! '
-        '덕분에에서 같이 펫 키워요.';
+        '${days == null ? '' : '함께한 지 $days일, '}덕분에에서 같이 펫 키워요.';
     try {
       final boundary =
           _cardKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -62,6 +63,7 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
   @override
   Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
+    final days = pet.daysTogether(ref.watch(clockProvider)());
     final next = pet.stage < petStages ? petStageNames[pet.stage] : null;
     final title =
         '${josa(pet.name, '가', '이')} ${josa(pet.stageName, '가', '이')} 됐어요!';
@@ -120,7 +122,9 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
                       ),
                       const SizedBox(height: AppSpace.s20),
                       Text(
-                        '${pet.stage}단계',
+                        days == null
+                            ? '${pet.stage}단계'
+                            : '${pet.stage}단계 · 함께한 지 $days일',
                         style: AppText.of(
                           AppFontSize.label,
                           weight: W.heavy,
@@ -180,7 +184,7 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
           children: [
             PrimaryCta(
               label: '사진 공유하기',
-              onPressed: _sharing ? null : () => _share(pet),
+              onPressed: _sharing ? null : () => _share(pet, days),
             ),
             const SizedBox(height: AppSpace.s10),
             SubtleButton(label: '계속하기', onPressed: close),
