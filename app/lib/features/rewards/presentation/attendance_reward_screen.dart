@@ -15,6 +15,8 @@ import '../../../core/korean.dart';
 import '../../pet/application/pet.dart';
 import '../application/attendance.dart';
 import 'feed_now.dart';
+import '../../review/presentation/ask_review.dart';
+import '../../review/application/review_prompt.dart';
 
 /// 출석 결과 (시안 Reward)
 class AttendanceRewardScreen extends ConsumerWidget {
@@ -33,7 +35,13 @@ class AttendanceRewardScreen extends ConsumerWidget {
     return HapticOnShow(
       child: FlowScaffold(
         leading: FlowLeading.close,
-        onLeading: () => context.closeFlow(),
+        onLeading: () async {
+          // 14일 연속 출석 보상을 닫을 때 리뷰를 물을 수 있다 (기획서 3-13)
+          if (day == reviewStreakDay) {
+            await askReviewIfDue(context, ref, ReviewMoment.streak14);
+          }
+          if (context.mounted) context.closeFlow();
+        },
         body: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpace.s20,

@@ -15,6 +15,8 @@ import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
 import '../../rewards/application/reward_rules.dart';
 import '../application/pet.dart';
+import '../../review/presentation/ask_review.dart';
+import '../../review/application/review_prompt.dart';
 
 /// 성장 단계가 오른 순간 (기획서 P0-6). 먹이 2,000개라는 긴 목표 중간에 "해냈다" 순간을 만든다.
 /// 마지막 단계(다 자람)는 [PetGrownScreen] 이 맡는다.
@@ -72,7 +74,13 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
               '${formatNumber(pet.foodToGrow)}개만 더 먹으면 다 자라요!'
         : '먹이 ${formatNumber(foodPerStage)}개를 다 먹었어요. 다음은 $next!';
 
-    void close() => context.closeFlow(AppRoutes.pet);
+    Future<void> close() async {
+      // 2단계 이상 단계 업을 닫을 때 리뷰를 물을 수 있다 (기획서 3-13)
+      if (pet.stage >= 2) {
+        await askReviewIfDue(context, ref, ReviewMoment.stageUp);
+      }
+      if (context.mounted) context.closeFlow(AppRoutes.pet);
+    }
 
     return HapticOnShow(
       child: FlowScaffold(

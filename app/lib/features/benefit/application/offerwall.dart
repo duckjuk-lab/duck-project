@@ -52,6 +52,7 @@ class Offer {
     this.cautions = const [],
     this.payout = '보통 10분 안에 들어와요',
     this.isNew = false,
+    this.shortName,
   });
 
   final String id;
@@ -78,6 +79,11 @@ class Offer {
 
   /// 새로 들어온 미션
   final bool isNew;
+
+  /// 말풍선처럼 좁은 곳에 쓰는 짧은 이름 (`펫보험 견적 하나면 바로 모여요`)
+  final String? shortName;
+
+  String get short => shortName ?? title;
 
   int get points => offerUserPoints(advertiserWon);
 
@@ -277,6 +283,7 @@ const sampleOffers = [
     tile: AppColors.tileLilac,
     hint: '신청만 하면 돼요',
     title: '펫보험 무료 견적 받기',
+    shortName: '펫보험 견적',
     advertiserWon: 10000,
     minutes: 3,
     steps: ['참여하기를 누르고 견적 페이지로 이동', '반려동물 정보와 연락처 입력', '견적 신청을 마치면 확인해요'],
@@ -291,6 +298,7 @@ const sampleOffers = [
     tile: AppColors.tileMint,
     hint: '가입하면 바로 들어와요',
     title: '반려용품몰 회원가입',
+    shortName: '반려용품몰 가입',
     advertiserWon: 1000,
     minutes: 2,
     steps: _signUpSteps,
@@ -303,6 +311,7 @@ const sampleOffers = [
     tile: AppColors.tilePowder,
     hint: '설치하고 열어 보면 돼요',
     title: '가계부 앱 설치하기',
+    shortName: '가계부 앱 설치',
     advertiserWon: 200,
     minutes: 1,
     steps: _installSteps,
@@ -315,6 +324,7 @@ const sampleOffers = [
     tile: AppColors.tileYellow,
     hint: '계좌를 만들면 돼요',
     title: '모바일 은행 계좌 개설',
+    shortName: '은행 계좌 개설',
     advertiserWon: 30000,
     minutes: 10,
     steps: ['참여하기를 누르고 은행 앱 설치', '본인 명의로 계좌 개설', '개설을 마치면 확인해요'],
@@ -328,6 +338,7 @@ const sampleOffers = [
     tile: AppColors.tileSky,
     hint: '가입하면 바로 들어와요',
     title: '동물병원 예약 앱 회원가입',
+    shortName: '병원 예약 앱 가입',
     advertiserWon: 1800,
     minutes: 2,
     steps: _signUpSteps,
@@ -341,6 +352,7 @@ const sampleOffers = [
     tile: AppColors.tileLatte,
     hint: '첫 구매하면 돼요',
     title: '사료 정기배송 첫 주문',
+    shortName: '사료 첫 주문',
     advertiserWon: 5000,
     minutes: 5,
     steps: ['참여하기를 누르고 쇼핑몰로 이동', '1만 원 이상 첫 주문', '구매가 확정되면 확인해요'],
@@ -354,6 +366,7 @@ const sampleOffers = [
     tile: AppColors.tileMint,
     hint: '설치하고 열어 보면 돼요',
     title: '산책 기록 앱 설치하기',
+    shortName: '산책 앱 설치',
     advertiserWon: 200,
     minutes: 1,
     steps: _installSteps,
@@ -366,6 +379,7 @@ const sampleOffers = [
     tile: AppColors.tileRose,
     hint: '설문에 답하면 돼요',
     title: '반려생활 설문 참여하기',
+    shortName: '설문',
     advertiserWon: 500,
     minutes: 3,
     steps: ['참여하기를 누르고 설문 페이지로 이동', '질문 10개에 답하기', '제출하면 확인해요'],
@@ -378,6 +392,7 @@ const sampleOffers = [
     tile: AppColors.tileRose,
     hint: '설치하고 열어 보면 돼요',
     title: '편의점 할인 앱 설치하기',
+    shortName: '편의점 앱 설치',
     advertiserWon: 200,
     minutes: 1,
     steps: _installSteps,

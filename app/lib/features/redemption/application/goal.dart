@@ -6,15 +6,35 @@ class GoalController extends Notifier<String?> {
   @override
   String? build() => null;
 
-  void set(String productId) => state = productId;
+  void set(String productId) {
+    state = productId;
+    ref.read(goalReachedProvider.notifier).clear();
+  }
 
   void clear() => state = null;
 
   /// 목표 상품을 교환했으면 비운다
   void exchanged(String productId) {
-    if (state == productId) state = null;
+    if (state != productId) return;
+    state = null;
+    ref.read(goalReachedProvider.notifier).reached(productId);
   }
 }
+
+/// 방금 교환한 목표 상품 (기획서 3-2 "목표 상품 다음 단계").
+/// 홈 포인트 카드가 `다음 목표를 골라 볼까요?` 를 보여 주고, 새 목표를 정하면 비운다.
+class GoalReachedController extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void reached(String productId) => state = productId;
+
+  void clear() => state = null;
+}
+
+final goalReachedProvider = NotifierProvider<GoalReachedController, String?>(
+  GoalReachedController.new,
+);
 
 final goalProvider = NotifierProvider<GoalController, String?>(
   GoalController.new,
