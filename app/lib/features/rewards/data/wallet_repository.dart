@@ -69,8 +69,8 @@ class WalletSnapshot {
 /// 원장 `source` 를 내역에 보일 이름으로
 String ledgerTitle(String source) => switch (source) {
   'mission' => '미션 보상',
-  'redemption' => '기프티콘 교환',
-  'redemption_refund' => '교환 취소 환불',
+  'redemption' => PointTitle.exchange,
+  'redemption_refund' => '${PointTitle.exchange} 취소',
   'provider' => '광고·제휴 적립',
   'admin' => '운영 지급',
   _ => '포인트 변동',

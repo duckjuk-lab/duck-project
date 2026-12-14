@@ -14,16 +14,33 @@ import 'reward_rules.dart';
 /// 서버가 없으면(테스트, SUPABASE_URL 미설정) 시안 예시 값으로 시작한다.
 /// [WalletController.earn] 등 앱 안 지급은 아직 서버에 저장되지 않는다
 /// (포인트 지급은 광고 공급사 검증 뒤 서버가 한다).
+/// 포인트 내역 항목 이름. 화면마다 다르게 부르지 않도록 여기 것만 쓴다 (기획서 3-7).
+abstract final class PointTitle {
+  static const attendance = '출석';
+  static const attendanceBox = '출석 상자';
+  static const quiz = '퀴즈';
+  static const adBonus = '광고 보너스';
+  static const roulette = '룰렛';
+  static const station = '충전소';
+  static const exchange = '교환';
+}
+
 /// 포인트 내역 한 줄
 class PointEntry {
   const PointEntry({
     required this.at,
     required this.title,
     required this.points,
+    this.detail,
   });
 
   final DateTime at;
+
+  /// 항목 이름 ([PointTitle])
   final String title;
+
+  /// 무엇을 했는지 한마디 (예: 교환한 상품, 충전소 미션). 시간 옆에 작게.
+  final String? detail;
 
   /// 적립은 +, 사용은 -
   final int points;
@@ -132,33 +149,48 @@ class WalletController extends Notifier<WalletState> {
       history: [
         PointEntry(
           at: today.add(const Duration(minutes: 40)),
-          title: '광고 보너스',
+          title: PointTitle.adBonus,
           points: 3,
         ),
         PointEntry(
           at: today.add(const Duration(minutes: 22)),
-          title: '오늘의 퀴즈',
+          title: PointTitle.quiz,
+          detail: '오늘의 퀴즈',
           points: quizPoints,
         ),
-        PointEntry(at: today, title: '출석체크', points: attendancePoints),
-        PointEntry(at: daysAgo(1, 21, 4), title: '광고 보너스', points: 2),
         PointEntry(
-          at: daysAgo(1, 8, 30),
-          title: '출석체크',
+          at: today,
+          title: PointTitle.attendance,
           points: attendancePoints,
         ),
-        PointEntry(at: daysAgo(2, 19, 45), title: '카페 라떼 T 교환', points: -5200),
-        PointEntry(at: daysAgo(2, 12, 10), title: '펫보험 무료 견적 받기', points: 3000),
+        PointEntry(at: daysAgo(1, 21, 4), title: PointTitle.adBonus, points: 2),
+        PointEntry(
+          at: daysAgo(1, 8, 30),
+          title: PointTitle.attendance,
+          points: attendancePoints,
+        ),
+        PointEntry(
+          at: daysAgo(2, 19, 45),
+          title: PointTitle.exchange,
+          detail: '카페 라떼 T',
+          points: -5200,
+        ),
+        PointEntry(
+          at: daysAgo(2, 12, 10),
+          title: PointTitle.station,
+          detail: '펫보험 무료 견적 받기',
+          points: 3000,
+        ),
         PointEntry(
           at: daysAgo(2, 8, 2),
-          title: '출석체크',
+          title: PointTitle.attendance,
           points: attendancePoints,
         ),
       ],
     );
   }
 
-  void earn({int points = 0, int food = 0, String? title}) {
+  void earn({int points = 0, int food = 0, String? title, String? detail}) {
     state = state.copyWith(
       points: state.points + points,
       pointsToday: state.pointsToday + points,
@@ -166,22 +198,26 @@ class WalletController extends Notifier<WalletState> {
       foodToday: state.foodToday + food,
       history: points == 0
           ? null
-          : [_entry(title ?? '적립', points), ...state.history],
+          : [_entry(title ?? '적립', points, detail), ...state.history],
     );
   }
 
   /// 포인트가 부족하면 false
-  bool spendPoints(int amount, {String title = '포인트 사용'}) {
+  bool spendPoints(int amount, {String title = '포인트 사용', String? detail}) {
     if (state.points < amount) return false;
     state = state.copyWith(
       points: state.points - amount,
-      history: [_entry(title, -amount), ...state.history],
+      history: [_entry(title, -amount, detail), ...state.history],
     );
     return true;
   }
 
-  PointEntry _entry(String title, int points) =>
-      PointEntry(at: ref.read(clockProvider)(), title: title, points: points);
+  PointEntry _entry(String title, int points, String? detail) => PointEntry(
+    at: ref.read(clockProvider)(),
+    title: title,
+    points: points,
+    detail: detail,
+  );
 
   /// 먹이가 없으면 false
   bool useFood() {

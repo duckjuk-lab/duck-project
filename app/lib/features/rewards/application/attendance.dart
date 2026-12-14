@@ -42,11 +42,16 @@ class AttendanceController extends Notifier<AttendanceState> {
     final streak = state.streak + 1;
     state = AttendanceState(streak: streak, attendedToday: true);
     final wallet = ref.read(walletProvider.notifier)
-      ..earn(points: attendancePoints, food: attendanceFood, title: '출석체크');
+      ..earn(
+        points: attendancePoints,
+        food: attendanceFood,
+        title: PointTitle.attendance,
+      );
     if (streak % attendanceCycle == 0) {
       wallet.earn(
         points: attendanceGiftPoints,
-        title: '$attendanceCycle일 출석 상자',
+        title: PointTitle.attendanceBox,
+        detail: '$attendanceCycle일 연속',
       );
     }
     return true;
@@ -63,7 +68,11 @@ class AttendanceController extends Notifier<AttendanceState> {
     );
     ref
         .read(walletProvider.notifier)
-        .earn(points: attendanceGiftPoints, title: '출석 상자 2배');
+        .earn(
+          points: attendanceGiftPoints,
+          title: PointTitle.attendanceBox,
+          detail: '광고 보고 2배',
+        );
     return true;
   }
 }
