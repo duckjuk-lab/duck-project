@@ -7,6 +7,9 @@ import 'package:duck_app/core/session/session.dart';
 import 'package:duck_app/features/rewards/application/attendance.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
+import 'package:duck_app/features/quiz/application/quiz.dart';
+import 'package:duck_app/features/redemption/application/goal.dart';
+import 'package:duck_app/features/today/application/today_tasks.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:flutter/widgets.dart';
@@ -57,6 +60,7 @@ Future<void> _pumpApp(
   List<Override> overrides = const [],
   SessionState session = _onboarded,
   SessionStore? store,
+  DateTime? now,
 }) async {
   // 시안 기준 화면 (390 x 844)
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -66,7 +70,7 @@ Future<void> _pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        clockProvider.overrideWithValue(() => _now),
+        clockProvider.overrideWithValue(() => now ?? _now),
         sessionStoreProvider.overrideWithValue(
           store ?? MemorySessionStore(session),
         ),
@@ -196,7 +200,7 @@ void main() {
 
     await _tap(tester, '먹이 주기');
     expect(find.text('1,500원 기프티콘'), findsOneWidget);
-    expect(find.text('기프티콘함으로 보내 드렸어요'), findsOneWidget);
+    expect(find.text('3영업일 안에 기프티콘함으로 보내 드려요'), findsOneWidget);
   });
 
   testWidgets('퀴즈를 맞히면 포인트가 쌓이고, 포인트로 상품을 교환한다', (tester) async {
@@ -212,15 +216,16 @@ void main() {
     expect(find.text('7,781P'), findsOneWidget);
     await _tap(tester, '본인인증하고 교환하기');
     // 확인 시트에서 한 번 더 누른다
-    expect(find.text('교환하면 포인트가 바로 빠지고, 기프티콘함에 들어가요.'), findsOneWidget);
+    expect(find.text('포인트는 바로 빠지고, 3영업일 안에 기프티콘함으로 보내 드려요.'), findsOneWidget);
     // 화면 제목에도 '교환하기' 가 있어 시트 버튼(마지막)을 누른다
     await tester.tap(find.text('교환하기').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('기프티콘'), findsOneWidget);
-    await _tap(tester, '사용 완료로 표시하기');
-    await _tap(tester, '사용 완료로 표시');
-    expect(find.text('7,781P'), findsOneWidget);
+    // 바로 바코드가 아니라 기프티콘함 맨 위에 "발송 준비 중" (3영업일, 주말 빼고)
+    expect(find.text('기프티콘함'), findsOneWidget);
+    expect(find.text('발송 준비 중'), findsOneWidget);
+    expect(find.text('12월 14일까지 보내 드려요. 오면 알림으로 알려 드릴게요.'), findsOneWidget);
+    expect(find.text('7,781P'), findsNothing);
   });
 
   testWidgets('MY 에서 포인트 내역과 기프티콘함을 연다', (tester) async {
@@ -425,5 +430,84 @@ void main() {
     await _tap(tester, '알림 받기');
     expect(asked, 1);
     expect(store.load(), _onboarded);
+  });
+
+  testWidgets('오늘 할 일 4칸을 다 하면 오늘 상자에서 먹이를 받는다', (tester) async {
+    // 점심 밥 시간. 시안 예시는 오늘 광고를 이미 3번 봤다
+    await _pumpApp(tester, now: DateTime(2026, 12, 9, 12));
+    expect(find.text('오늘 할 일 1/4'), findsOneWidget);
+    expect(find.text('지금 점심밥 시간'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    container.read(attendanceProvider.notifier).attend();
+    container.read(quizProvider(QuizKind.daily).notifier).answer(1);
+    container.read(petProvider.notifier).feed();
+    await tester.pumpAndSettle();
+    expect(find.text('점심밥 먹었어요'), findsOneWidget);
+    expect(find.text('오늘 할 일 4/4'), findsOneWidget);
+
+    final food = container.read(walletProvider).food;
+    await _tap(tester, '상자 열기');
+    expect(container.read(walletProvider).food, food + todayBoxFood);
+    expect(find.text('오늘 상자를 열었어요. 내일 또 만나요!'), findsOneWidget);
+  });
+
+  testWidgets('목표 상품을 정하면 홈 포인트 카드에 진행이 보인다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(
+      container
+          .read(routerProvider)
+          .push(AppRoutes.exchange('gift-card-10000')),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, '목표로 정하기');
+    expect(find.text('목표에서 빼기'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('뒤로'));
+    await tester.pumpAndSettle();
+
+    // 12,480P 라 1만 원 상품권은 바로 바꿀 수 있다
+    expect(find.text('지금 바꿀 수 있어요'), findsOneWidget);
+  });
+
+  testWidgets('광고가 모자라면 이유와 함께 광고 보기를 안내한다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [
+        exchangeGateProvider.overrideWithValue(
+          const ExchangeGateState(ExchangeGate.needAds, adsNeeded: 2),
+        ),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(
+      container.read(routerProvider).push(AppRoutes.exchange('iced-americano')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('광고 2번 더 보면 교환할 수 있어요'), findsOneWidget);
+    expect(find.text('광고 보기'), findsOneWidget);
+  });
+
+  testWidgets('MY 고객센터에서 자주 묻는 질문을 펼치고 1:1 문의를 보낸다', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('MY'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '고객센터');
+
+    await _tap(tester, '기프티콘은 언제 오나요?');
+    expect(find.textContaining('3영업일 안에'), findsOneWidget);
+
+    await _tap(tester, '1:1 문의하기');
+    await _tap(tester, '교환·기프티콘');
+    await tester.enterText(find.byType(EditableText), '기프티콘이 아직 안 왔어요');
+    await tester.pumpAndSettle();
+    await _tap(tester, '보내기');
+    expect(find.text('자주 묻는 질문'), findsOneWidget);
   });
 }
