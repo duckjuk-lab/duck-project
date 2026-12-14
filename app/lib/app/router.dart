@@ -109,6 +109,9 @@ String? sessionRedirect(SessionState session, String location) {
   return null;
 }
 
+/// 화면 모음(갤러리)에서 칸마다 처음 열 화면. null 이면 홈부터, 웹 주소가 있으면 그 화면부터.
+final initialLocationProvider = Provider<String?>((ref) => null);
+
 final routerProvider = Provider<GoRouter>((ref) {
   // 로그인·온보딩 상태가 바뀌면 redirect 를 다시 계산한다
   final refresh = ValueNotifier(0);
@@ -117,7 +120,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: AppRoutes.home,
+    initialLocation: ref.read(initialLocationProvider) ?? AppRoutes.home,
+    // 화면 모음에서는 브라우저 주소(#/gallery)가 아니라 칸마다 정한 화면부터
+    overridePlatformDefaultLocation: ref.read(initialLocationProvider) != null,
     refreshListenable: refresh,
     redirect: (context, state) =>
         sessionRedirect(ref.read(sessionProvider), state.matchedLocation),
