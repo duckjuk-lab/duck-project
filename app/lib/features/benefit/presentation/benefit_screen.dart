@@ -18,6 +18,7 @@ import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/presentation/watch_ad.dart';
+import '../../rewards/presentation/attend_flow.dart';
 import '../../../core/korean.dart';
 import '../../../core/design/feedback.dart';
 
@@ -364,10 +365,7 @@ class _AttendanceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final attendance = ref.watch(attendanceProvider);
     return Pressable(
-      onTap: () {
-        ref.read(attendanceProvider.notifier).attend();
-        context.push(AppRoutes.attendanceReward);
-      },
+      onTap: () => startAttendance(context, ref),
       color: AppColors.surface,
       radius: AppRadius.cardLg,
       padding: const EdgeInsets.all(AppSpace.cardPad),

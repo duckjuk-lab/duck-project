@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
 import 'reward_rules.dart';
 import 'wallet.dart';
 
@@ -10,6 +11,9 @@ class AttendanceState {
     required this.streak,
     required this.attendedToday,
     this.giftDoubled = false,
+    this.brokenStreak = 0,
+    this.lastProtectedAt,
+    this.protectedToday = false,
   });
 
   /// 이어서 출석한 날 수 (오늘 출석했으면 오늘 포함)
@@ -18,6 +22,34 @@ class AttendanceState {
 
   /// 오늘 상자 포인트를 광고 보고 2배로 받았는지
   final bool giftDoubled;
+
+  /// 어제 하루 빠져서 끊긴 연속 일수. 0이면 끊기지 않았다 (이틀 이상 빠지면 서버가 0으로).
+  /// 끊긴 동안 [streak] 은 0 이다.
+  final int brokenStreak;
+
+  /// 마지막으로 연속을 지킨 때 ([streakProtectEvery] 에 한 번)
+  final DateTime? lastProtectedAt;
+
+  /// 오늘 광고 보고 연속을 지켰는지 (출석 보상 화면 문구)
+  final bool protectedToday;
+
+  /// 연속 지키기를 다시 쓸 수 있는 날. null 이면 지금 쓸 수 있다.
+  DateTime? nextProtectOn(DateTime now) {
+    final last = lastProtectedAt;
+    if (last == null) return null;
+    final next = DateTime(
+      last.year,
+      last.month,
+      last.day,
+    ).add(streakProtectEvery);
+    return now.isBefore(next) ? next : null;
+  }
+
+  /// 어제 끊긴 연속을 광고 보고 지킬 수 있는지
+  bool canProtect(DateTime now) =>
+      !attendedToday &&
+      brokenStreak >= streakProtectMinDays &&
+      nextProtectOn(now) == null;
 
   /// 오늘 출석으로 상자를 열었는지 (7일째마다)
   bool get giftToday =>
@@ -35,12 +67,27 @@ class AttendanceController extends Notifier<AttendanceState> {
   AttendanceState build() =>
       const AttendanceState(streak: 3, attendedToday: false);
 
-  /// 출석 처리. 이미 했으면 false.
+  /// 출석 처리. 이미 했으면 false. 어제 끊겼으면 1일째부터 새로 시작한다.
   /// 서버 연동 시 claim_mission('daily_checkin') 결과로 바꾼다.
-  bool attend() {
+  bool attend() => _attend(from: state.streak, protected: false);
+
+  /// 광고 보고 어제 끊긴 연속을 지키고 출석 (기획서 3-2 스트릭 지키기).
+  /// 빠진 날 보상은 주지 않고 연속 일수만 잇는다. 못 쓰면 false.
+  bool protectAndAttend() {
+    final now = ref.read(clockProvider)();
+    if (!state.canProtect(now)) return false;
+    return _attend(from: state.brokenStreak, protected: true, at: now);
+  }
+
+  bool _attend({required int from, required bool protected, DateTime? at}) {
     if (state.attendedToday) return false;
-    final streak = state.streak + 1;
-    state = AttendanceState(streak: streak, attendedToday: true);
+    final streak = from + 1;
+    state = AttendanceState(
+      streak: streak,
+      attendedToday: true,
+      lastProtectedAt: protected ? at : state.lastProtectedAt,
+      protectedToday: protected,
+    );
     final wallet = ref.read(walletProvider.notifier)
       ..earn(
         points: attendancePoints,
@@ -65,6 +112,8 @@ class AttendanceController extends Notifier<AttendanceState> {
       streak: state.streak,
       attendedToday: true,
       giftDoubled: true,
+      lastProtectedAt: state.lastProtectedAt,
+      protectedToday: state.protectedToday,
     );
     ref
         .read(walletProvider.notifier)

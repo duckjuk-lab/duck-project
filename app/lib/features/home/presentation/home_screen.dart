@@ -15,7 +15,9 @@ import '../../../core/korean.dart';
 import '../../pet/presentation/pet_news.dart';
 import '../../redemption/application/catalog.dart';
 import '../../redemption/application/goal.dart';
+import '../../today/application/today_tasks.dart';
 import '../../today/presentation/today_tasks_view.dart';
+import '../../rewards/presentation/attend_flow.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
 import '../../benefit/application/offerwall.dart';
@@ -147,11 +149,12 @@ class _TopArea extends ConsumerWidget {
     quizProvider(QuizKind.daily).select((q) => q.selected != null),
   );
   final now = ref.watch(clockProvider)();
+  final tasksLeft =
+      ref.watch(todayTasksProvider).length - ref.watch(todayDoneProvider);
+  final boxOpened = ref.watch(todayBoxProvider);
+  void openPet() => context.go(AppRoutes.pet);
 
-  void attend() {
-    ref.read(attendanceProvider.notifier).attend();
-    context.push(AppRoutes.attendanceReward);
-  }
+  void attend() => startAttendance(context, ref);
 
   void openQuiz() => context.push(AppRoutes.quiz(QuizKind.daily));
 
@@ -159,13 +162,23 @@ class _TopArea extends ConsumerWidget {
     return (message: '출석하면 먹이 $attendanceFood개, 오늘도 와 줘서 고마워요', onTap: attend);
   }
   if (ad.reachedLimit) {
-    return quizDone
-        ? (message: '오늘 다 했어요, 최고!', onTap: () => context.go(AppRoutes.pet))
-        : (message: '간식은 다 받았어요. 퀴즈도 풀어 볼까요?', onTap: openQuiz);
+    if (!quizDone) {
+      return (message: '간식은 다 받았어요. 퀴즈도 풀어 볼까요?', onTap: openQuiz);
+    }
+    // 오늘 할 일이 남았으면 몇 개 남았는지, 다 했으면 오늘 상자로
+    if (tasksLeft > 0) {
+      return (message: '오늘 할 일 $tasksLeft개 남았어요', onTap: openPet);
+    }
+    return boxOpened
+        ? (message: '오늘 다 했어요, 최고!', onTap: openPet)
+        : (message: '오늘 할 일 끝! 오늘 상자를 열어 보세요', onTap: openPet);
   }
   final wait = ad.remaining(now);
   if (wait > Duration.zero) {
     final minutes = (wait.inSeconds / 60).ceil();
+    if (quizDone && tasksLeft > 0) {
+      return (message: '오늘 할 일 $tasksLeft개 남았어요', onTap: openPet);
+    }
     return quizDone
         ? (
             message: '$minutes분 뒤 간식 받을 수 있어요',
@@ -473,10 +486,7 @@ class _TodayFoodCard extends ConsumerWidget {
       ref.watch(offerwallProvider),
     );
 
-    void attend() {
-      ref.read(attendanceProvider.notifier).attend();
-      context.push(AppRoutes.attendanceReward);
-    }
+    void attend() => startAttendance(context, ref);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(

@@ -51,12 +51,17 @@ class AttendanceRewardScreen extends ConsumerWidget {
                     child: const DuckFootStamp(size: _stampSize),
                   ),
                   const SizedBox(width: AppSpace.s6),
-                  Text(
-                    '$day일째 출석했어요',
-                    style: AppText.of(
-                      AppFontSize.bodyLarge,
-                      weight: W.bold,
-                      color: AppColors.primaryStrong,
+                  Flexible(
+                    child: Text(
+                      // 광고 보고 지켰으면: "12일 연속을 지켰어요. 오늘로 13일째!"
+                      attendance.protectedToday
+                          ? '${day - 1}일 연속을 지켰어요. 오늘로 $day일째!'
+                          : '$day일째 출석했어요',
+                      style: AppText.of(
+                        AppFontSize.bodyLarge,
+                        weight: W.bold,
+                        color: AppColors.primaryStrong,
+                      ),
                     ),
                   ),
                 ],
