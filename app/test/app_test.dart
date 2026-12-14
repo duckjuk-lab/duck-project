@@ -10,6 +10,7 @@ import 'package:duck_app/features/pet/application/pet.dart';
 import 'package:duck_app/features/quiz/application/quiz.dart';
 import 'package:duck_app/features/redemption/application/goal.dart';
 import 'package:duck_app/features/today/application/today_tasks.dart';
+import 'package:duck_app/features/settings/application/notification_prefs.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:flutter/widgets.dart';
@@ -37,6 +38,24 @@ class _LongAway extends PetController {
   @override
   PetState build() =>
       super.build().copyWith(lastFedAt: _now.subtract(const Duration(days: 3)));
+}
+
+/// 어제 하루 쉬어서 12일 연속이 끊긴 사용자
+class _MissedYesterday extends AttendanceController {
+  @override
+  AttendanceState build() =>
+      const AttendanceState(streak: 0, attendedToday: false, brokenStreak: 12);
+}
+
+/// 사흘 전에 이미 연속을 지킨 사용자
+class _ProtectedRecently extends AttendanceController {
+  @override
+  AttendanceState build() => AttendanceState(
+    streak: 0,
+    attendedToday: false,
+    brokenStreak: 12,
+    lastProtectedAt: _now.subtract(const Duration(days: 3)),
+  );
 }
 
 /// 오늘 광고를 다 본 사용자
@@ -509,5 +528,66 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, '보내기');
     expect(find.text('자주 묻는 질문'), findsOneWidget);
+  });
+
+  testWidgets('어제 쉬었으면 광고 보고 연속을 지킬 수 있다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [attendanceProvider.overrideWith(_MissedYesterday.new)],
+    );
+    await _tap(tester, '출석하기');
+    expect(find.text('어제 쉬었어요.\n12일 연속을 지킬까요?'), findsOneWidget);
+    await _tap(tester, '광고 보고 지키기');
+    expect(find.text('12일 연속을 지켰어요. 오늘로 13일째!'), findsOneWidget);
+  });
+
+  testWidgets('연속 지키기는 7일에 한 번이라 다시 시작만 할 수 있다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [attendanceProvider.overrideWith(_ProtectedRecently.new)],
+    );
+    await _tap(tester, '출석하기');
+    expect(find.text('광고 보고 지키기'), findsNothing);
+    expect(
+      find.text('연속 지키기는 7일에 한 번이에요. 다음은 12월 13일부터 쓸 수 있어요.'),
+      findsOneWidget,
+    );
+    await _tap(tester, '1일째 출석하기');
+    expect(find.text('1일째 출석했어요'), findsOneWidget);
+  });
+
+  testWidgets('알림함은 종류별로 나눠 본다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(container.read(routerProvider).push(AppRoutes.inbox));
+    await tester.pumpAndSettle();
+    expect(find.text('광고 보너스 확률표를 공개해요'), findsOneWidget);
+    await _tap(tester, '교환');
+    expect(find.text('편의점 3천원권, 확인이 더 필요해요'), findsOneWidget);
+    expect(find.text('광고 보너스 확률표를 공개해요'), findsNothing);
+  });
+
+  testWidgets('밥 시간 알림은 아침·저녁만 켜져 있다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    final prefs = container.read(notificationPrefsProvider);
+    expect(prefs, contains(PushKind.mealBreakfast));
+    expect(prefs, contains(PushKind.mealDinner));
+    expect(prefs, isNot(contains(PushKind.mealLunch)));
+  });
+
+  testWidgets('단계 업 화면에 함께한 날을 보여 준다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(container.read(routerProvider).push(AppRoutes.petStageUp));
+    await tester.pumpAndSettle();
+    // 시안 예시는 23일 전에 데려왔다 → 24일째
+    expect(find.textContaining('함께한 지 24일'), findsOneWidget);
   });
 }
