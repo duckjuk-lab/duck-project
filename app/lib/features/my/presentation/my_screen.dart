@@ -12,7 +12,6 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/session/session.dart';
 import '../../pet/application/pet.dart';
-import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
 import '../../settings/application/notification_prefs.dart';
 
@@ -363,13 +362,6 @@ class _Menu extends ConsumerWidget {
           notificationSummary(pushCount),
           true,
           AppRoutes.notificationSettings,
-        ),
-        item(
-          AppIconData.gift,
-          '친구 초대',
-          '친구 1명당 ${formatPoint(inviterPoints)}',
-          true,
-          AppRoutes.invite,
         ),
         item(AppIconData.notice, '공지사항', '', false, AppRoutes.notices),
       ],

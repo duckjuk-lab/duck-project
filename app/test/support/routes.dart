@@ -21,7 +21,6 @@ final allRoutes = [
   AppRoutes.petGrown,
   AppRoutes.petStageUp,
   AppRoutes.interstitialAd,
-  AppRoutes.invite,
   AppRoutes.pointStation,
   AppRoutes.quiz(QuizKind.daily),
   AppRoutes.quiz(QuizKind.brand),

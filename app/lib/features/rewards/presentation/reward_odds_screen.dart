@@ -68,7 +68,6 @@ class RewardOddsScreen extends StatelessWidget {
               '${attendanceGiftPoints}P (광고 보면 2배)',
             ),
             fixed('퀴즈 정답', '${quizPoints}P + 먹이 $quizFood개'),
-            fixed('친구 초대 ($inviteAttendDays일 출석)', formatPoint(inviterPoints)),
             const SizedBox(height: AppSpace.s16),
             Text(
               '확률은 운영 상황에 따라 바뀔 수 있고, 바뀌면 공지로 알려드려요.',

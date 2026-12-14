@@ -12,7 +12,7 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
-import '../../invite/application/invite.dart';
+import '../../rewards/application/reward_rules.dart';
 import '../application/pet.dart';
 
 /// 성장 단계가 오른 순간 (기획서 P0-6). 먹이 2,000개라는 긴 목표 중간에 "해냈다" 순간을 만든다.
@@ -30,10 +30,9 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
 
   Future<void> _share(PetState pet) async {
     setState(() => _sharing = true);
-    final code = ref.read(inviteProvider).code;
     final text =
         '${josa(pet.name, '가', '이')} ${josa(pet.stageName, '가', '이')} 됐어요! '
-        '덕분에에서 같이 펫 키워요. 초대 코드 $code';
+        '덕분에에서 같이 펫 키워요.';
     try {
       final boundary =
           _cardKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -63,7 +62,6 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
   @override
   Widget build(BuildContext context) {
     final pet = ref.watch(petProvider);
-    final code = ref.watch(inviteProvider.select((i) => i.code));
     final next = pet.stage < petStages ? petStageNames[pet.stage] : null;
     final title =
         '${josa(pet.name, '가', '이')} ${josa(pet.stageName, '가', '이')} 됐어요!';
@@ -145,7 +143,7 @@ class _PetStageUpScreenState extends ConsumerState<PetStageUpScreen> {
                       ),
                       const SizedBox(height: AppSpace.s16),
                       Text(
-                        '덕분에 · 1P = 1원, 펫 키우면 기프티콘\n초대 코드 $code',
+                        '덕분에 · 1P = 1원, 펫 키우면 기프티콘',
                         textAlign: TextAlign.center,
                         style: AppText.of(
                           AppFontSize.caption,
