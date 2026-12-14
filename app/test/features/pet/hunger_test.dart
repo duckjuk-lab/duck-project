@@ -21,6 +21,8 @@ void main() {
   test('모든 배부름 상태에 쓰다듬기 대사가 있다', () {
     for (final h in Hunger.values) {
       expect(petTouchLines[h], isNotEmpty);
+      // 반응이 기본 말풍선과 같으면 쓰다듬어도 바뀐 게 안 보인다
+      expect(petTouchLines[h], isNot(contains(h.label)));
     }
   });
 
