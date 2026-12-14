@@ -19,6 +19,34 @@ const rouletteOdds = [
   (points: rouletteJackpot, percent: 1),
 ];
 
+/// 확률을 낮춘 날의 확률 (임시 예시, 기대값 약 1.9P). 실제로는 서버가 정한다.
+const rouletteLoweredOdds = [
+  (points: 1, percent: 68),
+  (points: 2, percent: 24),
+  (points: 3, percent: 6),
+  (points: 5, percent: 1),
+  (points: rouletteJackpot, percent: 1),
+];
+
+typedef RouletteOdd = ({int points, int percent});
+
+/// 오늘의 룰렛 확률 (기획서 2-2, 3-11). 수익이 떨어지거나 하루 지급이 너무 많으면
+/// 서버가 확률을 낮추고, 그날은 룰렛·확률표에 표시한다.
+class RouletteOddsState {
+  const RouletteOddsState({this.changedToday = false});
+
+  /// 오늘 확률이 평소와 다른지
+  final bool changedToday;
+
+  List<RouletteOdd> get odds =>
+      changedToday ? rouletteLoweredOdds : rouletteOdds;
+}
+
+/// 지금은 서버 판단이 없어 늘 평소 확률. 서버 연동 때 오늘 확률 RPC 결과로 바꾼다.
+final rouletteOddsProvider = Provider<RouletteOddsState>(
+  (ref) => const RouletteOddsState(),
+);
+
 /// 광고 보고 더 돌릴 수 있는 횟수 (임시. 운영 기획에 횟수가 없어 정해야 한다)
 const rouletteAdSpinLimit = 1;
 
@@ -92,12 +120,13 @@ final rouletteProvider = NotifierProvider<RouletteController, RouletteState>(
 /// 확률표대로 당첨 포인트를 뽑는다 (서버 연동 전 예시). 테스트에서 바꿔 끼운다.
 final rouletteRollProvider = Provider<int Function()>((ref) {
   final random = math.Random();
+  final odds = ref.watch(rouletteOddsProvider).odds;
   return () {
     var roll = random.nextInt(100);
-    for (final o in rouletteOdds) {
+    for (final o in odds) {
       if (roll < o.percent) return o.points;
       roll -= o.percent;
     }
-    return rouletteOdds.first.points;
+    return odds.first.points;
   };
 });
