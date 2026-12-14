@@ -38,8 +38,3 @@ const petStages = 5;
 
 /// 하루에 모을 수 있는 먹이 (광고 10회 + 퀴즈 + 출석). 다 키울 때까지 남은 날 계산에 쓴다.
 const expectedDailyFood = adDailyLimit * adFood + quizFood + attendanceFood;
-
-/// 친구 초대: 친구가 3일 출석하면 초대한 사람 300P, 친구 먹이 300개
-const inviterPoints = 300;
-const inviteeFood = 300;
-const inviteAttendDays = 3;
