@@ -21,6 +21,7 @@ import '../../rewards/presentation/attend_flow.dart';
 import '../../pet/application/pet.dart';
 import '../../pet/presentation/feed_action.dart';
 import '../../benefit/application/offerwall.dart';
+import '../../benefit/presentation/offer_sheets.dart';
 import '../../quiz/application/quiz.dart';
 import '../../rewards/application/ads.dart';
 import '../../rewards/application/attendance.dart';
@@ -160,6 +161,20 @@ class _TopArea extends ConsumerWidget {
 
   if (!attended) {
     return (message: '출석하면 먹이 $attendanceFood개, 오늘도 와 줘서 고마워요', onTap: attend);
+  }
+  // 목표 상품까지 모자란 포인트를 충전소 미션 하나로 채울 수 있으면 그 미션 (기획서 3-2)
+  final goalId = ref.watch(goalProvider);
+  if (goalId != null) {
+    final left = productById(goalId).price - ref.watch(walletProvider).points;
+    final offer = left > 0
+        ? offerToCover(sampleOffers, ref.watch(offerwallProvider), left)
+        : null;
+    if (offer != null) {
+      return (
+        message: '${offer.short} 하나면 목표까지 바로 모여요',
+        onTap: () => showOfferDetail(context, offer),
+      );
+    }
   }
   if (ad.reachedLimit) {
     if (!quizDone) {
@@ -303,6 +318,7 @@ class _PointTile extends ConsumerWidget {
       attendanceProvider.select((a) => a.daysToGift),
     );
     final goalId = ref.watch(goalProvider);
+    final reachedId = ref.watch(goalReachedProvider);
     return Pressable(
       onTap: () => context.go(AppRoutes.my),
       color: AppColors.surface,
@@ -345,6 +361,8 @@ class _PointTile extends ConsumerWidget {
           const Spacer(),
           if (goalId != null)
             _GoalBox(product: productById(goalId), points: wallet.points)
+          else if (reachedId != null)
+            _NextGoalBox(reached: productById(reachedId))
           else
             Container(
               padding: const EdgeInsets.all(AppSpace.s10),
@@ -458,6 +476,54 @@ class _GoalBox extends ConsumerWidget {
               trackColor: AppColors.line,
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 목표 상품을 교환한 뒤: 다음 목표 고르기 (누르면 제휴 상품 목록)
+class _NextGoalBox extends StatelessWidget {
+  const _NextGoalBox({required this.reached});
+
+  final Product reached;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = reached.name.replaceFirst(RegExp(r' T$'), '');
+    return Pressable(
+      onTap: () => context.push(AppRoutes.products),
+      color: AppColors.primaryTint,
+      radius: AppRadius.button,
+      padding: const EdgeInsets.all(AppSpace.s10),
+      semanticLabel: '$name 받았어요. 다음 목표를 골라 볼까요?',
+      child: Row(
+        children: [
+          Emoji(reached.emoji, size: _giftEmojiSize),
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '목표 달성!',
+                    style: AppText.of(AppFontSize.caption, weight: W.heavy),
+                  ),
+                  Text(
+                    '다음 목표를 골라 볼까요?',
+                    style: AppText.of(
+                      AppFontSize.caption,
+                      weight: W.bold,
+                      color: AppColors.primaryStrong,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
