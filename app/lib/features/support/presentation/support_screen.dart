@@ -1,12 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/clock.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../review/application/review_prompt.dart';
 
 class _Faq {
   const _Faq(this.category, this.question, this.answer);
@@ -259,14 +262,14 @@ enum _AskKind {
 }
 
 /// 1:1 문의: 종류 · 내용 · 스크린샷. 답변은 알림함으로 (서버 연동 때 문의 테이블에 저장).
-class SupportAskScreen extends StatefulWidget {
+class SupportAskScreen extends ConsumerStatefulWidget {
   const SupportAskScreen({super.key});
 
   @override
-  State<SupportAskScreen> createState() => _SupportAskScreenState();
+  ConsumerState<SupportAskScreen> createState() => _SupportAskScreenState();
 }
 
-class _SupportAskScreenState extends State<SupportAskScreen> {
+class _SupportAskScreenState extends ConsumerState<SupportAskScreen> {
   var _kind = _AskKind.points;
   final _text = TextEditingController();
 
@@ -283,6 +286,8 @@ class _SupportAskScreenState extends State<SupportAskScreen> {
   }
 
   void _send() {
+    // 문의를 보낸 날은 리뷰를 묻지 않는다 (기획서 3-13)
+    ref.read(reviewPromptProvider.notifier).trouble(ref.read(clockProvider)());
     showToast(context, '문의를 보냈어요. 답변은 알림함으로 드려요');
     context.closeFlow(AppRoutes.support);
   }

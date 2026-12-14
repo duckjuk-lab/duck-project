@@ -8,6 +8,8 @@ import '../../../core/design/tokens.dart';
 import '../../../core/korean.dart';
 import '../../../core/design/widgets.dart';
 import '../application/catalog.dart';
+import '../../review/presentation/ask_review.dart';
+import '../../review/application/review_prompt.dart';
 
 /// 교환한 기프티콘 바코드 (시안 FlowCoupon)
 class CouponScreen extends ConsumerWidget {
@@ -161,7 +163,8 @@ class CouponScreen extends ConsumerWidget {
                 );
                 if (!ok || !context.mounted) return;
                 ref.read(couponProvider.notifier).markUsed(coupon.id);
-                close();
+                await askReviewIfDue(context, ref, ReviewMoment.couponUsed);
+                if (context.mounted) close();
               },
       ),
     );
