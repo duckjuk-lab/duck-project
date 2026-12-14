@@ -65,7 +65,7 @@ class _OfferDetail extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            offer.kind.label,
+                            '광고 · ${offer.kind.label}',
                             style: AppText.of(
                               AppFontSize.label,
                               color: AppColors.sub,

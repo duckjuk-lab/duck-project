@@ -50,6 +50,7 @@ const sampleQuizzes = {
     answerIndex: 1,
     explanation: '포도는 소량만 먹어도 강아지 신장에 해로울 수 있어요.',
     rewardPoints: quizPoints,
+    source: 'ASPCA 반려동물 독성 정보',
   ),
 };
 
@@ -113,7 +114,8 @@ class QuizController extends Notifier<QuizState> {
           .earn(
             points: quiz.rewardPoints,
             food: quizFood,
-            title: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
+            title: PointTitle.quiz,
+            detail: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
           );
     }
   }

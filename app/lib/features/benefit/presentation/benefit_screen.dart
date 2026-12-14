@@ -496,12 +496,25 @@ class _PartnerProducts extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    EmojiTile(
-                      emoji: p.emoji,
-                      color: p.tile,
-                      size: _productTileSize,
-                      emojiSize: 84,
-                      radius: AppRadius.cardSm,
+                    // 제휴 상품은 광고임을 밝힌다
+                    Stack(
+                      children: [
+                        EmojiTile(
+                          emoji: p.emoji,
+                          color: p.tile,
+                          size: _productTileSize,
+                          emojiSize: 84,
+                          radius: AppRadius.cardSm,
+                        ),
+                        const Positioned(
+                          left: AppSpace.s8,
+                          top: AppSpace.s8,
+                          child: OfferBadge(
+                            label: '광고',
+                            color: AppColors.surface,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpace.s10),
                     Text(
