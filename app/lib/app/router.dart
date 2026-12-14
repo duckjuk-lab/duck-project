@@ -34,6 +34,7 @@ import '../features/rewards/presentation/roulette_screen.dart';
 import '../features/benefit/presentation/point_station_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
 
 abstract final class AppRoutes {
@@ -73,6 +74,8 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
   static const notices = '/notices';
+  static const support = '/support';
+  static const supportAsk = '/support/ask';
   static const termsList = '/terms';
   static String termsDetail(TermsItem item) => '/terms/${item.name}';
 }
@@ -271,6 +274,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.notices,
         builder: (context, state) => const NoticesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.support,
+        builder: (context, state) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.supportAsk,
+        builder: (context, state) => const SupportAskScreen(),
       ),
       GoRoute(
         path: AppRoutes.termsList,
