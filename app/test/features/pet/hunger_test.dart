@@ -9,5 +9,18 @@ void main() {
     );
     expect(Hunger.fromElapsed(const Duration(hours: 4)), Hunger.peckish);
     expect(Hunger.fromElapsed(const Duration(hours: 8)), Hunger.hungry);
+    expect(Hunger.fromElapsed(const Duration(hours: 47)), Hunger.hungry);
+  });
+
+  test('48시간 넘게 안 오면 배고픔 대신 기다렸어요', () {
+    expect(Hunger.fromElapsed(const Duration(hours: 48)), Hunger.waiting);
+    expect(Hunger.fromElapsed(const Duration(days: 30)), Hunger.waiting);
+    expect(Hunger.waiting.label, '기다렸어요');
+  });
+
+  test('모든 배부름 상태에 쓰다듬기 대사가 있다', () {
+    for (final h in Hunger.values) {
+      expect(petTouchLines[h], isNotEmpty);
+    }
   });
 }

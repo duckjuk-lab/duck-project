@@ -59,6 +59,7 @@ class _TopArea extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bubble = _mascotBubble(context, ref);
     return Container(
       color: AppColors.bg,
       padding: const EdgeInsets.fromLTRB(
@@ -75,12 +76,10 @@ class _TopArea extends ConsumerWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  // 더기나 말풍선을 누르면 바로 광고 보기
+                  // 더기나 말풍선을 누르면 지금 할 일로 바로 간다
                   child: PlainTap(
-                    onTap: () => watchAd(context, ref),
-                    child: const MascotBubble(
-                      message: '광고 하나 보면 먹이가 $adFood개 생겨요',
-                    ),
+                    onTap: bubble.onTap,
+                    child: MascotBubble(message: bubble.message),
                   ),
                 ),
               ),
@@ -123,6 +122,50 @@ class _TopArea extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 더기 말풍선: 지금 상황에 맞는 안내 한 줄과 누르면 할 일 (기획서 S5).
+/// 펫 말풍선(감정)과 달리 더기는 안내만 한다.
+({String message, VoidCallback onTap}) _mascotBubble(
+  BuildContext context,
+  WidgetRef ref,
+) {
+  final attended = ref.watch(attendanceProvider.select((a) => a.attendedToday));
+  final ad = ref.watch(adProvider);
+  final quizDone = ref.watch(
+    quizProvider(QuizKind.daily).select((q) => q.selected != null),
+  );
+  final now = ref.watch(clockProvider)();
+
+  void attend() {
+    ref.read(attendanceProvider.notifier).attend();
+    context.push(AppRoutes.attendanceReward);
+  }
+
+  void openQuiz() => context.push(AppRoutes.quiz(QuizKind.daily));
+
+  if (!attended) {
+    return (message: '출석하면 먹이 $attendanceFood개, 오늘도 와 줘서 고마워요', onTap: attend);
+  }
+  if (ad.reachedLimit) {
+    return quizDone
+        ? (message: '오늘 다 했어요, 최고!', onTap: () => context.go(AppRoutes.pet))
+        : (message: '간식은 다 받았어요. 퀴즈도 풀어 볼까요?', onTap: openQuiz);
+  }
+  final wait = ad.remaining(now);
+  if (wait > Duration.zero) {
+    final minutes = (wait.inSeconds / 60).ceil();
+    return quizDone
+        ? (
+            message: '$minutes분 뒤 간식 받을 수 있어요',
+            onTap: () => watchAd(context, ref),
+          )
+        : (message: '$minutes분 뒤 간식이 와요. 그동안 퀴즈 하나!', onTap: openQuiz);
+  }
+  return (
+    message: '광고 하나 보면 먹이가 $adFood개 생겨요',
+    onTap: () => watchAd(context, ref),
+  );
 }
 
 class _PetTile extends ConsumerWidget {
@@ -331,6 +374,10 @@ class _TodayFoodCard extends ConsumerWidget {
       quizProvider(QuizKind.daily).select((q) => q.selected != null),
     );
     final steps = ref.watch(todayStepsProvider);
+    final topPoints = topOfferPoints(
+      sampleOffers,
+      ref.watch(offerwallProvider),
+    );
 
     void attend() {
       ref.read(attendanceProvider.notifier).attend();
@@ -402,6 +449,15 @@ class _TodayFoodCard extends ConsumerWidget {
                     )
                   : null,
               onTap: () => context.push(AppRoutes.roulette),
+            ),
+          // 광고 한도를 다 쓴 뒤 남은 의욕을 충전소로 (오퍼월 진입점)
+          if (adDone)
+            _MissionRow(
+              emoji: EmojiAsset.moneyBag,
+              tile: AppColors.tileYellow,
+              title: '포인트 충전소',
+              sub: '광고는 다 봤어요. 미션 하나에 최대 ${formatPoint(topPoints)}',
+              onTap: () => context.push(AppRoutes.pointStation),
             )
           else
             _MissionRow(
@@ -422,7 +478,8 @@ class _TodayFoodCard extends ConsumerWidget {
             emoji: EmojiAsset.personWalking,
             tile: AppColors.tileMint,
             title: '걸음 수',
-            sub: '${formatNumber(steps)}걸음',
+            sub:
+                '${formatNumber(stepGoal)}보면 먹이 $stepFood개 · 지금 ${formatNumber(steps)}걸음',
             showDivider: false,
             onTap: () => context.go(AppRoutes.pet),
           ),

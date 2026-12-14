@@ -93,8 +93,9 @@ class BenefitScreen extends StatelessWidget {
                                       child: _QuizTile(
                                         kind: QuizKind.brand,
                                         title: '브랜드 퀴즈',
+                                        // 광고주가 낸 문제라 광고임을 밝힌다 (기획서 S12)
                                         sub:
-                                            '정답이면 ${quizPoints}P + 먹이 $quizFood개',
+                                            '광고 · 정답이면 ${quizPoints}P + 먹이 $quizFood개',
                                         emoji: EmojiAsset.ticket,
                                       ),
                                     ),
@@ -478,11 +479,15 @@ class _AttendanceCard extends ConsumerWidget {
 }
 
 /// 포인트 충전소 (오퍼월). 포인트만 준다.
-class _PointStation extends StatelessWidget {
+class _PointStation extends ConsumerWidget {
   const _PointStation();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preview = visibleOffers(
+      sampleOffers,
+      ref.watch(offerwallProvider),
+    ).take(offerPreviewCount).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -500,8 +505,8 @@ class _PointStation extends StatelessWidget {
           style: AppText.of(AppFontSize.label, color: AppColors.sub),
         ),
         const SizedBox(height: AppSpace.s8),
-        for (final (i, m) in sampleOffers.take(offerPreviewCount).indexed)
-          OfferRow(offer: m, showDivider: i < offerPreviewCount - 1),
+        for (final (i, m) in preview.indexed)
+          OfferRow(offer: m, showDivider: i < preview.length - 1),
         const SizedBox(height: AppSpace.s8),
         GrayWideButton(
           label: '충전소 더보기',

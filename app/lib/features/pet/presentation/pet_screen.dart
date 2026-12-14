@@ -9,8 +9,9 @@ import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
+import '../../../core/korean.dart';
 import '../../quiz/application/quiz.dart';
-import '../../rewards/application/reward_rules.dart';
+import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/pet.dart';
 import 'feed_action.dart';
@@ -54,6 +55,8 @@ class PetScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(height: AppSpace.s12),
+                        const _PetNews(),
                         const SizedBox(height: AppSpace.s12),
                         const _Room(),
                         const SizedBox(height: AppSpace.s12),
@@ -123,11 +126,95 @@ class PetScreen extends ConsumerWidget {
   }
 }
 
-class _Room extends ConsumerWidget {
-  const _Room();
+/// 오늘의 펫 소식: 펫이 먼저 거는 한 줄 (기획서 P0-4). 더기 말풍선(안내)과 달리 감정을 말한다.
+class _PetNews extends ConsumerWidget {
+  const _PetNews();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final pet = ref.watch(petProvider);
+    final streak = ref.watch(attendanceProvider.select((a) => a.streak));
+    final now = ref.watch(clockProvider)();
+    final line = petNewsLine(pet, streak: streak, now: now);
+    return Semantics(
+      label: '${pet.name}의 오늘 소식: $line',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          Emoji(pet.species.face, size: _newsFaceSize),
+          const SizedBox(width: AppSpace.s8),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.s14,
+                vertical: AppSpace.s10,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(AppRadius.bubbleTail),
+                  topRight: Radius.circular(AppRadius.bubble),
+                  bottomRight: Radius.circular(AppRadius.bubble),
+                  bottomLeft: Radius.circular(AppRadius.bubble),
+                ),
+              ),
+              child: Text(
+                keepAll(line),
+                style: AppText.of(AppFontSize.body, weight: W.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 펫 방. 펫을 누르면 쓰다듬기 반응을 한다 (기획서 P0-5, 보상 없음).
+class _Room extends ConsumerStatefulWidget {
+  const _Room();
+
+  @override
+  ConsumerState<_Room> createState() => _RoomState();
+}
+
+class _RoomState extends ConsumerState<_Room> {
+  /// 반응할 때마다 바뀐다 (통통 튀기·말풍선)
+  int _reaction = 0;
+  String _flash = _fedLine;
+  int _touches = 0;
+  DateTime? _lastTouch;
+  bool _tickled = false;
+  final _random = math.Random();
+
+  void _react(String line) => setState(() {
+    _flash = line;
+    _reaction++;
+  });
+
+  void _touch() {
+    final now = ref.read(clockProvider)();
+    final last = _lastTouch;
+    // 연달아 눌러도 2초에 한 번만 반응한다
+    if (last != null && now.difference(last) < _touchGap) return;
+    _lastTouch = now;
+    _touches++;
+    if (_touches > _tickleAfter && !_tickled) {
+      _tickled = true;
+      _react(petTickledLine);
+      return;
+    }
+    final pet = ref.read(petProvider);
+    final lines = petTouchLines[pet.hunger(now)]!;
+    _react(lines[_random.nextInt(lines.length)]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 먹이를 먹으면 냠냠 반응
+    ref.listen(petProvider.select((p) => p.fedToday), (_, _) {
+      _react(_fedLine);
+    });
     final pet = ref.watch(petProvider);
     final now = ref.watch(clockProvider)();
     final hunger = pet.hunger(now);
@@ -185,12 +272,16 @@ class _Room extends ConsumerWidget {
                 Positioned(
                   left: mid - 88,
                   bottom: _petBottom,
-                  child: Bounce(
-                    trigger: pet.fedToday,
-                    child: Emoji(
-                      pet.species.body,
-                      size: _petEmojiSize,
-                      semanticLabel: pet.name,
+                  child: Semantics(
+                    button: true,
+                    label: '${pet.name} 쓰다듬기',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: _touch,
+                      child: Bounce(
+                        trigger: _reaction,
+                        child: Emoji(pet.species.body, size: _petEmojiSize),
+                      ),
                     ),
                   ),
                 ),
@@ -290,29 +381,33 @@ class _Room extends ConsumerWidget {
                     ),
                   ),
                 ),
-                // 말풍선
+                // 말풍선 (반응 대사는 두 줄까지 넘어갈 수 있게 오른쪽 끝을 막는다)
                 Positioned(
                   left: mid + 57,
+                  right: AppSpace.s8,
                   top: _bubbleTop,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.s12,
-                      vertical: AppSpace.s8,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(AppRadius.bubble),
-                        topRight: Radius.circular(AppRadius.bubble),
-                        bottomRight: Radius.circular(AppRadius.bubble),
-                        bottomLeft: Radius.circular(AppRadius.bubbleTail),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.s12,
+                        vertical: AppSpace.s8,
                       ),
-                    ),
-                    child: FlashText(
-                      trigger: pet.fedToday,
-                      normal: hunger.label,
-                      flash: '냠냠, 맛있어요!',
-                      style: AppText.of(AppFontSize.label, weight: W.bold),
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(AppRadius.bubble),
+                          topRight: Radius.circular(AppRadius.bubble),
+                          bottomRight: Radius.circular(AppRadius.bubble),
+                          bottomLeft: Radius.circular(AppRadius.bubbleTail),
+                        ),
+                      ),
+                      child: FlashText(
+                        trigger: _reaction,
+                        normal: hunger.label,
+                        flash: _flash,
+                        style: AppText.of(AppFontSize.label, weight: W.bold),
+                      ),
                     ),
                   ),
                 ),
@@ -480,11 +575,11 @@ class _Missions extends ConsumerWidget {
         rewardFood: 1,
       ),
       PetMission(
-        id: 'steps-5000',
-        title: '걸음 5,000보 걷기',
-        current: math.min(steps, 5000),
-        goal: 5000,
-        rewardFood: 3,
+        id: 'steps-$stepGoal',
+        title: '걸음 ${formatNumber(stepGoal)}보 걷기',
+        current: math.min(steps, stepGoal),
+        goal: stepGoal,
+        rewardFood: stepFood,
         format: formatNumber,
       ),
       PetMission(
@@ -599,6 +694,18 @@ class _Missions extends ConsumerWidget {
     );
   }
 }
+
+/// 먹이를 먹었을 때 말풍선
+const _fedLine = '냠냠, 맛있어요!';
+
+/// 쓰다듬기: 이 간격 안에 다시 누르면 반응하지 않는다
+const _touchGap = Duration(seconds: 2);
+
+/// 이만큼 넘게 쓰다듬으면 "간지러워요!" 한 번
+const _tickleAfter = 10;
+
+/// 펫 소식 앞 얼굴
+const _newsFaceSize = 32.0;
 
 /// 미션 오른쪽 칸 폭. '받았어요'(15pt)가 들어가는 크기.
 const double _missionTrailingWidth = 64;

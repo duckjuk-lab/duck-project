@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../rewards/application/wallet.dart';
@@ -111,6 +112,19 @@ class Coupon {
   final DateTime validUntil;
   final bool used;
 
+  /// 만료까지 남은 날 (오늘 만료면 0, 지났으면 음수)
+  int daysLeft(DateTime now) => DateTime(
+    validUntil.year,
+    validUntil.month,
+    validUntil.day,
+  ).difference(DateTime(now.year, now.month, now.day)).inDays;
+
+  /// 7일 안에 만료되는 안 쓴 기프티콘 (D-n 배지, 맨 위)
+  bool expiringSoon(DateTime now) {
+    final left = daysLeft(now);
+    return !used && left >= 0 && left <= couponExpiringDays;
+  }
+
   Coupon markUsed() => Coupon(
     id: id,
     product: product,
@@ -119,6 +133,13 @@ class Coupon {
     used: true,
   );
 }
+
+/// 이 날 수 안에 만료되면 "곧 만료"로 본다
+const couponExpiringDays = 7;
+
+/// 쓸 수 있는 기프티콘은 만료가 가까운 것부터 (기획서 P0-9)
+List<Coupon> sortByExpiry(Iterable<Coupon> coupons) =>
+    [...coupons]..sort((a, b) => a.validUntil.compareTo(b.validUntil));
 
 class CouponState {
   const CouponState({required this.coupons, required this.verified});
@@ -138,6 +159,13 @@ class CouponController extends Notifier<CouponState> {
         product: productById('iced-americano'),
         barcode: '1234 5678 9012',
         validUntil: DateTime(2027, 12, 8),
+      ),
+      // 시안 예시: 곧 만료되는 기프티콘 (D-n 배지)
+      Coupon(
+        id: 'sample-expiring',
+        product: productById('store-voucher'),
+        barcode: '5678 9012 3456',
+        validUntil: ref.read(clockProvider)().add(const Duration(days: 3)),
       ),
     ],
     verified: false,

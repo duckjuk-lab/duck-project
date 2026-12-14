@@ -14,15 +14,20 @@ import '../../rewards/presentation/watch_ad.dart';
 
 /// 먹이 1개 주기. 주었으면 true, 먹이가 없으면 모으는 방법을 보여주고 false.
 /// 이번 먹이로 다 자랐으면 축하 화면으로 가고 false (부른 쪽은 화면을 옮기지 않는다).
+/// 이번 먹이로 성장 단계가 올랐으면 단계 업 화면을 띄운다 (화면은 그대로 두고 위에 연다).
 bool feedPet(BuildContext context, WidgetRef ref) {
-  final wasGrown = ref.read(petProvider).grown;
+  final before = ref.read(petProvider);
   if (ref.read(petProvider.notifier).feed()) {
     rewardHaptic();
-    if (!wasGrown && ref.read(petProvider).grown) {
+    final after = ref.read(petProvider);
+    if (!before.grown && after.grown) {
       context
         ..go(AppRoutes.pet)
         ..push(AppRoutes.petGrown);
       return false;
+    }
+    if (after.stage > before.stage) {
+      context.push(AppRoutes.petStageUp);
     }
     return true;
   }

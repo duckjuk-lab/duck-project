@@ -101,7 +101,7 @@ class _FirstPointScreenState extends ConsumerState<FirstPointScreen> {
           ),
           const SizedBox(height: AppSpace.s10),
           Text(
-            '내일도 오면 발자국이 하나 더 찍혀요',
+            '내일도 오면 먹이 $attendanceFood개와 ${attendancePoints}P를 또 받아요',
             style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
           ),
           const SizedBox(height: AppSpace.s28),

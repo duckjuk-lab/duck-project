@@ -9,6 +9,8 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
+import '../../benefit/application/offerwall.dart';
+import '../../benefit/presentation/offer_row.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/catalog.dart';
 
@@ -127,34 +129,7 @@ class ExchangeScreen extends ConsumerWidget {
             ),
             if (!enough) ...[
               const SizedBox(height: AppSpace.s12),
-              Pressable(
-                onTap: () => context.go(AppRoutes.benefit),
-                color: AppColors.primaryTint,
-                radius: AppRadius.tile,
-                padding: const EdgeInsets.all(AppSpace.s16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TitleSub(
-                        title: '${formatPoint(-after)}가 모자라요',
-                        sub: '출석, 광고, 퀴즈로 포인트를 모아 보세요',
-                        titleStyle: AppText.of(
-                          AppFontSize.bodyLarge,
-                          weight: W.heavy,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '모으러 가기',
-                      style: AppText.of(
-                        AppFontSize.label,
-                        weight: W.heavy,
-                        color: AppColors.primaryStrong,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              _Shortage(shortage: -after),
             ],
             const SizedBox(height: AppSpace.s12),
             Text(
@@ -219,6 +194,84 @@ class ExchangeScreen extends ConsumerWidget {
             ? '교환하기'
             : '본인인증하고 교환하기',
         onPressed: enough ? exchange : null,
+      ),
+    );
+  }
+}
+
+/// 포인트가 모자랄 때: 충전소 미션 하나로 채울 수 있으면 그 미션을 바로 보여 준다
+class _Shortage extends ConsumerWidget {
+  const _Shortage({required this.shortage});
+
+  final int shortage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offer = offerToCover(
+      sampleOffers,
+      ref.watch(offerwallProvider),
+      shortage,
+    );
+
+    Widget link(String label, VoidCallback onTap) => Pressable(
+      onTap: onTap,
+      height: AppSize.buttonSm,
+      radius: AppRadius.buttonSm,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: AppText.of(
+            AppFontSize.label,
+            weight: W.heavy,
+            color: AppColors.primaryStrong,
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s16,
+        AppSpace.s16,
+        AppSpace.s16,
+        AppSpace.s4,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.primaryTint,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TitleSub(
+            title: '${formatPoint(shortage)}가 모자라요',
+            sub: offer != null
+                ? '충전소 미션 하나면 바로 채울 수 있어요'
+                : '충전소 미션으로 빠르게 모아 보세요',
+            titleStyle: AppText.of(AppFontSize.bodyLarge, weight: W.heavy),
+          ),
+          if (offer != null) ...[
+            const SizedBox(height: AppSpace.s12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.tileSm),
+              ),
+              child: OfferRow(offer: offer, showDivider: false),
+            ),
+          ],
+          const SizedBox(height: AppSpace.s4),
+          Wrap(
+            spacing: AppSpace.s12,
+            children: [
+              link('충전소 더보기', () => context.push(AppRoutes.pointStation)),
+              link('출석·광고로 모으기', () => context.go(AppRoutes.benefit)),
+            ],
+          ),
+        ],
       ),
     );
   }

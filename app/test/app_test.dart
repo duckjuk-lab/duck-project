@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:duck_app/app/app.dart';
 import 'package:duck_app/core/clock.dart';
 import 'package:duck_app/core/session/session.dart';
+import 'package:duck_app/app/router.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
-import 'package:duck_app/features/rewards/application/reward_rules.dart';
+import 'package:duck_app/features/rewards/application/ads.dart';
+import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -15,6 +19,25 @@ final _now = DateTime(2026, 12, 9, 10);
 class _AlmostGrown extends PetController {
   @override
   PetState build() => super.build().copyWith(totalFed: petGrowFood - 1);
+}
+
+/// 먹이 1개만 더 주면 다음 단계(청소년)가 되는 펫
+class _AlmostNextStage extends PetController {
+  @override
+  PetState build() => super.build().copyWith(totalFed: foodPerStage * 3 - 1);
+}
+
+/// 오늘 광고를 다 본 사용자
+class _AdDone extends AdController {
+  @override
+  AdState build() =>
+      const AdState(watchedToday: adDailyLimit, nextAvailableAt: null);
+}
+
+/// 포인트가 1,000P 뿐인 지갑
+class _LowWallet extends WalletController {
+  @override
+  WalletState build() => super.build().copyWith(points: 1000);
 }
 
 /// 온보딩까지 마친 사용자
@@ -198,7 +221,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('뒤로'));
     await tester.pumpAndSettle();
     await _tap(tester, '기프티콘함');
-    expect(find.text('사용 가능 1'), findsOneWidget);
+    expect(find.text('사용 가능 2'), findsOneWidget);
+    // 곧 만료되는 기프티콘이 맨 위에 배지와 함께
+    expect(find.text('D-3'), findsOneWidget);
     await _tap(tester, '사용 완료');
     expect(find.text('다 쓴 기프티콘이 없어요'), findsOneWidget);
   });
@@ -219,12 +244,93 @@ void main() {
     expect(find.text('먹이가 다 떨어졌어요'), findsOneWidget);
   });
 
-  testWidgets('더기 말풍선을 누르면 광고 보기로 이어진다', (tester) async {
+  testWidgets('더기 말풍선은 지금 할 일로 이어진다', (tester) async {
     await _pumpApp(tester);
 
-    // 예시 상태는 다음 광고까지 4분 12초가 남아 있다
+    // 출석 전: 말풍선을 누르면 바로 출석
+    expect(find.bySemanticsLabel('출석하면 먹이 5개, 오늘도 와 줘서 고마워요'), findsOneWidget);
     await tester.tap(find.byType(MascotBubble).first);
     await tester.pumpAndSettle();
-    expect(find.text('4분 12초 뒤에 다시 볼 수 있어요'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('닫기'));
+    await tester.pumpAndSettle();
+
+    // 예시 상태는 다음 광고까지 4분 12초: 기다리는 동안 퀴즈로
+    expect(find.bySemanticsLabel('5분 뒤 간식이 와요. 그동안 퀴즈 하나!'), findsOneWidget);
+    await tester.tap(find.byType(MascotBubble).first);
+    await tester.pumpAndSettle();
+    expect(find.text('우리나라 기준금리를\n정하는 곳은?'), findsOneWidget);
+  });
+
+  testWidgets('먹이로 성장 단계가 오르면 축하 화면이 뜬다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [petProvider.overrideWith(_AlmostNextStage.new)],
+    );
+
+    await _tap(tester, '먹이 주기');
+    expect(find.bySemanticsLabel('멍뭉이가 청소년이 됐어요!'), findsOneWidget);
+    expect(find.text('사진 공유하기'), findsOneWidget);
+    await _tap(tester, '계속하기');
+    expect(find.text('사진 공유하기'), findsNothing);
+  });
+
+  testWidgets('퀴즈를 틀려도 정답 보기를 고르면 정답과 해설을 보여 준다', (tester) async {
+    await _pumpApp(tester);
+
+    await _tap(tester, '오늘의 퀴즈');
+    await _tap(tester, '기획재정부');
+    expect(find.text('아쉽게 틀렸어요'), findsOneWidget);
+    expect(find.textContaining('금융통화위원회'), findsNothing);
+
+    await _tap(tester, '정답 볼게요');
+    expect(find.text('정답은 2번 한국은행'), findsOneWidget);
+    expect(find.textContaining('금융통화위원회'), findsOneWidget);
+    expect(find.text('광고 보고 다시 풀기'), findsNothing);
+
+    await _tap(tester, '이 퀴즈 유익했어요');
+    expect(find.text('유익했다고 남겼어요'), findsOneWidget);
+  });
+
+  testWidgets('펫을 쓰다듬으면 반응한다', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('펫'));
+    await tester.pumpAndSettle();
+
+    // 예시 펫은 9시간 전에 먹어서 배고픈 상태
+    await tester.tap(find.bySemanticsLabel('멍뭉이 쓰다듬기'));
+    await tester.pump();
+    final hungryLines = petTouchLines[Hunger.hungry]!;
+    expect(
+      find.byWidgetPredicate((w) => w is Text && hungryLines.contains(w.data)),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('광고를 다 보면 홈에서 포인트 충전소로 이어진다', (tester) async {
+    await _pumpApp(tester, overrides: [adProvider.overrideWith(_AdDone.new)]);
+    expect(find.text('광고 보기'), findsNothing);
+    await _tap(tester, '포인트 충전소');
+    expect(find.text('지금 모을 수 있는 포인트'), findsOneWidget);
+  });
+
+  testWidgets('포인트가 모자라면 교환 화면에서 채울 수 있는 미션을 보여 준다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [walletProvider.overrideWith(_LowWallet.new)],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    // 아이스 아메리카노 4,700P → 3,700P 모자람 → 4,200P 펫보험 견적(3분)
+    unawaited(
+      container.read(routerProvider).push(AppRoutes.exchange('iced-americano')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('3,700P가 모자라요'), findsOneWidget);
+    expect(find.text('펫보험 무료 견적 받기'), findsOneWidget);
+
+    await _tap(tester, '펫보험 무료 견적 받기');
+    expect(find.text('참여하고 4,200P 받기'), findsOneWidget);
   });
 }

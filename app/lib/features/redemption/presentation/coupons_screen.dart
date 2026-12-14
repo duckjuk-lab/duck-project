@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
@@ -32,9 +33,12 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
   @override
   Widget build(BuildContext context) {
     final coupons = ref.watch(couponProvider.select((c) => c.coupons));
-    final shown = coupons
-        .where((c) => c.used == (_tab == _CouponTab.used))
-        .toList();
+    final now = ref.watch(clockProvider)();
+    final filtered = coupons.where((c) => c.used == (_tab == _CouponTab.used));
+    // 쓸 수 있는 것은 만료가 가까운 것부터
+    final shown = _tab == _CouponTab.usable
+        ? sortByExpiry(filtered)
+        : filtered.toList();
     final usableCount = coupons.where((c) => !c.used).length;
 
     return FlowScaffold(
@@ -107,17 +111,29 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: AppSpace.s2),
-                                  Text(
-                                    c.used
-                                        ? '사용 완료'
-                                        : '${c.validUntil.year}.${c.validUntil.month}.${c.validUntil.day}까지',
-                                    style: AppText.of(
-                                      AppFontSize.label,
-                                      weight: W.bold,
-                                      color: c.used
-                                          ? AppColors.sub
-                                          : AppColors.primaryStrong,
-                                    ),
+                                  Row(
+                                    children: [
+                                      if (c.expiringSoon(now)) ...[
+                                        _DdayBadge(days: c.daysLeft(now)),
+                                        const SizedBox(width: AppSpace.s6),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          c.used
+                                              ? '사용 완료'
+                                              : '${c.validUntil.year}.${c.validUntil.month}.${c.validUntil.day}까지',
+                                          style: AppText.of(
+                                            AppFontSize.label,
+                                            weight: W.bold,
+                                            color: c.used
+                                                ? AppColors.sub
+                                                : c.expiringSoon(now)
+                                                ? AppColors.wrongText
+                                                : AppColors.primaryStrong,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -130,6 +146,35 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 곧 만료되는 기프티콘 배지 (D-3, 오늘이면 D-DAY)
+class _DdayBadge extends StatelessWidget {
+  const _DdayBadge({required this.days});
+
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s6,
+        vertical: AppSpace.s2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.wrongTint,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        days == 0 ? 'D-DAY' : 'D-$days',
+        style: AppText.of(
+          AppFontSize.caption2,
+          weight: W.heavy,
+          color: AppColors.wrongText,
+        ),
       ),
     );
   }

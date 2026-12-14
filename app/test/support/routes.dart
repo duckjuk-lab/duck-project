@@ -19,6 +19,7 @@ final allRoutes = [
   AppRoutes.roulette,
   AppRoutes.rewardOdds,
   AppRoutes.petGrown,
+  AppRoutes.petStageUp,
   AppRoutes.interstitialAd,
   AppRoutes.invite,
   AppRoutes.pointStation,

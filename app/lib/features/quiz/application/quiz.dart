@@ -14,6 +14,7 @@ class Quiz {
     required this.answerIndex,
     required this.explanation,
     required this.rewardPoints,
+    this.source,
   });
 
   final QuizKind kind;
@@ -21,8 +22,13 @@ class Quiz {
   final String question;
   final List<String> options;
   final int answerIndex;
+
+  /// 60자 안의 해설. 틀려도 정답을 확인한 뒤에는 보여 준다.
   final String explanation;
   final int rewardPoints;
+
+  /// 건강·의학 내용의 출처 (예: '농림축산식품부'). 있으면 해설 아래에 작게.
+  final String? source;
 }
 
 /// 시안 예시 문제
@@ -48,13 +54,39 @@ const sampleQuizzes = {
 };
 
 class QuizState {
-  const QuizState({this.selected, this.retried = false, this.rewarded = false});
+  const QuizState({
+    this.selected,
+    this.retried = false,
+    this.rewarded = false,
+    this.revealed = false,
+    this.helpful = false,
+  });
 
   final int? selected;
 
   /// 광고 보고 다시 풀기를 이미 썼는지
   final bool retried;
   final bool rewarded;
+
+  /// 틀린 뒤 정답을 보기로 했는지. 보면 다시 풀기는 할 수 없다.
+  final bool revealed;
+
+  /// "이 퀴즈 유익했어요"를 눌렀는지 (문제 품질 데이터)
+  final bool helpful;
+
+  bool get answered => selected != null;
+
+  /// 정답과 해설을 보여 줄지: 맞혔거나, 틀린 뒤 다시 풀기를 썼거나 정답 보기를 골랐을 때.
+  /// 다시 풀기 기회가 남은 동안에는 정답을 숨긴다.
+  bool get showAnswer => answered && (rewarded || retried || revealed);
+
+  QuizState copyWith({bool? revealed, bool? helpful}) => QuizState(
+    selected: selected,
+    retried: retried,
+    rewarded: rewarded,
+    revealed: revealed ?? this.revealed,
+    helpful: helpful ?? this.helpful,
+  );
 }
 
 class QuizController extends Notifier<QuizState> {
@@ -86,10 +118,21 @@ class QuizController extends Notifier<QuizState> {
     }
   }
 
-  /// 광고 보고 다시 풀기 (한 번만)
+  /// 광고 보고 다시 풀기 (한 번만, 정답을 보기 전까지만)
   void retry() {
-    if (state.retried) return;
+    if (state.retried || state.revealed) return;
     state = const QuizState(retried: true);
+  }
+
+  /// 다시 풀지 않고 정답과 해설 보기
+  void reveal() {
+    if (!state.answered || state.rewarded) return;
+    state = state.copyWith(revealed: true);
+  }
+
+  void toggleHelpful() {
+    if (!state.showAnswer) return;
+    state = state.copyWith(helpful: !state.helpful);
   }
 }
 
