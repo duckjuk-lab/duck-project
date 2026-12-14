@@ -21,6 +21,10 @@ abstract final class Env {
     'GOOGLE_WEB_CLIENT_ID',
   );
 
+  /// 둘러보기(시안 공유) 빌드. 서버 없이 예시 데이터로, 로그인·온보딩을 마친 상태로 연다.
+  /// 웹 배포용: `--dart-define=DEMO=true` (docs/web-demo.md).
+  static const bool demo = bool.fromEnvironment('DEMO');
+
   static AppEnv get appEnv => AppEnv.values.firstWhere(
     (e) => e.name == _appEnv,
     orElse: () => AppEnv.local,
