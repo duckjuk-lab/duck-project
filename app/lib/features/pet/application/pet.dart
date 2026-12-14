@@ -114,6 +114,65 @@ const foodPerStage = petGrowFood ~/ petStages;
 const stepGoal = 5000;
 const stepFood = 3;
 
+/// 밥 시간 (기획서 3-5). 구간 안에 먹이를 1개 이상 주면 "먹었어요". 보상은 연출뿐.
+/// 시간은 회의에서 바뀔 수 있어 여기 한 곳에만 둔다.
+enum Meal {
+  breakfast('아침', 7, 10, '아침밥 최고예요!'),
+  lunch('점심', 11, 14, '점심 먹으니 힘이 나요'),
+  dinner('저녁', 18, 21, '저녁 먹고 졸려요…');
+
+  const Meal(this.label, this.startHour, this.endHour, this.fedLine);
+
+  final String label;
+
+  /// [startHour] 시 정각부터 [endHour] 시 정각 전까지
+  final int startHour;
+  final int endHour;
+
+  /// 밥 시간에 먹으면 하는 말 (1차 한 개, 구간별 5개로 늘릴 예정)
+  final String fedLine;
+
+  bool contains(DateTime t) => t.hour >= startHour && t.hour < endHour;
+
+  /// 지금이 밥 시간이면 그 끼니
+  static Meal? at(DateTime t) {
+    for (final m in values) {
+      if (m.contains(t)) return m;
+    }
+    return null;
+  }
+
+  /// 아직 시작하지 않은 다음 끼니 (오늘 안에서)
+  static Meal? next(DateTime t) {
+    for (final m in values) {
+      if (t.hour < m.startHour) return m;
+    }
+    return null;
+  }
+}
+
+/// 펫 카드 밥 시간 배지: 밥 시간 안에만 `지금 아침밥 시간` / `아침밥 먹었어요`.
+/// 밥 시간 밖에는 null (홈 펫 카드는 그 자리에 먹이 수를 보여 준다).
+String? mealBadge(PetState pet, DateTime now) {
+  final meal = Meal.at(now);
+  if (meal == null) return null;
+  return pet.mealsToday.contains(meal)
+      ? '${meal.label}밥 먹었어요'
+      : '지금 ${meal.label}밥 시간';
+}
+
+/// 다음 밥 시간까지: `점심까지 2시간`. 오늘 남은 끼니가 없으면 null.
+String? nextMealLabel(DateTime now) {
+  final next = Meal.next(now);
+  if (next == null) return null;
+  final start = DateTime(now.year, now.month, now.day, next.startHour);
+  final left = start.difference(now);
+  final text = left.inMinutes < 60
+      ? '${left.inMinutes}분'
+      : '${(left.inMinutes / 60).ceil()}시간';
+  return '${next.label}까지 $text';
+}
+
 class PetState {
   const PetState({
     required this.name,
@@ -121,6 +180,7 @@ class PetState {
     required this.totalFed,
     required this.lastFedAt,
     required this.fedToday,
+    this.mealsToday = const {},
   });
 
   final String name;
@@ -160,12 +220,16 @@ class PetState {
     return (1 - hours / 12).clamp(0, 1).toDouble();
   }
 
+  /// 오늘 밥 시간 안에 먹은 끼니 (기획서 3-5 밥 시간)
+  final Set<Meal> mealsToday;
+
   PetState copyWith({
     String? name,
     PetSpecies? species,
     int? totalFed,
     DateTime? lastFedAt,
     int? fedToday,
+    Set<Meal>? mealsToday,
   }) {
     return PetState(
       name: name ?? this.name,
@@ -173,6 +237,7 @@ class PetState {
       totalFed: totalFed ?? this.totalFed,
       lastFedAt: lastFedAt ?? this.lastFedAt,
       fedToday: fedToday ?? this.fedToday,
+      mealsToday: mealsToday ?? this.mealsToday,
     );
   }
 }
@@ -194,11 +259,14 @@ class PetController extends Notifier<PetState> {
   /// 먹이 1개 주기. 먹이가 없으면 false.
   bool feed() {
     if (!ref.read(walletProvider.notifier).useFood()) return false;
+    final now = ref.read(clockProvider)();
+    final meal = Meal.at(now);
     // 다 자란 뒤 기프티콘 발송은 서버가 한다 (기프티쇼 비즈 API)
     state = state.copyWith(
       totalFed: state.totalFed + 1,
-      lastFedAt: ref.read(clockProvider)(),
+      lastFedAt: now,
       fedToday: state.fedToday + 1,
+      mealsToday: meal == null ? null : {...state.mealsToday, meal},
     );
     return true;
   }

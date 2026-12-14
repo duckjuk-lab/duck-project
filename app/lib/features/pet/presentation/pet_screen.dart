@@ -9,12 +9,12 @@ import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
-import '../../quiz/application/quiz.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/pet.dart';
 import 'feed_action.dart';
 import 'pet_news.dart';
+import '../../today/presentation/today_tasks_view.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -58,6 +58,8 @@ class PetScreen extends ConsumerWidget {
                         const SizedBox(height: AppSpace.s12),
                         const PetNews(),
                         const SizedBox(height: AppSpace.s12),
+                        const _MealRow(),
+                        const SizedBox(height: AppSpace.s12),
                         const _Room(),
                         const SizedBox(height: AppSpace.s12),
                         const _ActionButtons(),
@@ -77,7 +79,18 @@ class PetScreen extends ConsumerWidget {
                         _GoalCard(pet: pet),
                         const SizedBox(height: AppSpace.s32),
                         Text(
-                          '오늘의 미션',
+                          '오늘 할 일',
+                          style: AppText.of(
+                            AppFontSize.title2,
+                            weight: W.heavy,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.s4),
+                        const TodayTaskList(),
+                        const SizedBox(height: AppSpace.s36),
+                        // 걸음 수는 권한이 없는 사람도 있어 오늘 할 일과 따로 둔다
+                        Text(
+                          '걸음 보상',
                           style: AppText.of(
                             AppFontSize.title2,
                             weight: W.heavy,
@@ -122,6 +135,78 @@ class PetScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 밥 시간 3칸 (아침·점심·저녁). 먹은 끼니는 채워지고 지금 끼니는 테두리.
+class _MealRow extends ConsumerWidget {
+  const _MealRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
+    final meals = ref.watch(petProvider.select((p) => p.mealsToday));
+    final current = Meal.at(now);
+    return Row(
+      children: [
+        for (final m in Meal.values) ...[
+          Expanded(
+            child: Semantics(
+              label:
+                  '${m.label}밥 ${meals.contains(m)
+                      ? '먹었어요'
+                      : m == current
+                      ? '지금 밥 시간'
+                      : '아직'}',
+              excludeSemantics: true,
+              child: Container(
+                height: _mealChipHeight,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: meals.contains(m)
+                      ? AppColors.primaryTint
+                      : AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                  border: Border.all(
+                    color: m == current && !meals.contains(m)
+                        ? AppColors.primary
+                        : AppColors.line,
+                    width: m == current ? 2 : 1,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: _mealDotSize,
+                      height: _mealDotSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: meals.contains(m)
+                            ? AppColors.primary
+                            : AppColors.line,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s6),
+                    Text(
+                      m.label,
+                      style: AppText.of(
+                        AppFontSize.label,
+                        weight: W.bold,
+                        color: meals.contains(m) || m == current
+                            ? AppColors.primaryStrong
+                            : AppColors.sub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (m != Meal.values.last) const SizedBox(width: AppSpace.s8),
+        ],
+      ],
     );
   }
 }
@@ -176,7 +261,15 @@ class _RoomState extends ConsumerState<_Room> {
       if (prev == null || prev.fedToday == next.fedToday) return;
       // 오래 쉬다 와서 먹이를 주면 반가워한다 (배고픔은 벌이 아니다)
       final waited = prev.hunger(ref.read(clockProvider)()) == Hunger.waiting;
-      _react(waited ? petReunionLine : _fedLine);
+      // 밥 시간에 처음 먹으면 끼니 대사
+      final meal = next.mealsToday.difference(prev.mealsToday);
+      _react(
+        waited
+            ? petReunionLine
+            : meal.isNotEmpty
+            ? meal.first.fedLine
+            : _fedLine,
+      );
     });
     final pet = ref.watch(petProvider);
     final now = ref.watch(clockProvider)();
@@ -546,21 +639,10 @@ class _Missions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final fedToday = ref.watch(petProvider.select((p) => p.fedToday));
     final steps = ref.watch(todayStepsProvider);
-    final quizRight = ref.watch(
-      quizProvider(QuizKind.daily).select((q) => q.rewarded),
-    );
     final claimed = ref.watch(claimedMissionsProvider);
 
     final missions = [
-      PetMission(
-        id: 'feed-3',
-        title: '먹이 3번 주기',
-        current: math.min(fedToday, 3),
-        goal: 3,
-        rewardFood: 1,
-      ),
       PetMission(
         id: 'steps-$stepGoal',
         title: '걸음 ${formatNumber(stepGoal)}보 걷기',
@@ -568,13 +650,6 @@ class _Missions extends ConsumerWidget {
         goal: stepGoal,
         rewardFood: stepFood,
         format: formatNumber,
-      ),
-      PetMission(
-        id: 'quiz-1',
-        title: '퀴즈 1개 맞히기',
-        current: quizRight ? 1 : 0,
-        goal: 1,
-        rewardFood: 1,
       ),
     ];
 
@@ -809,3 +884,7 @@ const _claimButtonHeight = 34.0;
 
 /// 아이템 타일
 const _itemTileSize = 120.0;
+
+/// 밥 시간 칸
+const _mealChipHeight = 36.0;
+const _mealDotSize = 8.0;
