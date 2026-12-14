@@ -27,6 +27,13 @@ class _AlmostNextStage extends PetController {
   PetState build() => super.build().copyWith(totalFed: foodPerStage * 3 - 1);
 }
 
+/// 사흘 동안 안 온 사용자의 펫 ("기다렸어요")
+class _LongAway extends PetController {
+  @override
+  PetState build() =>
+      super.build().copyWith(lastFedAt: _now.subtract(const Duration(days: 3)));
+}
+
 /// 오늘 광고를 다 본 사용자
 class _AdDone extends AdController {
   @override
@@ -289,6 +296,21 @@ void main() {
 
     await _tap(tester, '이 퀴즈 유익했어요');
     expect(find.text('유익했다고 남겼어요'), findsOneWidget);
+  });
+
+  testWidgets('오래 쉬다 와서 먹이를 주면 반가워한다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [petProvider.overrideWith(_LongAway.new)],
+    );
+    await tester.tap(find.bySemanticsLabel('펫'));
+    await tester.pumpAndSettle();
+    expect(find.text('기다렸어요'), findsWidgets);
+
+    await tester.tap(find.text('먹이 주기').first);
+    await tester.pump();
+    expect(find.text(petReunionLine), findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('펫을 쓰다듬으면 반응한다', (tester) async {

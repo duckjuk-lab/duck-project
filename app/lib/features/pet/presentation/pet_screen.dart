@@ -212,8 +212,11 @@ class _RoomState extends ConsumerState<_Room> {
   @override
   Widget build(BuildContext context) {
     // 먹이를 먹으면 냠냠 반응
-    ref.listen(petProvider.select((p) => p.fedToday), (_, _) {
-      _react(_fedLine);
+    ref.listen(petProvider, (prev, next) {
+      if (prev == null || prev.fedToday == next.fedToday) return;
+      // 오래 쉬다 와서 먹이를 주면 반가워한다 (배고픔은 벌이 아니다)
+      final waited = prev.hunger(ref.read(clockProvider)()) == Hunger.waiting;
+      _react(waited ? petReunionLine : _fedLine);
     });
     final pet = ref.watch(petProvider);
     final now = ref.watch(clockProvider)();
