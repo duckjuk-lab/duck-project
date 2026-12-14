@@ -159,6 +159,45 @@ class NotificationSettingsScreen extends ConsumerWidget {
     final prefs = ref.watch(notificationPrefsProvider);
     final controller = ref.read(notificationPrefsProvider.notifier);
 
+    Widget row(PushKind kind) => MergeSemantics(
+      child: Pressable(
+        onTap: () => controller.toggle(kind),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
+        child: Row(
+          children: [
+            Expanded(
+              child: TitleSub(
+                title: kind.title,
+                sub: kind.description,
+                titleStyle: AppText.of(
+                  AppFontSize.subtitle,
+                  weight: W.semibold,
+                ),
+                subStyle: AppText.of(
+                  AppFontSize.label,
+                  color: AppColors.sub,
+                  leading: AppLeading.normal,
+                ),
+                gap: 4,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s12),
+            Switch(
+              value: prefs.contains(kind),
+              onChanged: (_) => controller.toggle(kind),
+              activeTrackColor: AppColors.primary,
+              activeThumbColor: AppColors.surface,
+              inactiveTrackColor: AppColors.line,
+              inactiveThumbColor: AppColors.surface,
+              trackOutlineColor: const WidgetStatePropertyAll(
+                Colors.transparent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return FlowScaffold(
       title: '알림 설정',
       onLeading: () => context.closeFlow(AppRoutes.my),
@@ -196,45 +235,17 @@ class NotificationSettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpace.s8),
-            for (final kind in PushKind.values)
-              MergeSemantics(
-                child: Pressable(
-                  onTap: () => controller.toggle(kind),
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TitleSub(
-                          title: kind.title,
-                          sub: kind.description,
-                          titleStyle: AppText.of(
-                            AppFontSize.subtitle,
-                            weight: W.semibold,
-                          ),
-                          subStyle: AppText.of(
-                            AppFontSize.label,
-                            color: AppColors.sub,
-                            leading: AppLeading.normal,
-                          ),
-                          gap: 4,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.s12),
-                      Switch(
-                        value: prefs.contains(kind),
-                        onChanged: (_) => controller.toggle(kind),
-                        activeTrackColor: AppColors.primary,
-                        activeThumbColor: AppColors.surface,
-                        inactiveTrackColor: AppColors.line,
-                        inactiveThumbColor: AppColors.surface,
-                        trackOutlineColor: const WidgetStatePropertyAll(
-                          Colors.transparent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            for (final kind in PushKind.values.where((k) => !k.meal)) row(kind),
+            const SizedBox(height: AppSpace.s16),
+            Text(
+              '밥 시간 알림',
+              style: AppText.of(
+                AppFontSize.label,
+                weight: W.bold,
+                color: AppColors.sub,
               ),
+            ),
+            for (final kind in PushKind.values.where((k) => k.meal)) row(kind),
           ],
         ),
       ),
