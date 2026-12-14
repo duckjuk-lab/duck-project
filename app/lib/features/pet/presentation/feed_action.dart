@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../rewards/presentation/attend_flow.dart';
 import '../../../app/router.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
@@ -78,10 +79,7 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
               tile: AppColors.primaryTint,
               title: '출석체크',
               sub: '먹이 $attendanceFood개',
-              onTap: () => go(() {
-                ref.read(attendanceProvider.notifier).attend();
-                context.push(AppRoutes.attendanceReward);
-              }),
+              onTap: () => go(() => startAttendance(context, ref)),
             ),
           _Shortcut(
             emoji: EmojiAsset.television,

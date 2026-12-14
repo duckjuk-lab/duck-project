@@ -38,3 +38,8 @@ const petStages = 5;
 
 /// 하루에 모을 수 있는 먹이 (광고 10회 + 퀴즈 + 출석). 다 키울 때까지 남은 날 계산에 쓴다.
 const expectedDailyFood = adDailyLimit * adFood + quizFood + attendanceFood;
+
+/// 스트릭 지키기 (기획서 3-2, #14·#15): 연속 3일 이상이 어제 끊겼을 때, 7일에 한 번, 광고 1번.
+/// 광고는 하루 광고 횟수에 넣지 않는다.
+const streakProtectMinDays = 3;
+const streakProtectEvery = Duration(days: 7);

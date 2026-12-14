@@ -181,6 +181,7 @@ class PetState {
     required this.lastFedAt,
     required this.fedToday,
     this.mealsToday = const {},
+    this.adoptedAt,
   });
 
   final String name;
@@ -223,6 +224,17 @@ class PetState {
   /// 오늘 밥 시간 안에 먹은 끼니 (기획서 3-5 밥 시간)
   final Set<Meal> mealsToday;
 
+  /// 펫을 데려온 날 (함께한 날 n일). 모르면 null.
+  final DateTime? adoptedAt;
+
+  /// 데려온 날을 1일째로 센 함께한 날. 모르면 null.
+  int? daysTogether(DateTime now) {
+    final a = adoptedAt;
+    if (a == null) return null;
+    final from = DateTime(a.year, a.month, a.day);
+    return DateTime(now.year, now.month, now.day).difference(from).inDays + 1;
+  }
+
   PetState copyWith({
     String? name,
     PetSpecies? species,
@@ -230,6 +242,7 @@ class PetState {
     DateTime? lastFedAt,
     int? fedToday,
     Set<Meal>? mealsToday,
+    DateTime? adoptedAt,
   }) {
     return PetState(
       name: name ?? this.name,
@@ -238,6 +251,7 @@ class PetState {
       lastFedAt: lastFedAt ?? this.lastFedAt,
       fedToday: fedToday ?? this.fedToday,
       mealsToday: mealsToday ?? this.mealsToday,
+      adoptedAt: adoptedAt ?? this.adoptedAt,
     );
   }
 }
@@ -253,6 +267,8 @@ class PetController extends Notifier<PetState> {
       totalFed: 1008,
       lastFedAt: now.subtract(const Duration(hours: 9)),
       fedToday: 3,
+      // 시안 예시: 3주 넘게 함께했다
+      adoptedAt: now.subtract(const Duration(days: 23)),
     );
   }
 
@@ -281,7 +297,11 @@ class PetController extends Notifier<PetState> {
   }
 
   void adopt({required PetSpecies species, required String name}) {
-    state = state.copyWith(species: species, name: name);
+    state = state.copyWith(
+      species: species,
+      name: name,
+      adoptedAt: ref.read(clockProvider)(),
+    );
   }
 }
 
