@@ -12,6 +12,8 @@ import '../../../core/design/widgets.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/pet.dart';
+import '../application/pet_lines.dart';
+import 'pet_art.dart';
 import 'feed_action.dart';
 import 'pet_news.dart';
 import '../../today/presentation/today_tasks_view.dart';
@@ -261,13 +263,17 @@ class _RoomState extends ConsumerState<_Room> {
       if (prev == null || prev.fedToday == next.fedToday) return;
       // 오래 쉬다 와서 먹이를 주면 반가워한다 (배고픔은 벌이 아니다)
       final waited = prev.hunger(ref.read(clockProvider)()) == Hunger.waiting;
-      // 밥 시간에 처음 먹으면 끼니 대사
+      final now = ref.read(clockProvider)();
+      // 밥 시간에 처음 먹으면 끼니 대사, 놓친 끼니 뒤 처음이면 기다렸다는 말
       final meal = next.mealsToday.difference(prev.mealsToday);
+      final missed = missedMealOnFeed(prev, now);
       _react(
         waited
             ? petReunionLine
             : meal.isNotEmpty
-            ? meal.first.fedLine
+            ? mealFedLine(meal.first, now)
+            : missed != null
+            ? mealMissedLines[missed]!
             : _fedLine,
       );
     });
@@ -336,7 +342,7 @@ class _RoomState extends ConsumerState<_Room> {
                       onTap: _touch,
                       child: Bounce(
                         trigger: _reaction,
-                        child: Emoji(pet.species.body, size: _petEmojiSize),
+                        child: PetArt(pet, size: _petEmojiSize, body: true),
                       ),
                     ),
                   ),

@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/clock.dart';
-import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/korean.dart';
-import '../../rewards/application/attendance.dart';
 import '../application/pet.dart';
+import '../application/pet_lines.dart';
+import 'pet_art.dart';
 
 /// 오늘의 펫 소식: 펫이 먼저 거는 한 줄 (기획서 P0-4). 더기 말풍선(안내)과 달리 감정을 말한다.
 class PetNews extends ConsumerWidget {
@@ -15,15 +14,17 @@ class PetNews extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pet = ref.watch(petProvider);
-    final streak = ref.watch(attendanceProvider.select((a) => a.streak));
-    final now = ref.watch(clockProvider)();
-    final line = petNewsLine(pet, streak: streak, now: now);
+    final line = ref.watch(petNewsProvider);
+    // 보여 준 문구를 적어 둬 같은 날 다시 나오지 않게 한다
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) ref.read(petNewsLogProvider.notifier).record(line);
+    });
     return Semantics(
       label: '${pet.name}의 오늘 소식: $line',
       excludeSemantics: true,
       child: Row(
         children: [
-          Emoji(pet.species.face, size: _newsFaceSize),
+          PetArt(pet, size: _newsFaceSize),
           const SizedBox(width: AppSpace.s8),
           Flexible(
             child: Container(

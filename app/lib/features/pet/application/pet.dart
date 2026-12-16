@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
-import '../../../core/korean.dart';
 import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
 
@@ -66,41 +65,6 @@ const petReunionLine = '다시 만나서 반가워요';
 /// 너무 많이 쓰다듬으면 한 번 하는 말
 const petTickledLine = '간지러워요!';
 
-/// 오늘의 펫 소식 한 줄 (기획서 P0-4). 하루 동안 같은 문구를 보여 준다.
-/// 위 조건이 먼저: 단계 업 임박 → 연속 출석 7의 배수 → 오래 쉬고 옴 → 요일 → 시간대 → 일상.
-String petNewsLine(PetState pet, {required int streak, required DateTime now}) {
-  if (!pet.grown && pet.stage < petStages && pet.foodToNextStage <= 30) {
-    final next = petStageNames[pet.stage];
-    return '먹이 ${pet.foodToNextStage}개만 더 먹으면 ${josa(next, '가', '이')} 돼요!';
-  }
-  if (streak > 0 && streak % 7 == 0) return '우리 벌써 $streak일째예요';
-  if (now.difference(pet.lastFedAt) >= const Duration(days: 3)) {
-    return '기다렸어요! 보고 싶었어요';
-  }
-  final cry = pet.species.cry;
-  if (now.weekday == DateTime.monday) return '월요일엔 간식이 더 맛있어요 $cry';
-  if (now.weekday == DateTime.friday) return '내일은 주말이에요! $cry';
-  if (now.hour >= 5 && now.hour < 10) return '잘 잤어요? $cry';
-  if (now.hour >= 21 || now.hour < 5) return '오늘도 고마웠어요 $cry';
-  final lines = _dailyLines[pet.stage - 1];
-  // 날마다 바뀌고 하루 안에서는 같다
-  final day = DateTime(
-    now.year,
-    now.month,
-    now.day,
-  ).difference(DateTime(2026)).inDays;
-  return '${lines[day % lines.length]} $cry';
-}
-
-/// 성장 단계별 일상 대사 (앱 기본 문구. 운영 문구는 서버로 옮긴다)
-const _dailyLines = [
-  ['세상이 다 신기해요', '오늘은 뭐 하고 놀아요?', '낮잠 자고 일어났어요', '작은 것도 재밌어요'],
-  ['오늘은 더 빨리 뛰었어요', '꼬리 잡기 연습 중이에요', '창밖에 새가 왔어요', '장난감 어디 갔지?'],
-  ['새로운 걸 배우고 싶어요', '오늘은 산책 가고 싶어요', '친구가 생기면 좋겠어요', '공 던져 주세요'],
-  ['요즘 생각이 많아요', '거울 보니 많이 컸어요', '혼자서도 잘 놀아요', '오늘 하루 어땠어요?'],
-  ['곧 다 자라요, 고마워요', '같이 걸어온 길이 좋아요', '오늘도 곁에 있어 줘서 좋아요', '든든하죠?'],
-];
-
 /// 성장 5단계 (이름은 임시)
 const petStageNames = ['아기', '꼬마', '어린이', '청소년', '어른'];
 
@@ -114,11 +78,11 @@ const stepFood = 3;
 /// 밥 시간 (기획서 3-5). 구간 안에 먹이를 1개 이상 주면 "먹었어요". 보상은 연출뿐.
 /// 시간은 회의에서 바뀔 수 있어 여기 한 곳에만 둔다.
 enum Meal {
-  breakfast('아침', 7, 10, '아침밥 최고예요!'),
-  lunch('점심', 11, 14, '점심 먹으니 힘이 나요'),
-  dinner('저녁', 18, 21, '저녁 먹고 졸려요…');
+  breakfast('아침', 7, 10),
+  lunch('점심', 11, 14),
+  dinner('저녁', 18, 21);
 
-  const Meal(this.label, this.startHour, this.endHour, this.fedLine);
+  const Meal(this.label, this.startHour, this.endHour);
 
   final String label;
 
@@ -127,7 +91,6 @@ enum Meal {
   final int endHour;
 
   /// 밥 시간에 먹으면 하는 말 (1차 한 개, 구간별 5개로 늘릴 예정)
-  final String fedLine;
 
   bool contains(DateTime t) => t.hour >= startHour && t.hour < endHour;
 
@@ -185,6 +148,7 @@ class PetState {
     required this.fedToday,
     this.mealsToday = const {},
     this.adoptedAt,
+    this.reunitedAt,
   });
 
   final String name;
@@ -230,6 +194,18 @@ class PetState {
   /// 펫을 데려온 날 (함께한 날 n일). 모르면 null.
   final DateTime? adoptedAt;
 
+  /// "기다렸어요"(48시간 넘게 쉼) 뒤 처음 먹이를 받은 때
+  final DateTime? reunitedAt;
+
+  /// 오늘 오래 쉬다 다시 만났는지 (펫 소식 "다시 만나서 반가워요")
+  bool reunitedOn(DateTime now) {
+    final r = reunitedAt;
+    return r != null &&
+        r.year == now.year &&
+        r.month == now.month &&
+        r.day == now.day;
+  }
+
   /// 데려온 날을 1일째로 센 함께한 날. 모르면 null.
   int? daysTogether(DateTime now) {
     final a = adoptedAt;
@@ -246,6 +222,7 @@ class PetState {
     int? fedToday,
     Set<Meal>? mealsToday,
     DateTime? adoptedAt,
+    DateTime? reunitedAt,
   }) {
     return PetState(
       name: name ?? this.name,
@@ -255,6 +232,7 @@ class PetState {
       fedToday: fedToday ?? this.fedToday,
       mealsToday: mealsToday ?? this.mealsToday,
       adoptedAt: adoptedAt ?? this.adoptedAt,
+      reunitedAt: reunitedAt ?? this.reunitedAt,
     );
   }
 }
@@ -286,6 +264,7 @@ class PetController extends Notifier<PetState> {
       lastFedAt: now,
       fedToday: state.fedToday + 1,
       mealsToday: meal == null ? null : {...state.mealsToday, meal},
+      reunitedAt: state.hunger(now) == Hunger.waiting ? now : null,
     );
     return true;
   }
