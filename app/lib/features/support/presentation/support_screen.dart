@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../../app/router.dart';
 import '../../../core/clock.dart';
@@ -11,6 +12,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../review/application/review_prompt.dart';
 import '../../rewards/application/reward_rules.dart';
+import '../data/inquiry_repository.dart';
 
 class _Faq {
   const _Faq(this.category, this.question, this.answer);
@@ -259,7 +261,7 @@ class _FaqTile extends StatelessWidget {
   }
 }
 
-/// 1:1 문의 종류
+/// 1:1 문의 종류 (이름이 DB `support_inquiries.kind` 값)
 enum _AskKind {
   points('포인트'),
   exchange('교환·기프티콘'),
@@ -271,7 +273,8 @@ enum _AskKind {
   final String label;
 }
 
-/// 1:1 문의: 종류 · 내용 · 스크린샷. 답변은 알림함으로 (서버 연동 때 문의 테이블에 저장).
+/// 1:1 문의: 종류 · 내용. 서버 `support_inquiries`에 저장하고, 답변은 알림함으로 (푸시 연동 뒤).
+/// 스크린샷 첨부는 Storage 비용 때문에 아직 받지 않는다.
 class SupportAskScreen extends ConsumerStatefulWidget {
   const SupportAskScreen({super.key});
 
@@ -295,16 +298,40 @@ class _SupportAskScreenState extends ConsumerState<SupportAskScreen> {
     super.dispose();
   }
 
-  void _send() {
+  bool _sending = false;
+
+  Future<void> _send() async {
+    setState(() => _sending = true);
+    try {
+      await ref
+          .read(inquiryRepositoryProvider)
+          ?.send(kind: _kind.name, body: _text.text);
+    } on PostgrestException catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      showToast(
+        context,
+        e.message.contains('too_many_inquiries')
+            ? '오늘은 문의를 더 남길 수 없어요. 내일 다시 보내 주세요'
+            : _sendFailed,
+      );
+      return;
+    } on Object {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      showToast(context, _sendFailed);
+      return;
+    }
     // 문의를 보낸 날은 리뷰를 묻지 않는다 (기획서 3-13)
     ref.read(reviewPromptProvider.notifier).trouble(ref.read(clockProvider)());
+    if (!mounted) return;
     showToast(context, '문의를 보냈어요. 답변은 알림함으로 드려요');
     context.closeFlow(AppRoutes.support);
   }
 
   @override
   Widget build(BuildContext context) {
-    final ready = _text.text.trim().length >= _minLength;
+    final ready = !_sending && _text.text.trim().length >= _minLength;
     return FlowScaffold(
       title: '1:1 문의',
       onLeading: () => context.closeFlow(AppRoutes.support),
@@ -349,13 +376,10 @@ class _SupportAskScreenState extends ConsumerState<SupportAskScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpace.s12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SubtleButton(
-                label: '스크린샷 첨부',
-                onPressed: () => showComingSoon(context),
-              ),
+            const SizedBox(height: AppSpace.s8),
+            Text(
+              '화면을 보여 주실 때는 카카오톡 채널로 스크린샷을 보내 주세요',
+              style: AppText.of(AppFontSize.label, color: AppColors.sub),
             ),
             const SizedBox(height: AppSpace.s24),
           ],
@@ -366,6 +390,8 @@ class _SupportAskScreenState extends ConsumerState<SupportAskScreen> {
   }
 }
 
-/// 문의 내용 글자 수
+const _sendFailed = '문의를 보내지 못했어요. 잠시 뒤 다시 보내 주세요';
+
+/// 문의 내용 글자 수 (DB 제약과 같다)
 const _minLength = 5;
 const _maxLength = 1000;
