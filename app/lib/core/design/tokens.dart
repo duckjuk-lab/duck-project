@@ -278,6 +278,9 @@ abstract final class AppDuration {
 
   /// 아래에서 올라오는 화면 닫기
   static const sheetOut = Duration(milliseconds: 260);
+
+  /// 처음에 펼쳐 보였다가 접히는 안내 (화면 모음 `목록` 손잡이)
+  static const hintHold = Duration(milliseconds: 1800);
 }
 
 /// 글자 크기 단계. 화면에서는 숫자 대신 이 이름을 쓴다.

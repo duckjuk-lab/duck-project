@@ -149,4 +149,47 @@ void main() {
     expect(tab.right, greaterThan(300));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('폰에서는 오른쪽 끝 손잡이: 처음에 펼쳐 보였다가 접히고, 접혀도 누를 수 있다', (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const GalleryApp());
+    await tester.pump(const Duration(seconds: 1));
+    await _browserGoesTo(tester, '/gallery/1-0');
+    final handle = find.bySemanticsLabel('화면 모음 목록으로');
+
+    // 처음엔 `‹ 목록`, 화면 오른쪽 끝에 붙어 있다
+    expect(find.text('목록'), findsOneWidget);
+    expect(tester.getRect(handle).right, 375);
+
+    // 잠시 뒤 `‹` 만 남기고 접힌다
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('목록'), findsNothing);
+    final folded = tester.getRect(handle);
+    expect(folded.right, 375);
+    // 보이는 손잡이는 좁아도 누르는 자리는 손가락 크기
+    expect(folded.width, greaterThanOrEqualTo(44));
+
+    await tester.tap(handle);
+    await tester.pump(const Duration(seconds: 1));
+    expect(handle, findsNothing);
+    expect(find.text('덕분에 화면 모음'), findsOneWidget);
+  });
+
+  testWidgets('PC 에서는 폰 틀 옆에 접히지 않는 목록 버튼', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const GalleryApp());
+    await tester.pump(const Duration(seconds: 1));
+    await _browserGoesTo(tester, '/gallery/1-0');
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('목록'), findsOneWidget);
+    // 폰 틀(가운데 390) 바깥 오른쪽
+    expect(tester.getRect(find.text('목록')).left, greaterThan((1400 + 390) / 2));
+  });
 }
