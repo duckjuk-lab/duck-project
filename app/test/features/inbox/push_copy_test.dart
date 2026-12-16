@@ -5,6 +5,8 @@ void main() {
   test('펫 이름 뒤 조사는 이름에 맞춘다 (콩떡이, 인절미가, 두부가)', () {
     expect(petHungryPush('콩떡').title, '콩떡이 배고파해요');
     expect(petHungryPush('인절미').title, '인절미가 배고파해요');
+    expect(petHungryPush('초코').title, '초코가 배고파해요');
+    expect(petHungryPush('콩').title, '콩이 배고파해요');
     expect(mealTimePush('두부', '아침').title, '두부가 아침밥을 기다려요');
   });
 

@@ -6,7 +6,7 @@ void main() {
   final wed = DateTime(2026, 12, 9, 14);
 
   PetState pet({int totalFed = 1008, DateTime? lastFedAt}) => PetState(
-    name: '멍뭉이',
+    name: '콩떡',
     species: PetSpecies.dog,
     totalFed: totalFed,
     lastFedAt: lastFedAt ?? wed.subtract(const Duration(hours: 2)),

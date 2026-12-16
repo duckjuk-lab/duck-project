@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +13,6 @@ import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../../rewards/application/attendance.dart';
 import '../application/pet.dart';
-import '../../rewards/presentation/watch_ad.dart';
 
 /// 먹이 1개 주기. 주었으면 true, 먹이가 없으면 모으는 방법을 보여주고 false.
 /// 이번 먹이로 다 자랐으면 축하 화면으로 가고 false (부른 쪽은 화면을 옮기지 않는다).
@@ -34,6 +35,60 @@ bool feedPet(BuildContext context, WidgetRef ref) {
   }
   showNoFoodSheet(context, ref);
   return false;
+}
+
+/// 먹이 주기 버튼: 한 번 누르면 1개, 길게 누르면 손을 뗄 때까지 연속으로 (확정안 #9).
+/// 먹이가 떨어지거나, 다 자라거나, 단계가 오르면 멈춘다.
+class FeedHold extends ConsumerStatefulWidget {
+  const FeedHold({super.key, required this.child});
+
+  /// 한 번 누르기를 맡는 버튼 (보통 onTap 이 [feedPet] 인 Pressable)
+  final Widget child;
+
+  @override
+  ConsumerState<FeedHold> createState() => _FeedHoldState();
+}
+
+class _FeedHoldState extends ConsumerState<FeedHold> {
+  Timer? _timer;
+
+  /// 1개 주고 계속 줘도 되면 true
+  bool _feedOnce() {
+    final stage = ref.read(petProvider).stage;
+    final fed = feedPet(context, ref);
+    return fed && ref.read(petProvider).stage == stage;
+  }
+
+  void _start() {
+    _stop();
+    if (!_feedOnce()) return;
+    _timer = Timer.periodic(AppDuration.feedHold, (_) {
+      if (!mounted || !_feedOnce()) _stop();
+    });
+  }
+
+  void _stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 화면 낭독기는 안쪽 버튼(한 번에 1개)만 읽는다
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onLongPressStart: (_) => _start(),
+      onLongPressEnd: (_) => _stop(),
+      onLongPressCancel: _stop,
+      child: widget.child,
+    );
+  }
 }
 
 void showNoFoodSheet(BuildContext context, WidgetRef ref) {
@@ -68,7 +123,9 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
           ),
           const SizedBox(height: AppSpace.s6),
           Text(
-            '출석, 광고, 퀴즈로 먹이를 모을 수 있어요',
+            attended && quizDone
+                ? '내일 출석하면 먹이 $attendanceFood개를 받아요'
+                : '출석, 퀴즈로 먹이를 모을 수 있어요',
             textAlign: TextAlign.center,
             style: AppText.of(AppFontSize.body, color: AppColors.sub),
           ),
@@ -81,13 +138,6 @@ void showNoFoodSheet(BuildContext context, WidgetRef ref) {
               sub: '먹이 $attendanceFood개',
               onTap: () => go(() => startAttendance(context, ref)),
             ),
-          _Shortcut(
-            emoji: EmojiAsset.television,
-            tile: AppColors.tileSky,
-            title: '광고 보기',
-            sub: '먹이 $adFood개 + 포인트',
-            onTap: () => go(() => watchAd(context, ref)),
-          ),
           if (!quizDone)
             _Shortcut(
               emoji: EmojiAsset.redQuestionMark,

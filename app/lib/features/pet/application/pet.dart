@@ -9,10 +9,10 @@ import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
 
 enum PetSpecies {
-  // petName: 사용자가 짓지 않는 고정 이름 (임시. 확정되면 여기만 바꾼다)
-  dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog, petName: '멍뭉이', cry: '멍!'),
-  cat('고양이', EmojiAsset.catFace, EmojiAsset.catFace, petName: '냐옹이', cry: '냥'),
-  duck('오리', EmojiAsset.duck, EmojiAsset.duck, petName: '오리', cry: '꽥!');
+  // petName: 사용자가 짓지 않는 고정 이름 (확정안 #3). 조사는 josa() 로 붙인다 (콩떡이, 인절미가)
+  dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog, petName: '콩떡', cry: '멍!'),
+  cat('고양이', EmojiAsset.catFace, EmojiAsset.catFace, petName: '인절미', cry: '냥'),
+  duck('오리', EmojiAsset.duck, EmojiAsset.duck, petName: '두부', cry: '꽥!');
 
   const PetSpecies(
     this.label,
@@ -148,8 +148,7 @@ enum Meal {
   }
 }
 
-/// 펫 카드 밥 시간 배지: 밥 시간 안에만 `지금 아침밥 시간` / `아침밥 먹었어요`.
-/// 밥 시간 밖에는 null (홈 펫 카드는 그 자리에 먹이 수를 보여 준다).
+/// 밥 시간 안의 배지: `지금 아침밥 시간` / `아침밥 먹었어요`. 밥 시간 밖에는 null.
 String? mealBadge(PetState pet, DateTime now) {
   final meal = Meal.at(now);
   if (meal == null) return null;
@@ -158,10 +157,12 @@ String? mealBadge(PetState pet, DateTime now) {
       : '지금 ${meal.label}밥 시간';
 }
 
-/// 다음 밥 시간까지: `점심까지 2시간`. 오늘 남은 끼니가 없으면 null.
-String? nextMealLabel(DateTime now) {
+/// 다음 밥 시간까지: `점심까지 2시간`. 오늘 남은 끼니가 없으면 `내일 아침 7시`.
+String nextMealLabel(DateTime now) {
   final next = Meal.next(now);
-  if (next == null) return null;
+  if (next == null) {
+    return '내일 ${Meal.breakfast.label} ${Meal.breakfast.startHour}시';
+  }
   final start = DateTime(now.year, now.month, now.day, next.startHour);
   final left = start.difference(now);
   final text = left.inMinutes < 60
@@ -169,6 +170,11 @@ String? nextMealLabel(DateTime now) {
       : '${(left.inMinutes / 60).ceil()}시간';
   return '${next.label}까지 $text';
 }
+
+/// 홈 펫 카드 밥 시간 배지 (확정안 3-2): 밥 시간 안이면 [mealBadge], 밖이면 다음 밥 시간까지.
+/// 먹이 수는 펫 탭에서만 보여 준다.
+String mealStatusLabel(PetState pet, DateTime now) =>
+    mealBadge(pet, now) ?? nextMealLabel(now);
 
 class PetState {
   const PetState({

@@ -8,12 +8,14 @@ import 'package:duck_app/features/rewards/application/attendance.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/features/inbox/application/inbox.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
+import 'package:duck_app/core/design/tokens.dart';
 import 'package:duck_app/features/quiz/application/quiz.dart';
 import 'package:duck_app/features/redemption/application/goal.dart';
 import 'package:duck_app/features/today/application/today_tasks.dart';
 import 'package:duck_app/features/settings/application/notification_prefs.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -208,8 +210,20 @@ void main() {
     await tester.tap(find.bySemanticsLabel('닫기'));
     await tester.pumpAndSettle();
     expect(find.text('12,481P'), findsOneWidget);
-    expect(find.text('먹이 17개 있어요'), findsOneWidget);
     expect(find.text('4일째 출석했어요'), findsOneWidget);
+
+    // 먹이 수는 펫 탭에서만 보인다
+    await tester.tap(find.bySemanticsLabel('펫'));
+    await tester.pumpAndSettle();
+    expect(find.text('17개 남음'), findsOneWidget);
+  });
+
+  testWidgets('홈 펫 카드는 밥 시간 밖에 다음 밥 시간까지 남은 시간을 보인다', (tester) async {
+    await _pumpApp(tester);
+    // 오전 10시: 아침밥 시간이 끝났고 점심은 11시부터
+    expect(find.text('점심까지 1시간'), findsOneWidget);
+    // 제휴 광고 카드는 홈에 없다 (확정안 #9)
+    expect(find.textContaining('제휴 광고'), findsNothing);
   });
 
   testWidgets('마지막 먹이를 주면 다 자란 축하 화면이 뜬다', (tester) async {
@@ -293,11 +307,30 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pumpAndSettle();
-    expect(find.text('먹이가 없어요'), findsOneWidget);
 
     await tester.tap(find.text('먹이 주기'));
     await tester.pumpAndSettle();
     expect(find.text('먹이가 다 떨어졌어요'), findsOneWidget);
+    // 먹이 모으기 시트에는 광고 줄이 없다 (확정안 #9)
+    expect(find.text('먹이 $adFood개 + 포인트'), findsNothing);
+    expect(find.text('먹이 $attendanceFood개'), findsOneWidget);
+  });
+
+  testWidgets('먹이 주기를 길게 누르면 손을 뗄 때까지 연속으로 준다', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('펫'));
+    await tester.pumpAndSettle();
+    expect(find.text('12개 남음'), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('먹이 주기')),
+    );
+    // 길게 누른 순간 1개, 그 뒤 간격마다 1개씩
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 10));
+    await tester.pump(AppDuration.feedHold * 3);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(find.text('8개 남음'), findsOneWidget);
   });
 
   testWidgets('더기 말풍선은 지금 할 일로 이어진다', (tester) async {
@@ -324,7 +357,7 @@ void main() {
     );
 
     await _tap(tester, '먹이 주기');
-    expect(find.bySemanticsLabel('멍뭉이가 청소년이 됐어요!'), findsOneWidget);
+    expect(find.bySemanticsLabel('콩떡이 청소년이 됐어요!'), findsOneWidget);
     expect(find.text('사진 공유하기'), findsOneWidget);
     await _tap(tester, '계속하기');
     expect(find.text('사진 공유하기'), findsNothing);
@@ -368,7 +401,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 예시 펫은 9시간 전에 먹어서 배고픈 상태
-    await tester.tap(find.bySemanticsLabel('멍뭉이 쓰다듬기'));
+    await tester.tap(find.bySemanticsLabel('콩떡 쓰다듬기'));
     await tester.pump();
     final hungryLines = petTouchLines[Hunger.hungry]!;
     expect(
