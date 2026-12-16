@@ -11,6 +11,8 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../application/attendance.dart';
+import '../application/rewarded_ad.dart';
+import 'watch_ad.dart';
 
 /// 출석하기 (홈·혜택·먹이 모으기가 함께 쓴다).
 /// 어제 쉬어서 연속이 끊겼으면 먼저 "연속을 지킬까요?"를 묻는다 (기획서 3-2).
@@ -29,7 +31,9 @@ Future<void> startAttendance(BuildContext context, WidgetRef ref) async {
     builder: (context) => _ProtectSheet(attendance: attendance),
   );
   if (protect == null || !context.mounted) return;
-  // 광고 SDK 연동 전: 시청 완료로 바로 처리
+  // 지키기는 광고를 끝까지 봤을 때만. 못 보면 출석은 아직 안 한 채로 둔다
+  if (protect && !await playRewardedAd(context, ref)) return;
+  if (!context.mounted) return;
   if (protect ? notifier.protectAndAttend() : notifier.attend()) {
     unawaited(context.push(AppRoutes.attendanceReward));
   }
@@ -80,7 +84,7 @@ class _ProtectSheet extends ConsumerWidget {
         const SizedBox(height: AppSpace.s24),
         if (can) ...[
           PrimaryCta(
-            label: '광고 보고 지키기',
+            label: adLabel('지키기'),
             onPressed: () => Navigator.of(context).pop(true),
           ),
           const SizedBox(height: AppSpace.s6),

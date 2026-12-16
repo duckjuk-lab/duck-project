@@ -17,6 +17,8 @@ import '../application/attendance.dart';
 import 'feed_now.dart';
 import '../../review/presentation/ask_review.dart';
 import '../../review/application/review_prompt.dart';
+import '../application/rewarded_ad.dart';
+import 'watch_ad.dart';
 
 /// 출석 결과 (시안 Reward)
 class AttendanceRewardScreen extends ConsumerWidget {
@@ -128,10 +130,11 @@ class AttendanceRewardScreen extends ConsumerWidget {
               if (attendance.giftToday && !attendance.giftDoubled) ...[
                 const SizedBox(height: AppSpace.s12),
                 SmallPrimaryButton(
-                  label: '광고 보고 상자 2배 받기',
-                  onTap: () {
-                    // 광고 SDK 연동 전: 시청 완료로 바로 처리
-                    if (ref.read(attendanceProvider.notifier).doubleGift()) {
+                  label: adLabel('상자 2배 받기'),
+                  onTap: () async {
+                    final notifier = ref.read(attendanceProvider.notifier);
+                    if (!await playRewardedAd(context, ref)) return;
+                    if (notifier.doubleGift() && context.mounted) {
                       rewardHaptic();
                       showToast(context, '상자 포인트를 2배로 받았어요');
                     }

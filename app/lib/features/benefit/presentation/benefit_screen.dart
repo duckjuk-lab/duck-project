@@ -21,6 +21,7 @@ import '../../rewards/presentation/watch_ad.dart';
 import '../../rewards/presentation/attend_flow.dart';
 import '../../../core/korean.dart';
 import '../../../core/design/feedback.dart';
+import '../../rewards/application/rewarded_ad.dart';
 
 /// 혜택 탭 (시안 Benefit)
 class BenefitScreen extends StatelessWidget {
@@ -272,7 +273,7 @@ class _AdTileState extends ConsumerState<_AdTile> {
                   ad.reachedLimit
                       ? '내일 다시 볼 수 있어요'
                       : ready
-                      ? '광고 보기'
+                      ? adShortLabel
                       : '되면 알려주세요',
                   style: AppText.of(
                     AppFontSize.body,

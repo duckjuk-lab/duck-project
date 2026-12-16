@@ -9,6 +9,8 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../rewards/application/ads.dart';
 import '../application/quiz.dart';
+import '../../rewards/application/rewarded_ad.dart';
+import '../../rewards/presentation/watch_ad.dart';
 
 /// 퀴즈 (시안 FlowQuizRight / FlowQuizWrong)
 class QuizScreen extends ConsumerWidget {
@@ -33,13 +35,14 @@ class QuizScreen extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           PrimaryCta(
-            label: '광고 보고 보너스 받기',
+            label: adLabel('보너스 받기'),
             caption: '1~10P 더, 확률 공개',
             fontSize: AppFontSize.title5,
-            onPressed: () {
-              // 광고 SDK 연동 전: 시청 완료로 바로 처리
-              ref.read(adProvider.notifier).completeWatch();
-              context.pushReplacement(AppRoutes.adBonus);
+            onPressed: () async {
+              final ads = ref.read(adProvider.notifier);
+              if (!await playRewardedAd(context, ref)) return;
+              ads.completeWatch();
+              if (context.mounted) context.pushReplacement(AppRoutes.adBonus);
             },
           ),
           const SizedBox(height: AppSpace.s10),
@@ -57,9 +60,11 @@ class QuizScreen extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           PrimaryCta(
-            label: '광고 보고 다시 풀기',
+            label: adLabel('다시 풀기'),
             fontSize: AppFontSize.title5,
-            onPressed: controller.retry,
+            onPressed: () async {
+              if (await playRewardedAd(context, ref)) controller.retry();
+            },
           ),
           const SizedBox(height: AppSpace.s10),
           SubtleButton(label: '정답 볼게요', onPressed: controller.reveal),

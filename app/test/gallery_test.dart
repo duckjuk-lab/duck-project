@@ -65,7 +65,7 @@ void main() {
     final sheet = find.text('어제 쉬었어요.\n12일 연속을 지킬까요?');
     expect(sheet, findsOneWidget);
     // 시트가 폰 화면 안에 있다 (화면 모음 전체 폭으로 뜨지 않음)
-    expect(tester.getSize(find.text('광고 보고 지키기')).width, lessThan(400));
+    expect(tester.getSize(find.text('광고 보고 지키기 · 15초')).width, lessThan(400));
   });
 
   testWidgets('목록 버튼·브라우저 뒤로가기로 보던 위치의 목록에 돌아온다', (tester) async {

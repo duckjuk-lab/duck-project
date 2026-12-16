@@ -14,6 +14,8 @@ import '../../benefit/presentation/offer_row.dart';
 import '../../rewards/application/wallet.dart';
 import '../application/catalog.dart';
 import '../application/goal.dart';
+import '../../rewards/application/rewarded_ad.dart';
+import '../../rewards/presentation/watch_ad.dart';
 
 /// 포인트로 상품 교환 (시안 FlowExchange)
 class ExchangeScreen extends ConsumerWidget {
@@ -244,13 +246,13 @@ class ExchangeScreen extends ConsumerWidget {
 }
 
 /// 포인트는 됐는데 광고가 모자랄 때 (기획서 3-8, #8). 탓하는 말투 없이 이유 한 줄.
-class _NeedAds extends StatelessWidget {
+class _NeedAds extends ConsumerWidget {
   const _NeedAds({required this.count});
 
   final int count;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
@@ -262,7 +264,7 @@ class _NeedAds extends StatelessWidget {
         children: [
           TitleSub(
             title: '포인트는 다 모였어요! 광고 $count번만 더 보면 바꿀 수 있어요',
-            sub: '포인트를 공정하게 나누려고, 받은 보상만큼 광고를 봐 주신 분께 먼저 보내 드려요',
+            sub: '광고를 봐 주신 만큼 기프티콘을 드릴 수 있어요. 모두에게 공정하게 나누기 위한 규칙이에요',
             titleStyle: AppText.of(AppFontSize.bodyLarge, weight: W.heavy),
           ),
           const SizedBox(height: AppSpace.s12),
@@ -270,8 +272,8 @@ class _NeedAds extends StatelessWidget {
             children: [
               Expanded(
                 child: SmallPrimaryButton(
-                  label: '광고 보기',
-                  onTap: () => context.push(AppRoutes.adBonus),
+                  label: adShortLabel,
+                  onTap: () => watchAd(context, ref),
                 ),
               ),
               const SizedBox(width: AppSpace.s8),

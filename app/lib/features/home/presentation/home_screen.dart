@@ -28,6 +28,7 @@ import '../../rewards/application/attendance.dart';
 import '../../rewards/application/roulette.dart';
 import '../../rewards/application/wallet.dart';
 import '../../rewards/presentation/watch_ad.dart';
+import '../../rewards/application/rewarded_ad.dart';
 
 /// 홈 (시안 Main)
 class HomeScreen extends StatelessWidget {
@@ -632,7 +633,7 @@ class _TodayFoodCard extends ConsumerWidget {
               emoji: EmojiAsset.television,
               tile: AppColors.tileSky,
               title: '광고 보기',
-              sub: '먹이 $adFood개 + 1~10P',
+              sub: '먹이 $adFood개 + 1~10P · $adLengthSeconds초',
               onTap: () => watchAd(context, ref),
             ),
           _MissionRow(
