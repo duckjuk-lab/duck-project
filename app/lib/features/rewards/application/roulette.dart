@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock.dart';
+import '../data/roulette_odds_repository.dart';
 import 'ads.dart';
 import 'wallet.dart';
 
@@ -41,10 +43,12 @@ class RouletteOddsState {
   final RouletteOddsChange? upcoming;
 }
 
-/// 서버 연동 전에는 늘 고정 확률. 서버 연동 때 확률 설정(지금 확률 + 예약된 변경)을 읽는다.
-final rouletteOddsProvider = Provider<RouletteOddsState>(
-  (ref) => const RouletteOddsState(),
-);
+/// 서버의 확률 예약 표(지금 확률 + 예약된 변경)를 읽는다. 서버가 없거나 불러오는 중이면 기본 확률.
+final rouletteOddsProvider = Provider<RouletteOddsState>((ref) {
+  final rows = ref.watch(remoteRouletteOddsRowsProvider).value;
+  if (rows == null) return const RouletteOddsState();
+  return rouletteOddsFromRows(rows, ref.watch(clockProvider)());
+});
 
 /// 광고 보고 더 돌릴 수 있는 횟수 (임시. 운영 기획에 횟수가 없어 정해야 한다)
 const rouletteAdSpinLimit = 1;

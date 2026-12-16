@@ -5,6 +5,7 @@ import '../../../app/router.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
+import '../data/notices_repository.dart';
 
 /// 공지 종류 (기획서 3-12). 확률 변경은 적용 3일 전에 따로 공지한다 (3-11).
 enum NoticeKind {
@@ -26,23 +27,27 @@ class Notice {
   final String body;
 }
 
-/// 예시 공지. 실제로는 서버(관리자 화면)에서 내려온다.
-final noticesProvider = Provider<List<Notice>>(
-  (ref) => [
-    Notice(
-      NoticeKind.info,
-      '덕분에를 시작했어요',
-      DateTime(2026, 12, 1),
-      '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.',
-    ),
-    Notice(
-      NoticeKind.info,
-      '광고 보너스 확률표를 공개해요',
-      DateTime(2026, 12, 8),
-      '광고 시청 후 받는 보너스 포인트의 확률을 광고 보너스 화면에서 언제든 볼 수 있어요.',
-    ),
-  ],
-);
+/// 공지. 서버가 있으면 서버 공지(불러오는 중·실패면 빈 목록), 없으면 예시.
+final noticesProvider = Provider<List<Notice>>((ref) {
+  if (ref.watch(noticesRepositoryProvider) == null) return sampleNotices;
+  return ref.watch(remoteNoticesProvider).value ?? const [];
+});
+
+/// 서버 없이 볼 때의 예시 공지 (서버 첫 공지와 같다)
+final sampleNotices = [
+  Notice(
+    NoticeKind.info,
+    '덕분에를 시작했어요',
+    DateTime(2026, 12, 1),
+    '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.',
+  ),
+  Notice(
+    NoticeKind.info,
+    '광고 보너스 확률표를 공개해요',
+    DateTime(2026, 12, 8),
+    '광고 시청 후 받는 보너스 포인트의 확률을 광고 보너스 화면에서 언제든 볼 수 있어요.',
+  ),
+];
 
 /// 공지사항: 눌러서 펼쳐 본다
 class NoticesScreen extends ConsumerStatefulWidget {
