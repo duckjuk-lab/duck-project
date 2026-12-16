@@ -19,30 +19,29 @@ const rouletteOdds = [
   (points: rouletteJackpot, percent: 1),
 ];
 
-/// 확률을 낮춘 날의 확률 (임시 예시, 기대값 약 1.9P). 실제로는 서버가 정한다.
-const rouletteLoweredOdds = [
-  (points: 1, percent: 68),
-  (points: 2, percent: 24),
-  (points: 3, percent: 6),
-  (points: 5, percent: 1),
-  (points: rouletteJackpot, percent: 1),
-];
-
 typedef RouletteOdd = ({int points, int percent});
 
-/// 오늘의 룰렛 확률 (기획서 2-2, 3-11). 수익이 떨어지거나 하루 지급이 너무 많으면
-/// 서버가 확률을 낮추고, 그날은 룰렛·확률표에 표시한다.
-class RouletteOddsState {
-  const RouletteOddsState({this.changedToday = false});
+/// 운영자가 예약한 확률 변경 (확정안 3-11). [from] 부터 [odds] 로 바뀐다.
+class RouletteOddsChange {
+  const RouletteOddsChange({required this.from, required this.odds});
 
-  /// 오늘 확률이 평소와 다른지
-  final bool changedToday;
-
-  List<RouletteOdd> get odds =>
-      changedToday ? rouletteLoweredOdds : rouletteOdds;
+  final DateTime from;
+  final List<RouletteOdd> odds;
 }
 
-/// 지금은 서버 판단이 없어 늘 평소 확률. 서버 연동 때 오늘 확률 RPC 결과로 바꾼다.
+/// 룰렛 확률 (기획서 2-2, 3-11). 확률은 고정이고 자동으로 낮추지 않는다.
+/// 바꿀 때는 운영자가 서버 설정으로 예약하고, 적용 3일 전부터 확률표에 [upcoming] 을 알린다.
+class RouletteOddsState {
+  const RouletteOddsState({this.odds = rouletteOdds, this.upcoming});
+
+  /// 지금 확률
+  final List<RouletteOdd> odds;
+
+  /// 예약된 변경. 없으면 null
+  final RouletteOddsChange? upcoming;
+}
+
+/// 서버 연동 전에는 늘 고정 확률. 서버 연동 때 확률 설정(지금 확률 + 예약된 변경)을 읽는다.
 final rouletteOddsProvider = Provider<RouletteOddsState>(
   (ref) => const RouletteOddsState(),
 );

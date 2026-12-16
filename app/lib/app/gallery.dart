@@ -17,6 +17,8 @@ import '../features/redemption/application/catalog.dart';
 import '../features/redemption/application/goal.dart';
 import '../features/rewards/application/attendance.dart';
 import '../features/rewards/application/roulette.dart';
+import '../features/rewards/presentation/reward_odds_screen.dart';
+import '../features/settings/presentation/notices_screen.dart';
 import '../features/rewards/application/wallet.dart';
 import 'app.dart';
 import 'router.dart';
@@ -276,16 +278,16 @@ final gallerySections = [
       ],
     ),
     GalleryEntry(
-      '룰렛 확률이 바뀐 날',
-      AppRoutes.roulette,
-      note: '서버가 판단하면 켜져요',
-      overrides: () => [_oddsChanged],
+      '확률표 (변경 예고)',
+      AppRoutes.rewardOdds,
+      note: '운영자가 예약하면 3일 전부터',
+      overrides: () => [_oddsUpcoming],
     ),
     GalleryEntry(
-      '확률표 (바뀐 날)',
-      AppRoutes.rewardOdds,
-      note: '오늘 확률 + 평소 확률',
-      overrides: () => [_oddsChanged],
+      '공지 (확률 변경)',
+      AppRoutes.notices,
+      note: '적용 3일 전에 공지',
+      overrides: () => [_oddsChangeNotice],
     ),
     const GalleryEntry(
       '리뷰 요청 (단계 업)',
@@ -351,9 +353,31 @@ class _MissedYesterday extends AttendanceController {
       const AttendanceState(streak: 0, attendedToday: false, brokenStreak: 12);
 }
 
-/// 룰렛 확률을 낮춘 날
-final _oddsChanged = rouletteOddsProvider.overrideWithValue(
-  const RouletteOddsState(changedToday: true),
+/// 룰렛 확률 변경이 예약된 때 (예시: 12월 20일부터)
+final _oddsChangeFrom = DateTime(2026, 12, 20);
+final _oddsUpcoming = rouletteOddsProvider.overrideWithValue(
+  RouletteOddsState(
+    upcoming: RouletteOddsChange(
+      from: _oddsChangeFrom,
+      odds: const [
+        (points: 1, percent: 60),
+        (points: 2, percent: 27),
+        (points: 3, percent: 9),
+        (points: 5, percent: 3),
+        (points: rouletteJackpot, percent: 1),
+      ],
+    ),
+  ),
+);
+final _oddsChangeNotice = noticesProvider.overrideWith(
+  (ref) => [
+    Notice(
+      NoticeKind.oddsChange,
+      '룰렛 확률이 바뀌어요',
+      DateTime(2026, 12, 17),
+      '${oddsChangeLine(_oddsChangeFrom)}. 바뀐 확률은 보상 확률 화면에서 미리 볼 수 있어요.',
+    ),
+  ],
 );
 
 class _Attended extends AttendanceController {

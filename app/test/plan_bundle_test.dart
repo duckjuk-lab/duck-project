@@ -14,6 +14,7 @@ import 'package:duck_app/features/rewards/application/roulette.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:duck_app/features/settings/presentation/notices_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,36 +83,69 @@ class _Wallet6000 extends WalletController {
   WalletState build() => super.build().copyWith(points: 6000);
 }
 
-const _oddsChanged = RouletteOddsState(changedToday: true);
+final _oddsUpcoming = RouletteOddsState(
+  upcoming: RouletteOddsChange(
+    from: DateTime(2026, 12, 20),
+    odds: const [
+      (points: 1, percent: 60),
+      (points: 2, percent: 27),
+      (points: 3, percent: 9),
+      (points: 5, percent: 3),
+      (points: rouletteJackpot, percent: 1),
+    ],
+  ),
+);
 
 void main() {
-  group('룰렛 확률이 바뀐 날', () {
-    testWidgets('룰렛에 표시하고 확률표는 오늘 확률을 보여 준다', (tester) async {
+  group('룰렛 확률은 고정이고 바꿀 때는 미리 알린다 (확정안 3-11)', () {
+    testWidgets('평소에는 룰렛·확률표에 바뀐다는 표시가 없다', (tester) async {
+      await _pump(tester, route: AppRoutes.roulette);
+      expect(find.textContaining('확률이 바뀌'), findsNothing);
+
+      await _pump(tester, route: AppRoutes.rewardOdds);
+      expect(find.textContaining('확률이 바뀌'), findsNothing);
+      expect(find.text('63%'), findsOneWidget);
+      expect(find.textContaining('평소 확률'), findsNothing);
+    });
+
+    testWidgets('변경이 예약되면 확률표에 날짜와 바뀐 뒤 확률을 한 줄로 보인다', (tester) async {
       await _pump(
         tester,
-        overrides: [rouletteOddsProvider.overrideWithValue(_oddsChanged)],
-        route: AppRoutes.roulette,
+        overrides: [rouletteOddsProvider.overrideWithValue(_oddsUpcoming)],
+        route: AppRoutes.rewardOdds,
       );
-      expect(find.text('오늘은 확률이 바뀌었어요 · 바뀐 확률 보기'), findsOneWidget);
-
-      await tester.tap(find.text('오늘은 확률이 바뀌었어요 · 바뀐 확률 보기'));
-      await tester.pumpAndSettle();
-      expect(find.text('오늘은 확률이 바뀌었어요'), findsOneWidget);
-      expect(find.text('68%'), findsOneWidget);
-      expect(find.textContaining('평소 확률: 1P 63%'), findsOneWidget);
+      expect(find.text('12월 20일부터 확률이 바뀌어요'), findsOneWidget);
+      expect(find.textContaining('바뀐 뒤: 1P 60%'), findsOneWidget);
+      // 지금 확률은 그대로
+      expect(find.text('63%'), findsOneWidget);
     });
 
-    testWidgets('평소에는 표시하지 않는다', (tester) async {
-      await _pump(tester, route: AppRoutes.roulette);
-      expect(find.textContaining('확률이 바뀌었어요'), findsNothing);
-    });
-
-    test('바뀐 날에는 낮춘 확률로 뽑는다', () {
+    test('예약이 있어도 지금은 고정 확률로 뽑는다', () {
       final c = ProviderContainer(
-        overrides: [rouletteOddsProvider.overrideWithValue(_oddsChanged)],
+        overrides: [rouletteOddsProvider.overrideWithValue(_oddsUpcoming)],
       );
       addTearDown(c.dispose);
-      expect(c.read(rouletteOddsProvider).odds, rouletteLoweredOdds);
+      expect(c.read(rouletteOddsProvider).odds, rouletteOdds);
+    });
+
+    testWidgets('공지에 종류가 보인다', (tester) async {
+      await _pump(
+        tester,
+        overrides: [
+          noticesProvider.overrideWith(
+            (ref) => [
+              Notice(
+                NoticeKind.oddsChange,
+                '룰렛 확률이 바뀌어요',
+                DateTime(2026, 12, 17),
+                '12월 20일부터 확률이 바뀌어요.',
+              ),
+            ],
+          ),
+        ],
+        route: AppRoutes.notices,
+      );
+      expect(find.text('확률 변경 · 2026.12.17'), findsOneWidget);
     });
   });
 

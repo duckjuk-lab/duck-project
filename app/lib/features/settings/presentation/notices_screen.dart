@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -5,42 +6,58 @@ import '../../../core/design/app_icon.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 
-class _Notice {
-  const _Notice(this.title, this.date, this.body);
+/// 공지 종류 (기획서 3-12). 확률 변경은 적용 3일 전에 따로 공지한다 (3-11).
+enum NoticeKind {
+  info('안내'),
+  event('이벤트'),
+  update('업데이트'),
+  oddsChange('확률 변경');
 
+  const NoticeKind(this.label);
+  final String label;
+}
+
+class Notice {
+  const Notice(this.kind, this.title, this.date, this.body);
+
+  final NoticeKind kind;
   final String title;
   final DateTime date;
   final String body;
 }
 
 /// 예시 공지. 실제로는 서버(관리자 화면)에서 내려온다.
-final _sampleNotices = [
-  _Notice(
-    '덕분에를 시작했어요',
-    DateTime(2026, 12, 1),
-    '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.',
-  ),
-  _Notice(
-    '광고 보너스 확률표를 공개해요',
-    DateTime(2026, 12, 8),
-    '광고 시청 후 받는 보너스 포인트의 확률을 광고 보너스 화면에서 언제든 볼 수 있어요.',
-  ),
-];
+final noticesProvider = Provider<List<Notice>>(
+  (ref) => [
+    Notice(
+      NoticeKind.info,
+      '덕분에를 시작했어요',
+      DateTime(2026, 12, 1),
+      '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.',
+    ),
+    Notice(
+      NoticeKind.info,
+      '광고 보너스 확률표를 공개해요',
+      DateTime(2026, 12, 8),
+      '광고 시청 후 받는 보너스 포인트의 확률을 광고 보너스 화면에서 언제든 볼 수 있어요.',
+    ),
+  ],
+);
 
 /// 공지사항: 눌러서 펼쳐 본다
-class NoticesScreen extends StatefulWidget {
+class NoticesScreen extends ConsumerStatefulWidget {
   const NoticesScreen({super.key});
 
   @override
-  State<NoticesScreen> createState() => _NoticesScreenState();
+  ConsumerState<NoticesScreen> createState() => _NoticesScreenState();
 }
 
-class _NoticesScreenState extends State<NoticesScreen> {
+class _NoticesScreenState extends ConsumerState<NoticesScreen> {
   int? _open;
 
   @override
   Widget build(BuildContext context) {
-    final notices = [..._sampleNotices]
+    final notices = [...ref.watch(noticesProvider)]
       ..sort((a, b) => b.date.compareTo(a.date));
     return FlowScaffold(
       title: '공지사항',
@@ -69,7 +86,7 @@ class _NoticeTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final _Notice notice;
+  final Notice notice;
   final bool open;
   final VoidCallback onTap;
 
@@ -105,7 +122,7 @@ class _NoticeTile extends StatelessWidget {
                           ),
                           const SizedBox(height: AppSpace.s4),
                           Text(
-                            '${d.year}.${d.month}.${d.day}',
+                            '${notice.kind.label} · ${d.year}.${d.month}.${d.day}',
                             style: AppText.of(
                               AppFontSize.caption,
                               color: AppColors.sub,

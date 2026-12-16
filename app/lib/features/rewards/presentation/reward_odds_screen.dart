@@ -56,32 +56,26 @@ class RewardOddsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpace.s32),
             heading('오늘의 룰렛', '오늘의 미션을 다 하면 무료 1번, 광고 보면 한 번 더'),
-            if (roulette.changedToday) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: AppSpace.s8),
-                padding: const EdgeInsets.all(AppSpace.s14),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryTint,
-                  borderRadius: BorderRadius.circular(AppRadius.tile),
-                ),
-                child: TitleSub(
-                  title: '오늘은 확률이 바뀌었어요',
-                  sub: '오늘은 보상이 많이 나가서 확률을 잠깐 낮췄어요. 아래가 오늘 확률이에요.',
-                  titleStyle: AppText.of(AppFontSize.body, weight: W.heavy),
-                ),
-              ),
-            ],
             OddsTable(
               rows: [
                 for (final o in roulette.odds)
                   (label: '${o.points}P', percent: o.percent),
               ],
             ),
-            if (roulette.changedToday) ...[
+            if (roulette.upcoming case final change?) ...[
               const SizedBox(height: AppSpace.s8),
-              Text(
-                '평소 확률: ${rouletteOdds.map((o) => '${o.points}P ${o.percent}%').join(' · ')}',
-                style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+              Container(
+                padding: const EdgeInsets.all(AppSpace.s14),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryTint,
+                  borderRadius: BorderRadius.circular(AppRadius.tile),
+                ),
+                child: TitleSub(
+                  title: oddsChangeLine(change.from),
+                  sub:
+                      '바뀐 뒤: ${change.odds.map((o) => '${o.points}P ${o.percent}%').join(' · ')}',
+                  titleStyle: AppText.of(AppFontSize.body, weight: W.heavy),
+                ),
               ),
             ],
             const SizedBox(height: AppSpace.s32),
@@ -94,7 +88,7 @@ class RewardOddsScreen extends ConsumerWidget {
             fixed('퀴즈 정답', '${quizPoints}P + 먹이 $quizFood개'),
             const SizedBox(height: AppSpace.s16),
             Text(
-              '확률은 운영 상황에 따라 바뀔 수 있고, 바뀌면 공지로 알려드려요.',
+              '확률은 자동으로 바뀌지 않아요. 바꿀 때는 3일 전에 공지로 알려드려요.',
               style: AppText.of(AppFontSize.caption, color: AppColors.sub),
             ),
           ],
@@ -103,3 +97,7 @@ class RewardOddsScreen extends ConsumerWidget {
     );
   }
 }
+
+/// 확률표의 변경 예고 한 줄 (확정안 3-11): `12월 20일부터 확률이 바뀌어요`
+String oddsChangeLine(DateTime from) =>
+    '${from.month}월 ${from.day}일부터 확률이 바뀌어요';
