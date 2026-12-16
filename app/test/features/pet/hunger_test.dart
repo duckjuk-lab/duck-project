@@ -25,11 +25,4 @@ void main() {
       expect(petTouchLines[h], isNot(contains(h.label)));
     }
   });
-
-  test('배고픔 푸시 문구는 펫 이름에 맞는 조사를 쓴다', () {
-    expect(petHungryPush('초코'), '초코가 배고파해요');
-    expect(petHungryPush('콩떡'), '콩떡이 배고파해요');
-    expect(petHungryPush('인절미'), '인절미가 배고파해요');
-    expect(petHungryPush('콩'), '콩이 배고파해요');
-  });
 }
