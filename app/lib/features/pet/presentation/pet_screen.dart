@@ -537,40 +537,42 @@ class _ActionButtons extends ConsumerWidget {
           flex: 13,
           child: Nudge(
             active: hungry && food > 0,
-            child: Pressable(
-              onTap: feed,
-              height: _actionHeight,
-              radius: AppRadius.buttonLg,
-              color: AppColors.primary,
-              padding: const EdgeInsets.all(AppSpace.s8),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const AppIcon(
-                      AppIconData.bowl,
-                      size: AppIconSize.xxl,
-                      color: AppColors.onPrimary,
-                    ),
-                    const SizedBox(height: AppSpace.s6),
-                    Text(
-                      '먹이 주기',
-                      style: AppText.of(
-                        AppFontSize.subtitle,
-                        weight: W.heavy,
+            child: FeedHold(
+              child: Pressable(
+                onTap: feed,
+                height: _actionHeight,
+                radius: AppRadius.buttonLg,
+                color: AppColors.primary,
+                padding: const EdgeInsets.all(AppSpace.s8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const AppIcon(
+                        AppIconData.bowl,
+                        size: AppIconSize.xxl,
                         color: AppColors.onPrimary,
                       ),
-                    ),
-                    Text(
-                      food == 0 ? '먹이 없음' : '$food개 남음',
-                      style: AppText.of(
-                        AppFontSize.caption2,
-                        weight: W.bold,
-                        color: AppColors.onPrimarySub,
+                      const SizedBox(height: AppSpace.s6),
+                      Text(
+                        '먹이 주기',
+                        style: AppText.of(
+                          AppFontSize.subtitle,
+                          weight: W.heavy,
+                          color: AppColors.onPrimary,
+                        ),
                       ),
-                    ),
-                  ],
+                      Text(
+                        food == 0 ? '먹이 없음' : '$food개 남음',
+                        style: AppText.of(
+                          AppFontSize.caption2,
+                          weight: W.bold,
+                          color: AppColors.onPrimarySub,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
