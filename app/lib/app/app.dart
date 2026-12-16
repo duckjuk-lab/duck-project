@@ -8,12 +8,16 @@ import 'theme.dart';
 /// 앱 화면 크기를 고정할 때 (화면 모음에서 작은 폰으로 그릴 때). null 이면 기기 크기.
 final appViewSizeProvider = Provider<Size?>((ref) => null);
 
+/// 브라우저 주소를 앱이 쓰지 않을 때 (화면 모음). 주소와 뒤로가기는 화면 모음이 맡는다.
+final appQuietUrlProvider = Provider<bool>((ref) => false);
+
 class DuckApp extends ConsumerWidget {
   const DuckApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewSize = ref.watch(appViewSizeProvider);
+    final quietUrl = viewSize != null || ref.watch(appQuietUrlProvider);
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: '덕분에',
@@ -21,9 +25,9 @@ class DuckApp extends ConsumerWidget {
       routerDelegate: router.routerDelegate,
       routeInformationParser: router.routeInformationParser,
       // 화면 모음에서는 칸마다 앱이 따로 돌아서, 브라우저 주소를 바꾸지 않게 한다
-      routeInformationProvider: viewSize == null
-          ? router.routeInformationProvider
-          : _QuietRouteInformation(router.routeInformationProvider),
+      routeInformationProvider: quietUrl
+          ? _QuietRouteInformation(router.routeInformationProvider)
+          : router.routeInformationProvider,
       backButtonDispatcher: router.backButtonDispatcher,
       debugShowCheckedModeBanner: false,
       // 시스템 글자 크기는 1.3배까지만 따른다. 그 이상은 고정 높이 카드가 깨진다.

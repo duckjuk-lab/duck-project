@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/clock.dart';
+import '../core/design/app_icon.dart';
 import '../core/design/tokens.dart';
 import '../core/session/session.dart';
 import '../features/onboarding/application/onboarding.dart';
@@ -18,12 +22,38 @@ import 'router.dart';
 import 'theme.dart';
 
 /// 화면 모음: 둘러보기 웹(`#/gallery`)에서 모든 화면과 상태를 한 페이지에 작게 모아 본다.
-/// 기획 회의용. 미리보기를 누르면 그 화면을 원래 크기로 직접 눌러 볼 수 있다.
+/// 기획 회의용. 미리보기를 누르면 그 화면이 실제 앱처럼 화면 전체로 열린다.
+///
+/// 연 화면은 주소가 `#/gallery/<칸 번호>` 로 바뀐다. 브라우저 뒤로가기(폰의 뒤로 밀기 포함)나
+/// 오른쪽 아래 `목록` 버튼으로 목록에 돌아온다. 주소를 그대로 공유하면 그 화면부터 열린다.
 ///
 /// MaterialApp(Navigator)을 쓰지 않는다. 칸마다 앱이 따로 도는데, 시트·팝업이
 /// 가장 바깥 Navigator 를 찾아가 화면 모음 위에 크게 뜨는 걸 막기 위해서다.
-class GalleryApp extends StatelessWidget {
+class GalleryApp extends StatefulWidget {
   const GalleryApp({super.key});
+
+  @override
+  State<GalleryApp> createState() => _GalleryAppState();
+}
+
+class _GalleryAppState extends State<GalleryApp> {
+  final _delegate = _GalleryRouterDelegate();
+
+  // 칸마다 도는 앱(go_router)보다 먼저 만들어야 브라우저 뒤로가기를 화면 모음이 먼저 받는다
+  final _info = PlatformRouteInformationProvider(
+    initialRouteInformation: RouteInformation(
+      uri: Uri.parse(
+        WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+      ),
+    ),
+  );
+
+  @override
+  void dispose() {
+    _delegate.dispose();
+    _info.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +62,91 @@ class GalleryApp extends StatelessWidget {
       color: AppColors.primary,
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: Theme(data: buildAppTheme(), child: const _GalleryPage()),
+        child: Theme(
+          data: buildAppTheme(),
+          child: Router<String>(
+            routerDelegate: _delegate,
+            routeInformationParser: const _GalleryRouteParser(),
+            routeInformationProvider: _info,
+          ),
+        ),
       ),
     );
   }
+}
+
+/// 칸 번호 (`<묶음>-<칸>`, 예: `2-3`). 주소 `#/gallery/2-3` 에 쓴다.
+String galleryEntryId(int section, int entry) => '$section-$entry';
+
+/// 칸 번호로 칸 찾기. 없는 번호면 null.
+GalleryEntry? galleryEntryById(String? id) {
+  final parts = id?.split('-');
+  if (parts == null || parts.length != 2) return null;
+  final section = int.tryParse(parts[0]);
+  final entry = int.tryParse(parts[1]);
+  if (section == null || entry == null) return null;
+  if (section < 0 || section >= gallerySections.length) return null;
+  final entries = gallerySections[section].entries;
+  if (entry < 0 || entry >= entries.length) return null;
+  return entries[entry];
+}
+
+/// 주소 `/gallery/<칸 번호>` ↔ 연 칸 번호 (목록이면 빈 글자.
+/// null 이면 Router 가 주소를 바꾸지 않아서 목록도 값을 둔다)
+class _GalleryRouteParser extends RouteInformationParser<String> {
+  const _GalleryRouteParser();
+
+  @override
+  Future<String> parseRouteInformation(RouteInformation routeInformation) {
+    final segments = routeInformation.uri.pathSegments;
+    final id = segments.length == 2 && segments.first == 'gallery'
+        ? segments[1]
+        : null;
+    return SynchronousFuture(galleryEntryById(id) == null ? _list : id!);
+  }
+
+  @override
+  RouteInformation restoreRouteInformation(String configuration) =>
+      RouteInformation(
+        uri: Uri.parse(
+          configuration == _list ? '/gallery' : '/gallery/$configuration',
+        ),
+      );
+}
+
+/// 목록 (주소 `/gallery`)
+const _list = '';
+
+class _GalleryRouterDelegate extends RouterDelegate<String>
+    with ChangeNotifier {
+  /// 화면 전체로 연 칸 번호. 빈 글자면 목록.
+  String _open = _list;
+
+  @override
+  String get currentConfiguration => _open;
+
+  void _show(String id) {
+    if (_open == id) return;
+    _open = id;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setNewRoutePath(String configuration) {
+    _show(configuration);
+    return SynchronousFuture(null);
+  }
+
+  @override
+  Future<bool> popRoute() {
+    if (_open == _list) return SynchronousFuture(false);
+    _show(_list);
+    return SynchronousFuture(true);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _GalleryPage(open: _open, onOpen: _show, onClose: () => _show(_list));
 }
 
 /// 미리보기 한 칸
@@ -298,24 +409,35 @@ class _Preparing extends CouponController {
 }
 
 class _GalleryPage extends StatefulWidget {
-  const _GalleryPage();
+  const _GalleryPage({
+    required this.open,
+    required this.onOpen,
+    required this.onClose,
+  });
+
+  /// 화면 전체로 연 칸 번호. 빈 글자면 목록.
+  final String open;
+  final ValueChanged<String> onOpen;
+  final VoidCallback onClose;
 
   @override
   State<_GalleryPage> createState() => _GalleryPageState();
 }
 
 class _GalleryPageState extends State<_GalleryPage> {
-  /// 크게 보고 있는 칸
-  GalleryEntry? _open;
-
   @override
   Widget build(BuildContext context) {
-    final open = _open;
+    final id = widget.open;
+    final open = galleryEntryById(id);
     return Stack(
       children: [
-        _list(),
+        // 목록은 그대로 두고 가린다 (돌아오면 보던 위치 그대로)
+        Offstage(
+          offstage: open != null,
+          child: TickerMode(enabled: open == null, child: _list()),
+        ),
         if (open != null)
-          _Enlarged(entry: open, onClose: () => setState(() => _open = null)),
+          _FullScreen(key: ValueKey(id), entry: open, onClose: widget.onClose),
       ],
     );
   }
@@ -343,7 +465,7 @@ class _GalleryPageState extends State<_GalleryPage> {
                   ),
                   const SizedBox(height: AppSpace.s6),
                   Text(
-                    '화면 $count개 · 예시 데이터 · 미리보기를 누르면 원래 크기로 직접 눌러 볼 수 있어요',
+                    '화면 $count개 · 예시 데이터 · 미리보기를 누르면 실제 앱처럼 열려요',
                     style: AppText.of(AppFontSize.body, color: AppColors.sub),
                   ),
                 ],
@@ -390,7 +512,9 @@ class _GalleryPageState extends State<_GalleryPage> {
                 delegate: SliverChildBuilderDelegate(
                   (context, i) => _Tile(
                     entry: section.entries[i],
-                    onOpen: () => setState(() => _open = section.entries[i]),
+                    onOpen: () => widget.onOpen(
+                      galleryEntryId(gallerySections.indexOf(section), i),
+                    ),
                   ),
                   childCount: section.entries.length,
                 ),
@@ -461,77 +585,107 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// 칸 하나를 크게 띄워 직접 눌러 본다
-class _Enlarged extends StatelessWidget {
-  const _Enlarged({required this.entry, required this.onClose});
+/// 칸 하나를 실제 앱처럼 화면 전체로 연다.
+/// 폰에서는 화면을 꽉 채우고, PC 에서는 둘러보기 웹처럼 가운데 폰 틀에 보인다.
+class _FullScreen extends StatelessWidget {
+  const _FullScreen({super.key, required this.entry, required this.onClose});
 
   final GalleryEntry entry;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // PC 처럼 폰 틀 옆에 빈자리가 넉넉하면 창 오른쪽 아래, 아니면 하단 탭바·버튼 위에 띄운다
+    final besideFrame =
+        (media.size.width - _phone.width) / 2 >= _backButtonSpace;
+    final bottom = besideFrame
+        ? AppSpace.s24
+        : math.max(media.viewPadding.bottom, AppSpace.s12) + _bottomBarSpace;
     return Stack(
       children: [
         Positioned.fill(
-          child: GestureDetector(
-            onTap: onClose,
-            child: ColoredBox(color: AppColors.inverse.withValues(alpha: 0.7)),
+          child: ProviderScope(
+            overrides: [
+              sessionStoreProvider.overrideWithValue(
+                MemorySessionStore(entry.session),
+              ),
+              initialLocationProvider.overrideWithValue(entry.route),
+              // 주소와 뒤로가기는 화면 모음이 맡는다
+              appQuietUrlProvider.overrideWithValue(true),
+              ...entry.overrides(),
+            ],
+            child: const DuckApp(),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(AppSpace.s20),
-          child: Center(
-            child: Column(
+        Positioned(
+          right: besideFrame ? AppSpace.s24 : AppSpace.s16,
+          bottom: bottom,
+          // 폰 틀 옆(어두운 바탕)에서는 밝게, 앱 화면 위에서는 어둡게
+          child: _BackToList(light: besideFrame, onTap: onClose),
+        ),
+      ],
+    );
+  }
+}
+
+/// 오른쪽 아래 `목록` 버튼
+class _BackToList extends StatelessWidget {
+  const _BackToList({required this.light, required this.onTap});
+
+  final bool light;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = light ? AppColors.ink : AppColors.surface;
+    return Semantics(
+      button: true,
+      label: '화면 모음 목록으로',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Container(
+            height: AppSize.buttonSm,
+            padding: const EdgeInsets.only(
+              left: AppSpace.s12,
+              right: AppSpace.s16,
+            ),
+            decoration: BoxDecoration(
+              color: light
+                  ? AppColors.surface
+                  : AppColors.inverse.withValues(alpha: 0.82),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      entry.title,
-                      style: AppText.of(
-                        AppFontSize.title4,
-                        weight: W.heavy,
-                        color: AppColors.surface,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s12),
-                    TextButton(
-                      onPressed: onClose,
-                      child: Text(
-                        '닫기',
-                        style: AppText.of(
-                          AppFontSize.body,
-                          weight: W.bold,
-                          color: AppColors.surface,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (entry.note != null)
-                  Text(
-                    entry.note!,
-                    style: AppText.of(
-                      AppFontSize.label,
-                      color: AppColors.surface,
-                    ),
-                  ),
-                const SizedBox(height: AppSpace.s8),
-                Flexible(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.artLg),
-                    child: FittedBox(child: _Screen(entry: entry)),
+                AppIcon(AppIconData.back, size: AppIconSize.xs, color: fg),
+                const SizedBox(width: AppSpace.s4),
+                Text(
+                  '목록',
+                  style: AppText.of(
+                    AppFontSize.body,
+                    weight: W.bold,
+                    color: fg,
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
+
+/// 폰 틀 옆에 `목록` 버튼을 둘 때 필요한 빈자리 폭
+const _backButtonSpace = 120.0;
+
+/// 하단 탭바(약 64)·화면 아래 큰 버튼을 가리지 않게 띄우는 높이
+const _bottomBarSpace = 76.0;
 
 /// 폰 크기(390 x 844)로 그린 앱 화면 하나. 칸마다 상태가 따로다.
 class _Screen extends StatelessWidget {
