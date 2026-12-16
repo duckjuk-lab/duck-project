@@ -8,6 +8,9 @@ insert into auth.users (id, email, aud, role, instance_id) values
   ('44444444-4444-4444-4444-444444444444', 'd@test.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
 
 -- ── 회원 C ──────────────────────────────────────────────
+-- 다른 회원 id 는 RLS 때문에 회원으로는 못 읽으니 미리 읽어 둔다
+select set_config('test.other_user', (select user_id::text from public.auth_links where subject = '44444444-4444-4444-4444-444444444444'), true);
+
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}', true);
 
@@ -28,8 +31,7 @@ select throws_ok(
 
 select throws_ok(
   $$insert into public.feature_waitlist (user_id, feature)
-    select user_id, 'shopping_cashback' from public.auth_links
-     where subject = '44444444-4444-4444-4444-444444444444'$$,
+    values (current_setting('test.other_user')::uuid, 'shopping_cashback')$$,
   '42501', null, '다른 사람 이름으로 신청할 수 없다');
 
 -- ── 회원 D: C 의 신청은 보이지 않는다 ─────────────────────
