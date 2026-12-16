@@ -246,6 +246,16 @@ int topOfferPoints(List<Offer> offers, OfferwallState state) => [
     if (state.participationOf(o.id) == null) o.points,
 ].fold(0, (a, b) => a > b ? a : b);
 
+/// 아직 참여하지 않은 미션 중 보상이 가장 큰 것. 없으면 null.
+Offer? topOffer(List<Offer> offers, OfferwallState state) {
+  Offer? best;
+  for (final o in offers) {
+    if (state.participationOf(o.id) != null) continue;
+    if (best == null || o.points > best.points) best = o;
+  }
+  return best;
+}
+
 /// 모자란 포인트를 미션 하나로 채울 수 있으면 그중 가장 빨리 끝나는 것 (교환 화면 안내).
 /// 걸리는 시간이 같으면 포인트가 작은 쪽(부담이 적은 미션)을 고른다.
 Offer? offerToCover(List<Offer> offers, OfferwallState state, int shortage) {

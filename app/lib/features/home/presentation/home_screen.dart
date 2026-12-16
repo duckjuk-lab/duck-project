@@ -162,18 +162,34 @@ class _TopArea extends ConsumerWidget {
   if (!attended) {
     return (message: '출석하면 먹이 $attendanceFood개, 오늘도 와 줘서 고마워요', onTap: attend);
   }
-  // 목표 상품까지 모자란 포인트를 충전소 미션 하나로 채울 수 있으면 그 미션 (기획서 3-2)
+  // 목표 상품까지 모자란 포인트를 충전소 미션 하나로 채울 수 있으면 그 미션,
+  // 못 채우면 보상이 가장 큰 미션 하나를 목표의 몇 %가 모이는지와 함께 (기획서 3-2)
   final goalId = ref.watch(goalProvider);
   if (goalId != null) {
-    final left = productById(goalId).price - ref.watch(walletProvider).points;
-    final offer = left > 0
-        ? offerToCover(sampleOffers, ref.watch(offerwallProvider), left)
-        : null;
-    if (offer != null) {
-      return (
-        message: '${offer.short} 하나면 목표까지 바로 모여요',
-        onTap: () => showOfferDetail(context, offer),
-      );
+    final price = productById(goalId).price;
+    final points = ref.watch(walletProvider).points;
+    final left = price - points;
+    if (left > 0) {
+      final offers = ref.watch(offerwallProvider);
+      final cover = offerToCover(sampleOffers, offers, left);
+      if (cover != null) {
+        return (
+          message: '${cover.short} 하나면 목표까지 바로 모여요',
+          onTap: () => showOfferDetail(context, cover),
+        );
+      }
+      final top = topOffer(sampleOffers, offers);
+      if (top != null) {
+        final percent = goalPercentAfter(
+          points: points,
+          earn: top.points,
+          price: price,
+        );
+        return (
+          message: '${top.short} 하면 목표의 $percent%가 모여요',
+          onTap: () => showOfferDetail(context, top),
+        );
+      }
     }
   }
   if (ad.reachedLimit) {
