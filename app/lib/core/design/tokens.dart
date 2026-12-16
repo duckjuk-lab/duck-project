@@ -270,6 +270,9 @@ abstract final class AppDuration {
   /// 누를 때 줄어드는 반응, 체크박스
   static const press = Duration(milliseconds: 120);
 
+  /// 먹이 주기를 길게 누를 때 먹이가 하나씩 들어가는 간격
+  static const feedHold = Duration(milliseconds: 150);
+
   /// 글자 바뀜, 화살표 돌기 같은 짧은 전환
   static const fast = Duration(milliseconds: 200);
 

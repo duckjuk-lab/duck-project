@@ -130,8 +130,6 @@ class _TopArea extends ConsumerWidget {
           const TodayTasksCard(),
           const SizedBox(height: AppSpace.s12),
           const _TodayFoodCard(),
-          const SizedBox(height: AppSpace.s16),
-          const _AdBanner(),
         ],
       ),
     );
@@ -213,7 +211,6 @@ class _PetTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pet = ref.watch(petProvider);
-    final food = ref.watch(walletProvider.select((w) => w.food));
     final now = ref.watch(clockProvider)();
 
     void feed() => feedPet(context, ref);
@@ -266,10 +263,9 @@ class _PetTile extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpace.s4),
-                    // 밥 시간이 가까우면 밥 시간 배지, 아니면 먹이 수
+                    // 밥 시간 안이면 밥 시간 배지, 밖이면 다음 밥 시간까지
                     Text(
-                      mealBadge(pet, now) ??
-                          (food == 0 ? '먹이가 없어요' : '먹이 $food개 있어요'),
+                      mealStatusLabel(pet, now),
                       style: AppText.of(
                         AppFontSize.label,
                         weight: W.semibold,
@@ -283,18 +279,20 @@ class _PetTile extends ConsumerWidget {
                 left: AppSpace.s16,
                 right: AppSpace.s16,
                 bottom: AppSpace.s16,
-                child: Pressable(
-                  onTap: feed,
-                  height: AppSize.buttonSm,
-                  radius: AppRadius.button,
-                  color: AppColors.surface,
-                  child: Center(
-                    child: Text(
-                      '먹이 주기',
-                      style: AppText.of(
-                        AppFontSize.bodyLarge,
-                        weight: W.heavy,
-                        color: AppColors.primaryStrong,
+                child: FeedHold(
+                  child: Pressable(
+                    onTap: feed,
+                    height: AppSize.buttonSm,
+                    radius: AppRadius.button,
+                    color: AppColors.surface,
+                    child: Center(
+                      child: Text(
+                        '먹이 주기',
+                        style: AppText.of(
+                          AppFontSize.bodyLarge,
+                          weight: W.heavy,
+                          color: AppColors.primaryStrong,
+                        ),
                       ),
                     ),
                   ),
@@ -708,97 +706,6 @@ class _MissionRow extends StatelessWidget {
   }
 }
 
-class _AdBanner extends StatelessWidget {
-  const _AdBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: () => context.go(AppRoutes.benefit),
-      height: _benefitBannerHeight,
-      color: AppColors.inverse,
-      radius: AppRadius.cardLg,
-      semanticLabel:
-          '제휴 광고: ${_bannerOffer.title}만 해도 ${formatPoint(_bannerOffer.points)} 적립',
-      child: Stack(
-        children: [
-          Positioned(
-            right: 0,
-            top: 0,
-            bottom: 0,
-            width: _benefitArtWidth,
-            child: Container(
-              color: AppColors.inverseRaised,
-              alignment: Alignment.center,
-              child: const Emoji(EmojiAsset.shield, size: _benefitEmojiSize),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.s24,
-              AppSpace.s22,
-              _bannerArtWidth,
-              AppSpace.s16,
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topLeft,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '펫보험 견적만 받아도\n${formatPoint(_bannerOffer.points)} 적립',
-                    maxLines: 2,
-                    softWrap: false,
-                    overflow: TextOverflow.fade,
-                    style: AppText.of(
-                      AppFontSize.title3,
-                      weight: W.heavy,
-                      color: AppColors.onFill,
-                      leading: AppLeading.tight,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.s6),
-                  Text(
-                    '제휴 광고 자리',
-                    style: AppText.of(
-                      AppFontSize.caption,
-                      weight: W.semibold,
-                      color: AppColors.onInverseSub,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            right: AppSpace.s12,
-            bottom: AppSpace.s12,
-            child: Container(
-              height: _badgeHeight,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.scrim,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: Text(
-                '1 / 3 +',
-                style: AppText.of(
-                  AppFontSize.caption2,
-                  weight: W.bold,
-                  color: AppColors.onFill,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// 인기 기프티콘 (가로로 넘기지 않고 한 묶음만)
 class _PopularGifticons extends StatelessWidget {
   const _PopularGifticons();
@@ -960,9 +867,6 @@ class _PopularPage extends StatelessWidget {
   }
 }
 
-/// 배너 오른쪽 그림이 차지하는 폭
-const _bannerArtWidth = 130.0;
-
 /// 홈 펫 카드가 이 폭보다 좁으면 펫 그림을 줄인다
 const _petTileNarrowWidth = 170.0;
 
@@ -972,14 +876,6 @@ const _petRowHeight = 250.0;
 /// 미션 카드 선물 그림
 const _giftEmojiSize = 30.0;
 
-/// 혜택 배너
-const _benefitBannerHeight = 116.0;
-const _benefitArtWidth = 120.0;
-const _benefitEmojiSize = 72.0;
-
-/// 그림 위 작은 배지 높이
-const _badgeHeight = 24.0;
-
 /// 인기 상품 카드
 const _topProductHeight = 200.0;
 const _topProductEmojiSize = 132.0;
@@ -988,6 +884,3 @@ const _topProductTextWidth = 150.0;
 /// 인기 상품 옆 작은 그림
 const _accentRight = 120.0;
 const _accentEmojiSize = 56.0;
-
-/// 홈 배너에 보여 주는 포인트 충전소 광고
-final _bannerOffer = sampleOffers.first;
