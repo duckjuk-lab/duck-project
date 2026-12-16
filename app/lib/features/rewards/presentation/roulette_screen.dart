@@ -71,7 +71,6 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(rouletteProvider);
-    final oddsChanged = ref.watch(rouletteOddsProvider).changedToday;
     final hasFree = ref.watch(rouletteProvider.notifier).hasFreeSpin;
     final canSpin = hasFree || state.canSpinWithAd;
     final result = _result;
@@ -112,28 +111,7 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
               textAlign: TextAlign.center,
               style: AppText.of(AppFontSize.body, color: AppColors.sub),
             ),
-            if (oddsChanged) ...[
-              const SizedBox(height: AppSpace.s12),
-              Pressable(
-                onTap: () => context.push(AppRoutes.rewardOdds),
-                color: AppColors.primaryTint,
-                radius: AppRadius.buttonSm,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpace.s14,
-                  vertical: AppSpace.s8,
-                ),
-                semanticLabel: '오늘은 확률이 바뀌었어요. 바뀐 확률 보기',
-                child: Text(
-                  '오늘은 확률이 바뀌었어요 · 바뀐 확률 보기',
-                  style: AppText.of(
-                    AppFontSize.label,
-                    weight: W.heavy,
-                    color: AppColors.primaryStrong,
-                  ),
-                ),
-              ),
-            ],
-            SizedBox(height: oddsChanged ? AppSpace.s16 : AppSpace.s28),
+            const SizedBox(height: AppSpace.s28),
             Semantics(
               label: '룰렛',
               image: true,
