@@ -158,6 +158,7 @@ class _MissionBoxArrivalState extends ConsumerState<MissionBoxArrival> {
     super.initState();
     _seen = {...ref.read(earnedBoxesProvider)};
   }
+
   final _queue = <BoxSource>[];
   bool _showing = false;
 
