@@ -43,7 +43,7 @@ select throws_ok(
 -- 하루 10개까지
 select lives_ok(
   $$insert into public.support_inquiries (user_id, kind, body)
-    select u.id, 'etc', '문의 ' || g from public.users u, generate_series(1, 9) g$$,
+    select u.id, 'etc', '테스트 문의 ' || g from public.users u, generate_series(1, 9) g$$,
   '하루 10개까지 남긴다');
 select throws_ok(
   $$insert into public.support_inquiries (user_id, kind, body)
