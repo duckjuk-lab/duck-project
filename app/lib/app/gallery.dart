@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -619,7 +620,8 @@ class _FullScreen extends StatelessWidget {
           ),
         ),
         Positioned(
-          right: besideFrame ? AppSpace.s24 : AppSpace.s16,
+          // 폰에서는 손잡이를 화면 오른쪽 끝에 붙인다
+          right: besideFrame ? AppSpace.s24 : 0,
           bottom: bottom,
           // 폰 틀 옆(어두운 바탕)에서는 밝게, 앱 화면 위에서는 어둡게
           child: _BackToList(light: besideFrame, onTap: onClose),
@@ -629,50 +631,115 @@ class _FullScreen extends StatelessWidget {
   }
 }
 
-/// 오른쪽 아래 `목록` 버튼
-class _BackToList extends StatelessWidget {
+/// 오른쪽 아래 `목록` 버튼.
+/// PC(폰 틀 옆)에서는 흰 알약 버튼. 폰에서는 앱 화면을 덜 가리게 오른쪽 끝에 붙은 손잡이로,
+/// 처음에만 `‹ 목록` 으로 펼쳐 보였다가 `‹` 만 남기고 접힌다.
+class _BackToList extends StatefulWidget {
   const _BackToList({required this.light, required this.onTap});
 
   final bool light;
   final VoidCallback onTap;
 
   @override
+  State<_BackToList> createState() => _BackToListState();
+}
+
+class _BackToListState extends State<_BackToList> {
+  var _expanded = true;
+  Timer? _fold;
+
+  @override
+  void initState() {
+    super.initState();
+    _fold = Timer(AppDuration.hintHold, () {
+      if (mounted) setState(() => _expanded = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _fold?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final light = widget.light;
     final fg = light ? AppColors.ink : AppColors.surface;
+    final label = Text(
+      '목록',
+      style: AppText.of(AppFontSize.body, weight: W.bold, color: fg),
+    );
+    final icon = AppIcon(AppIconData.back, size: AppIconSize.xs, color: fg);
+
+    final Widget visual;
+    if (light) {
+      visual = Container(
+        height: AppSize.buttonSm,
+        padding: const EdgeInsets.only(left: AppSpace.s12, right: AppSpace.s16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(width: AppSpace.s4),
+            label,
+          ],
+        ),
+      );
+    } else {
+      // 손잡이: 오른쪽 끝에 붙고 안쪽(왼쪽)만 둥글다
+      visual = Container(
+        height: AppSize.buttonSm,
+        constraints: const BoxConstraints(minWidth: AppSpace.s20),
+        padding: EdgeInsets.only(
+          left: _expanded ? AppSpace.s12 : AppSpace.s2,
+          right: _expanded ? AppSpace.s12 : AppSpace.s2,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.inverse.withValues(alpha: 0.82),
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(AppRadius.pill),
+          ),
+        ),
+        child: AnimatedSize(
+          duration: AppDuration.fast,
+          curve: Curves.easeOut,
+          alignment: Alignment.centerRight,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon,
+              if (_expanded) ...[const SizedBox(width: AppSpace.s4), label],
+            ],
+          ),
+        ),
+      );
+    }
+
     return Semantics(
       button: true,
       label: '화면 모음 목록으로',
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: onTap,
+        // 접힌 손잡이는 좁아도 손가락 크기만큼 눌리게 한다
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: Container(
-            height: AppSize.buttonSm,
-            padding: const EdgeInsets.only(
-              left: AppSpace.s12,
-              right: AppSpace.s16,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: AppSize.buttonSm,
+              minHeight: AppSize.buttonSm,
             ),
-            decoration: BoxDecoration(
-              color: light
-                  ? AppColors.surface
-                  : AppColors.inverse.withValues(alpha: 0.82),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIcon(AppIconData.back, size: AppIconSize.xs, color: fg),
-                const SizedBox(width: AppSpace.s4),
-                Text(
-                  '목록',
-                  style: AppText.of(
-                    AppFontSize.body,
-                    weight: W.bold,
-                    color: fg,
-                  ),
-                ),
-              ],
+            child: Align(
+              alignment: Alignment.centerRight,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: visual,
             ),
           ),
         ),
