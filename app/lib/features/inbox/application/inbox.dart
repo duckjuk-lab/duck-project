@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/router.dart';
 import '../../../core/clock.dart';
 import '../../pet/application/pet.dart';
+import 'push_copy.dart';
 
 /// 알림함 종류 탭 (기획서 3-11). 푸시를 못 받은 사람도 보도록 모두 남긴다.
 enum InboxKind {
@@ -34,16 +35,30 @@ class InboxItem {
   final String? route;
 }
 
-/// 시안 예시 알림. 서버 연동 때 알림 테이블에서 읽는다.
+/// 알림함 보관 기간 (확정안 3-12)
+const inboxKeepDays = 90;
+
+/// 시안 예시 알림. 서버 연동 때 알림 테이블에서 읽는다. 문구는 푸시와 같다 ([push_copy.dart]).
 final inboxProvider = Provider<List<InboxItem>>((ref) {
   final now = ref.watch(clockProvider)();
   final pet = ref.watch(petProvider.select((p) => p.name));
+  InboxItem push(
+    InboxKind kind,
+    PushText text,
+    Duration ago, {
+    String? route,
+  }) => InboxItem(
+    kind: kind,
+    title: text.title,
+    body: text.body,
+    at: now.subtract(ago),
+    route: route,
+  );
   return [
-    InboxItem(
-      kind: InboxKind.pet,
-      title: petHungryPush(pet),
-      body: '먹이를 주면 다시 기운을 차려요',
-      at: now.subtract(const Duration(hours: 2)),
+    push(
+      InboxKind.pet,
+      petHungryPush(pet),
+      const Duration(hours: 2),
       route: AppRoutes.pet,
     ),
     InboxItem(
@@ -53,12 +68,17 @@ final inboxProvider = Provider<List<InboxItem>>((ref) {
       at: now.subtract(const Duration(days: 1, hours: 3)),
       route: AppRoutes.coupons,
     ),
-    InboxItem(
-      kind: InboxKind.reward,
-      title: '포인트가 곧 사라져요',
-      body: '320P가 1월 31일에 사라져요. 사라지기 전에 바꿔 보세요',
-      at: now.subtract(const Duration(days: 2)),
+    push(
+      InboxKind.reward,
+      pointExpiryPush(320, daysLeft: 30),
+      const Duration(days: 2),
       route: AppRoutes.points,
+    ),
+    push(
+      InboxKind.exchange,
+      giftArrivedPush('아이스 아메리카노'),
+      const Duration(days: 4),
+      route: AppRoutes.coupons,
     ),
     InboxItem(
       kind: InboxKind.notice,
@@ -68,4 +88,14 @@ final inboxProvider = Provider<List<InboxItem>>((ref) {
       route: AppRoutes.notices,
     ),
   ];
+});
+
+/// 보관 기간([inboxKeepDays]일) 안의 알림만, 최근 것부터
+final keptInboxProvider = Provider<List<InboxItem>>((ref) {
+  final now = ref.watch(clockProvider)();
+  return ref
+      .watch(inboxProvider)
+      .where((i) => now.difference(i.at).inDays < inboxKeepDays)
+      .toList()
+    ..sort((a, b) => b.at.compareTo(a.at));
 });

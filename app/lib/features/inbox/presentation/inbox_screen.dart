@@ -27,7 +27,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
   Widget build(BuildContext context) {
     // 목록을 먼저 만들고 지금 시간을 읽어야 "2시간 전"이 "1시간 전"으로 잘리지 않는다
     final items = ref
-        .watch(inboxProvider)
+        .watch(keptInboxProvider)
         .where((i) => _kind == InboxKind.all || i.kind == _kind)
         .toList();
     final now = ref.watch(clockProvider)();
@@ -115,6 +115,19 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 ],
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.s20,
+              AppSpace.s24,
+              AppSpace.s20,
+              AppSpace.s32,
+            ),
+            child: Text(
+              '알림은 $inboxKeepDays일 동안 보관해요',
+              textAlign: TextAlign.center,
+              style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+            ),
+          ),
         ],
       ),
     );

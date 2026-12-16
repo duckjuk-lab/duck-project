@@ -63,9 +63,6 @@ const petTouchLines = {
 /// "기다렸어요"(48시간 넘게 쉼) 상태에서 먹이를 받았을 때 (기획서 P0-11)
 const petReunionLine = '다시 만나서 반가워요';
 
-/// 배고파요가 됐을 때 펫 말투 푸시 문구 (기획서 5-2-4 #9). 서버 발송 시 같은 문구를 쓴다.
-String petHungryPush(String name) => '${josa(name, '가', '이')} 배고파해요';
-
 /// 너무 많이 쓰다듬으면 한 번 하는 말
 const petTickledLine = '간지러워요!';
 

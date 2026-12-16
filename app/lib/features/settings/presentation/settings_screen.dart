@@ -159,6 +159,54 @@ class NotificationSettingsScreen extends ConsumerWidget {
     final prefs = ref.watch(notificationPrefsProvider);
     final controller = ref.read(notificationPrefsProvider.notifier);
 
+    // 끌 수 없는 알림: 스위치 대신 "항상 켜짐"
+    Widget lockedRow(PushKind kind) => MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s16),
+        child: Row(
+          children: [
+            Expanded(
+              child: TitleSub(
+                title: kind.title,
+                sub: kind.description,
+                titleStyle: AppText.of(
+                  AppFontSize.subtitle,
+                  weight: W.semibold,
+                ),
+                subStyle: AppText.of(
+                  AppFontSize.label,
+                  color: AppColors.sub,
+                  leading: AppLeading.normal,
+                ),
+                gap: 4,
+              ),
+            ),
+            const SizedBox(width: AppSpace.s12),
+            Text(
+              '항상 켜짐',
+              style: AppText.of(
+                AppFontSize.label,
+                weight: W.semibold,
+                color: AppColors.sub,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    Widget groupTitle(String text) => Padding(
+      padding: const EdgeInsets.only(top: AppSpace.s16),
+      child: Text(
+        text,
+        style: AppText.of(
+          AppFontSize.label,
+          weight: W.bold,
+          color: AppColors.sub,
+        ),
+      ),
+    );
+
     Widget row(PushKind kind) => MergeSemantics(
       child: Pressable(
         onTap: () => controller.toggle(kind),
@@ -234,17 +282,15 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: AppSpace.s8),
-            for (final kind in PushKind.values.where((k) => !k.meal)) row(kind),
-            const SizedBox(height: AppSpace.s16),
-            Text(
-              '밥 시간 알림',
-              style: AppText.of(
-                AppFontSize.label,
-                weight: W.bold,
-                color: AppColors.sub,
-              ),
-            ),
+            groupTitle('꼭 필요한 알림'),
+            for (final kind in PushKind.values.where((k) => k.locked))
+              lockedRow(kind),
+            groupTitle('할 일 알림'),
+            for (final kind in PushKind.values.where(
+              (k) => !k.meal && !k.locked,
+            ))
+              row(kind),
+            groupTitle('밥 시간 알림'),
             for (final kind in PushKind.values.where((k) => k.meal)) row(kind),
           ],
         ),

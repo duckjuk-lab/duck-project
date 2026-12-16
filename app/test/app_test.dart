@@ -6,6 +6,7 @@ import 'package:duck_app/core/notifications/notification_permission.dart';
 import 'package:duck_app/core/session/session.dart';
 import 'package:duck_app/features/rewards/application/attendance.dart';
 import 'package:duck_app/app/router.dart';
+import 'package:duck_app/features/inbox/application/inbox.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
 import 'package:duck_app/features/quiz/application/quiz.dart';
 import 'package:duck_app/features/redemption/application/goal.dart';
@@ -519,8 +520,8 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, '고객센터');
 
-    await _tap(tester, '기프티콘은 언제 오나요?');
-    expect(find.textContaining('3영업일 안에'), findsOneWidget);
+    await _tap(tester, '기프티콘은 언제 와요?');
+    expect(find.textContaining('교환하고 3영업일 안에'), findsOneWidget);
 
     await _tap(tester, '1:1 문의하기');
     await _tap(tester, '교환·기프티콘');
@@ -578,6 +579,73 @@ void main() {
     expect(prefs, contains(PushKind.mealBreakfast));
     expect(prefs, contains(PushKind.mealDinner));
     expect(prefs, isNot(contains(PushKind.mealLunch)));
+  });
+
+  testWidgets('기프티콘·포인트 알림은 끌 수 없고 항상 켜져 있다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    final locked = PushKind.values.where((k) => k.locked).toList();
+    expect(locked, [
+      PushKind.giftArrived,
+      PushKind.giftExpiry,
+      PushKind.pointExpiry,
+    ]);
+    final controller = container.read(notificationPrefsProvider.notifier);
+    for (final k in locked) {
+      controller.toggle(k);
+      expect(container.read(notificationPrefsProvider), contains(k));
+    }
+    // 새로 넣은 종류는 기본으로 켜져 있고 끌 수 있다
+    expect(
+      container.read(notificationPrefsProvider),
+      contains(PushKind.goalReady),
+    );
+    controller.toggle(PushKind.streak);
+    expect(
+      container.read(notificationPrefsProvider),
+      isNot(contains(PushKind.streak)),
+    );
+
+    unawaited(
+      container.read(routerProvider).push(AppRoutes.notificationSettings),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('항상 켜짐'), findsNWidgets(3));
+    expect(find.text('목표 상품 교환 가능'), findsOneWidget);
+  });
+
+  testWidgets('알림함은 90일이 지난 알림을 보이지 않는다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [
+        inboxProvider.overrideWith(
+          (ref) => [
+            InboxItem(
+              kind: InboxKind.reward,
+              title: '오래된 알림',
+              body: '',
+              at: _now.subtract(const Duration(days: inboxKeepDays)),
+            ),
+            InboxItem(
+              kind: InboxKind.reward,
+              title: '최근 알림',
+              body: '',
+              at: _now.subtract(const Duration(days: inboxKeepDays - 1)),
+            ),
+          ],
+        ),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(container.read(routerProvider).push(AppRoutes.inbox));
+    await tester.pumpAndSettle();
+    expect(find.text('오래된 알림'), findsNothing);
+    expect(find.text('최근 알림'), findsOneWidget);
+    expect(find.text('알림은 90일 동안 보관해요'), findsOneWidget);
   });
 
   testWidgets('단계 업 화면에 함께한 날을 보여 준다', (tester) async {
