@@ -1,3 +1,5 @@
+import 'package:duck_app/features/inbox/application/inbox.dart';
+import 'package:duck_app/features/inbox/data/inbox_repository.dart';
 import 'package:duck_app/features/rewards/application/roulette.dart';
 import 'package:duck_app/features/rewards/data/roulette_odds_repository.dart';
 import 'package:duck_app/features/settings/data/notices_repository.dart';
@@ -59,5 +61,18 @@ void main() {
     expect(n.kind, NoticeKind.oddsChange);
     expect(n.title, '룰렛 확률이 바뀌어요');
     expect(noticeKindOf('모름'), NoticeKind.info);
+  });
+
+  test('서버 알림 한 줄을 알림으로 바꾼다', () {
+    final item = inboxItemFromRow({
+      'kind': 'reward',
+      'title': '문의에 답변했어요',
+      'body': '확인해서 넣어 드렸어요',
+      'route': '/support',
+      'created_at': '2026-12-17T09:00:00+09:00',
+    });
+    expect(item.kind, InboxKind.reward);
+    expect(item.route, '/support');
+    expect(inboxKindOf('모름'), InboxKind.notice);
   });
 }
