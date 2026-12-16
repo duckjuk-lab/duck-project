@@ -15,6 +15,7 @@ import 'package:duck_app/features/redemption/application/goal.dart';
 import 'package:duck_app/features/today/application/today_tasks.dart';
 import 'package:duck_app/features/settings/application/notification_prefs.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
+import 'package:duck_app/features/rewards/application/mission_box.dart';
 import 'package:duck_app/features/rewards/application/rewarded_ad.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
@@ -216,6 +217,9 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('닫기'));
     await tester.pumpAndSettle();
+    // 출석 보상 화면을 닫으면 미션 상자가 도착한다
+    expect(find.text('출석 상자가 도착했어요'), findsOneWidget);
+    await _tap(tester, '나중에 열기');
     expect(find.text('12,481P'), findsOneWidget);
     expect(find.text('4일째 출석했어요'), findsOneWidget);
 
@@ -251,6 +255,7 @@ void main() {
     await _tap(tester, '한국은행');
     expect(find.text('정답이에요, 1P와 먹이 5개!'), findsOneWidget);
     await _tap(tester, '다음에 할게요');
+    await _tap(tester, '나중에 열기');
     expect(find.text('12,481P'), findsOneWidget);
 
     await _tap(tester, '아이스 아메리카노 T');
@@ -275,6 +280,7 @@ void main() {
     await _tap(tester, '출석하기');
     await tester.tap(find.bySemanticsLabel('닫기'));
     await tester.pumpAndSettle();
+    await _tap(tester, '나중에 열기');
 
     await tester.tap(find.bySemanticsLabel('MY'));
     await tester.pumpAndSettle();
@@ -349,6 +355,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('닫기'));
     await tester.pumpAndSettle();
+    await _tap(tester, '나중에 열기');
 
     // 예시 상태는 다음 광고까지 4분 12초: 기다리는 동안 퀴즈로
     expect(find.bySemanticsLabel('5분 뒤 간식이 와요. 그동안 퀴즈 하나!'), findsOneWidget);
@@ -488,26 +495,77 @@ void main() {
     expect(store.load(), _onboarded);
   });
 
-  testWidgets('오늘 할 일 4칸을 다 하면 오늘 상자에서 먹이를 받는다', (tester) async {
-    // 점심 밥 시간. 시안 예시는 오늘 광고를 이미 3번 봤다
+  testWidgets('미션을 하면 상자가 오고, 상자 3개를 열면 오늘 할 일 4칸이 다 찬다', (tester) async {
+    // 점심 밥 시간
     await _pumpApp(tester, now: DateTime(2026, 12, 9, 12));
-    expect(find.text('오늘 할 일 1/4'), findsOneWidget);
+    expect(find.text('오늘 할 일 0/4'), findsOneWidget);
     expect(find.text('지금 점심밥 시간'), findsOneWidget);
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DuckApp)),
     );
+    final adsBefore = container.read(adProvider).watchedToday;
     container.read(attendanceProvider.notifier).attend();
     container.read(quizProvider(QuizKind.daily).notifier).answer(1);
     container.read(petProvider.notifier).feed();
     await tester.pumpAndSettle();
-    expect(find.text('점심밥 먹었어요'), findsOneWidget);
-    expect(find.text('오늘 할 일 4/4'), findsOneWidget);
 
+    // 미션 순서대로 하나씩 "도착했어요"를 묻는다
+    expect(find.text('출석 상자가 도착했어요'), findsOneWidget);
     final food = container.read(walletProvider).food;
+    await _tap(tester, '광고 보고 열기 · 15초');
+    final bonus = container.read(missionBoxProvider).lastBonus!;
+    expect(container.read(walletProvider).food, food + adFood);
+    expect(
+      container.read(walletProvider).history.first.title,
+      PointTitle.missionBox,
+    );
+    expect(find.text('출석 상자에서 먹이 $adFood개와 ${bonus}P가 나왔어요'), findsOneWidget);
+
+    expect(find.text('점심밥 상자가 도착했어요'), findsOneWidget);
+    await _tap(tester, '나중에 열기');
+    expect(find.text('퀴즈 상자가 도착했어요'), findsOneWidget);
+    await _tap(tester, '나중에 열기');
+    expect(find.text('오늘 할 일 3/4'), findsOneWidget);
+
+    // 안 연 상자는 배지에서 연다
+    await tester.tap(find.bySemanticsLabel('열지 않은 상자 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘 받은 미션 상자'), findsOneWidget);
+    await _tap(tester, '열기 · 15초');
+    await _tap(tester, '열기 · 15초');
+    expect(find.text('열기 · 15초'), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // 상자 광고는 간식 광고 횟수에 들어가지 않는다
+    expect(container.read(adProvider).watchedToday, adsBefore);
+    expect(find.text('오늘 할 일 4/4'), findsOneWidget);
+    final before = container.read(walletProvider).food;
     await _tap(tester, '상자 열기');
-    expect(container.read(walletProvider).food, food + todayBoxFood);
+    expect(container.read(walletProvider).food, before + todayBoxFood);
     expect(find.text('오늘 상자를 열었어요. 내일 또 만나요!'), findsOneWidget);
+  });
+
+  testWidgets('광고를 못 보면 상자는 닫힌 채로 남는다', (tester) async {
+    await _pumpApp(
+      tester,
+      now: DateTime(2026, 12, 9, 12),
+      overrides: [
+        rewardedAdProvider.overrideWithValue(() async => AdOutcome.notLoaded),
+      ],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    container.read(attendanceProvider.notifier).attend();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('광고 보고 열기 · 15초'));
+    await tester.pump();
+    expect(find.text(adNotLoadedMessage), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(container.read(unopenedBoxesProvider), [BoxSource.attendance]);
+    expect(find.bySemanticsLabel('열지 않은 상자 1'), findsWidgets);
   });
 
   testWidgets('목표 상품을 정하면 홈 포인트 카드에 진행이 보인다', (tester) async {

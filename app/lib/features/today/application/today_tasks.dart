@@ -2,12 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../pet/application/pet.dart';
 import '../../quiz/application/quiz.dart';
-import '../../rewards/application/ads.dart';
+import '../../rewards/application/mission_box.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
-
-/// 오늘 할 일에서 "광고 보기" 칸을 채우는 횟수
-const todayAdGoal = 3;
 
 /// 오늘 상자에서 나오는 먹이 (지급률 상한을 넘으면 3개로, 기획서 #12)
 const todayBoxFood = 5;
@@ -26,7 +23,7 @@ class TodayTask {
   final String title;
   final bool done;
 
-  /// 횟수를 세는 칸만 (광고 1/3)
+  /// 횟수를 세는 칸만 (상자 1/3)
   final int? current;
   final int? goal;
 }
@@ -38,17 +35,17 @@ final todayTasksProvider = Provider<List<TodayTask>>((ref) {
   final quizDone = ref.watch(
     quizProvider(QuizKind.daily).select((q) => q.selected != null),
   );
-  final ads = ref.watch(adProvider.select((a) => a.watchedToday));
+  final boxes = ref.watch(openedBoxesProvider).length;
   return [
     TodayTask(id: 'attend', title: '출석하기', done: attended),
     TodayTask(id: 'meal', title: '밥 시간에 먹이 주기', done: ateMeal),
     TodayTask(id: 'quiz', title: '오늘의 퀴즈 풀기', done: quizDone),
     TodayTask(
-      id: 'ads',
-      title: '광고 $todayAdGoal번 보기',
-      done: ads >= todayAdGoal,
-      current: ads > todayAdGoal ? todayAdGoal : ads,
-      goal: todayAdGoal,
+      id: 'boxes',
+      title: '미션 상자 $todayBoxGoal개 열기',
+      done: boxes >= todayBoxGoal,
+      current: boxes > todayBoxGoal ? todayBoxGoal : boxes,
+      goal: todayBoxGoal,
     ),
   ];
 });

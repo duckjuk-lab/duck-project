@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/design/app_icon.dart';
 import '../core/design/tokens.dart';
+import '../features/rewards/presentation/mission_box_sheet.dart';
 
 /// 하단 탭바: 홈 / 혜택 / 펫 / MY
 class AppShell extends StatelessWidget {
@@ -25,33 +26,35 @@ class AppShell extends StatelessWidget {
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: appOverlayStyle,
-      child: Scaffold(
-        body: shell,
-        bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.line)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: AppSpace.s10,
-              bottom: math.max(bottomInset, AppSpace.s12),
+      child: MissionBoxArrival(
+        child: Scaffold(
+          body: shell,
+          bottomNavigationBar: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.line)),
             ),
-            child: Row(
-              children: [
-                for (var i = 0; i < _tabs.length; i++)
-                  Expanded(
-                    child: _TabItem(
-                      label: _tabs[i].label,
-                      icon: _tabs[i].icon,
-                      selected: shell.currentIndex == i,
-                      onTap: () => shell.goBranch(
-                        i,
-                        initialLocation: i == shell.currentIndex,
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: AppSpace.s10,
+                bottom: math.max(bottomInset, AppSpace.s12),
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < _tabs.length; i++)
+                    Expanded(
+                      child: _TabItem(
+                        label: _tabs[i].label,
+                        icon: _tabs[i].icon,
+                        selected: shell.currentIndex == i,
+                        onTap: () => shell.goBranch(
+                          i,
+                          initialLocation: i == shell.currentIndex,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
