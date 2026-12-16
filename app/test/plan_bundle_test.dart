@@ -5,6 +5,7 @@ import 'package:duck_app/app/router.dart';
 import 'package:duck_app/core/clock.dart';
 import 'package:duck_app/core/korean.dart';
 import 'package:duck_app/core/session/session.dart';
+import 'package:duck_app/features/benefit/application/offerwall.dart';
 import 'package:duck_app/features/redemption/application/catalog.dart';
 import 'package:duck_app/features/redemption/application/goal.dart';
 import 'package:duck_app/features/review/application/review_prompt.dart';
@@ -76,6 +77,27 @@ class _Streak14 extends AttendanceController {
 class _GiftCardGoal extends GoalController {
   @override
   String? build() => 'gift-card-10000';
+}
+
+class _Wallet1000 extends WalletController {
+  @override
+  WalletState build() => super.build().copyWith(points: 1000);
+}
+
+/// 4,200P 보다 큰 미션은 이미 참여했다
+class _BigOffersJoined extends OfferwallController {
+  @override
+  OfferwallState build() => OfferwallState(
+    participations: [
+      for (final o in sampleOffers)
+        if (o.points > 4200)
+          OfferParticipation(
+            offer: o,
+            status: OfferStatus.pending,
+            at: DateTime(2026, 12, 9),
+          ),
+    ],
+  );
 }
 
 class _Wallet6000 extends WalletController {
@@ -160,6 +182,21 @@ void main() {
         ],
       );
       expect(find.text(keepAll('펫보험 견적 하나면 목표까지 바로 모여요')), findsOneWidget);
+    });
+
+    testWidgets('미션 하나로 못 채우면 가장 큰 미션으로 목표의 몇 %가 모이는지 알려 준다', (tester) async {
+      await _pump(
+        tester,
+        overrides: [
+          attendanceProvider.overrideWith(_Attended.new),
+          goalProvider.overrideWith(_GiftCardGoal.new),
+          walletProvider.overrideWith(_Wallet1000.new),
+          offerwallProvider.overrideWith(_BigOffersJoined.new),
+        ],
+      );
+      // 1,000P + 펫보험 4,200P = 10,000P 상품의 52%
+      expect(find.text(keepAll('펫보험 견적 하면 목표의 52%가 모여요')), findsOneWidget);
+      expect(goalPercentAfter(points: 9990, earn: 0, price: 10000), 99);
     });
 
     testWidgets('목표를 교환하면 다음 목표를 고르자고 한다', (tester) async {

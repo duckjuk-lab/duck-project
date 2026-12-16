@@ -58,3 +58,13 @@ class ExchangeGateState {
 final exchangeGateProvider = Provider<ExchangeGateState>(
   (ref) => const ExchangeGateState(ExchangeGate.open),
 );
+
+/// 지금 포인트에 [earn]을 더하면 목표 상품 값의 몇 %인지 (내림, 100 미만)
+int goalPercentAfter({
+  required int points,
+  required int earn,
+  required int price,
+}) {
+  final p = ((points + earn) * 100) ~/ price;
+  return p.clamp(0, 99);
+}
