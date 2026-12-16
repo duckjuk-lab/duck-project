@@ -11,6 +11,8 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../application/roulette.dart';
+import '../application/rewarded_ad.dart';
+import 'watch_ad.dart';
 
 /// 룰렛. 오늘의 미션(광고 10회)을 다 하면 무료 1회, 더 돌리려면 광고.
 class RouletteScreen extends ConsumerStatefulWidget {
@@ -37,7 +39,12 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
   }
 
   Future<void> _spin() async {
-    final points = ref.read(rouletteProvider.notifier).spin();
+    final notifier = ref.read(rouletteProvider.notifier);
+    // 무료 회전을 다 썼으면 광고를 끝까지 본 뒤에 돌린다
+    if (!notifier.hasFreeSpin) {
+      if (!await playRewardedAd(context, ref) || !mounted) return;
+    }
+    final points = notifier.spin();
     if (points == null) return;
     // 당첨 값과 같은 칸 중 하나에 멈춘다
     final slots = [
@@ -81,7 +88,7 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
     } else if (hasFree) {
       label = '무료로 돌리기';
     } else if (state.canSpinWithAd) {
-      label = '광고 보고 한 번 더 돌리기';
+      label = adLabel('한 번 더 돌리기');
     } else {
       label = '오늘은 다 돌렸어요';
     }

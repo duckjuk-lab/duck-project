@@ -14,6 +14,7 @@ import 'package:duck_app/features/redemption/application/goal.dart';
 import 'package:duck_app/features/today/application/today_tasks.dart';
 import 'package:duck_app/features/settings/application/notification_prefs.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
+import 'package:duck_app/features/rewards/application/rewarded_ad.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/widgets.dart';
@@ -62,6 +63,11 @@ class _ProtectedRecently extends AttendanceController {
 }
 
 /// 오늘 광고를 다 본 사용자
+class _AdReady extends AdController {
+  @override
+  AdState build() => const AdState(watchedToday: 3, nextAvailableAt: null);
+}
+
 class _AdDone extends AdController {
   @override
   AdState build() =>
@@ -374,7 +380,7 @@ void main() {
     await _tap(tester, '정답 볼게요');
     expect(find.text('정답은 2번 한국은행'), findsOneWidget);
     expect(find.textContaining('금융통화위원회'), findsOneWidget);
-    expect(find.text('광고 보고 다시 풀기'), findsNothing);
+    expect(find.text('광고 보고 다시 풀기 · 15초'), findsNothing);
 
     await _tap(tester, '이 퀴즈 유익했어요');
     expect(find.text('유익했다고 남겼어요'), findsOneWidget);
@@ -544,7 +550,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('광고 2번 더 보면 교환할 수 있어요'), findsOneWidget);
-    expect(find.text('광고 보기'), findsOneWidget);
+    expect(find.text('광고 보기 · 15초'), findsOneWidget);
   });
 
   testWidgets('MY 고객센터에서 자주 묻는 질문을 펼치고 1:1 문의를 보낸다', (tester) async {
@@ -571,8 +577,51 @@ void main() {
     );
     await _tap(tester, '출석하기');
     expect(find.text('어제 쉬었어요.\n12일 연속을 지킬까요?'), findsOneWidget);
-    await _tap(tester, '광고 보고 지키기');
+    await _tap(tester, '광고 보고 지키기 · 15초');
     expect(find.text('12일 연속을 지켰어요. 오늘로 13일째!'), findsOneWidget);
+  });
+
+  testWidgets('광고를 못 불러오면 안내하고 연속 지키기·출석을 하지 않는다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [
+        attendanceProvider.overrideWith(_MissedYesterday.new),
+        rewardedAdProvider.overrideWithValue(() async => AdOutcome.notLoaded),
+      ],
+    );
+    await _tap(tester, '출석하기');
+    await tester.tap(find.text('광고 보고 지키기 · 15초'));
+    await tester.pump();
+    expect(find.text(adNotLoadedMessage), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('12일 연속을 지켰어요. 오늘로 13일째!'), findsNothing);
+    // 아직 출석 전이라 다시 해 볼 수 있다
+    expect(find.text('출석하기'), findsOneWidget);
+  });
+
+  testWidgets('광고를 끝까지 보지 않으면 광고 수도 보상도 그대로다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [
+        adProvider.overrideWith(_AdReady.new),
+        rewardedAdProvider.overrideWithValue(() async => AdOutcome.closedEarly),
+      ],
+    );
+    expect(find.text('더기 간식 받기 3/$adDailyLimit'), findsOneWidget);
+    await tester.tap(find.text('광고 보기'));
+    await tester.pump();
+    expect(find.text(adClosedEarlyMessage), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('더기 간식 받기 3/$adDailyLimit'), findsOneWidget);
+  });
+
+  testWidgets('광고 버튼에는 보상과 길이를 먼저 적는다', (tester) async {
+    expect(adLabel('먹이 $adFood개 받기'), '광고 보고 먹이 10개 받기 · 15초');
+    await _pumpApp(tester, overrides: [adProvider.overrideWith(_AdReady.new)]);
+    await tester.tap(find.text('광고 보기'));
+    await tester.pumpAndSettle();
+    // 끝까지 보면 보너스 화면과 광고 수가 오른다
+    expect(find.textContaining('먹이 $adFood개도 함께 받았어요'), findsOneWidget);
   });
 
   testWidgets('연속 지키기는 7일에 한 번이라 다시 시작만 할 수 있다', (tester) async {
@@ -581,7 +630,7 @@ void main() {
       overrides: [attendanceProvider.overrideWith(_ProtectedRecently.new)],
     );
     await _tap(tester, '출석하기');
-    expect(find.text('광고 보고 지키기'), findsNothing);
+    expect(find.text('광고 보고 지키기 · 15초'), findsNothing);
     expect(
       find.text('연속 지키기는 7일에 한 번이에요. 다음은 12월 13일부터 쓸 수 있어요.'),
       findsOneWidget,
