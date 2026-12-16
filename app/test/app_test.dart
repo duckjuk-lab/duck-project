@@ -8,6 +8,7 @@ import 'package:duck_app/features/rewards/application/attendance.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/features/inbox/application/inbox.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
+import 'package:duck_app/features/pet/application/pet_lines.dart';
 import 'package:duck_app/core/design/tokens.dart';
 import 'package:duck_app/features/quiz/application/quiz.dart';
 import 'package:duck_app/features/redemption/application/goal.dart';
@@ -449,11 +450,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(DuckApp)),
     );
-    final line = petNewsLine(
-      container.read(petProvider),
-      streak: container.read(attendanceProvider).streak,
-      now: _now,
-    );
+    final line = container.read(petNewsProvider);
     expect(find.bySemanticsLabel(RegExp(RegExp.escape(line))), findsWidgets);
   });
 

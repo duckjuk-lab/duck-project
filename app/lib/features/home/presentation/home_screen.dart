@@ -12,6 +12,7 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/korean.dart';
+import '../../pet/presentation/pet_art.dart';
 import '../../pet/presentation/pet_news.dart';
 import '../../redemption/application/catalog.dart';
 import '../../redemption/application/goal.dart';
@@ -231,7 +232,7 @@ class _PetTile extends ConsumerWidget {
                 bottom: narrow ? 64 : 66,
                 child: Bounce(
                   trigger: pet.fedToday,
-                  child: Emoji(pet.species.face, size: narrow ? 84 : 104),
+                  child: PetArt(pet, size: narrow ? 84 : 104),
                 ),
               ),
               Padding(

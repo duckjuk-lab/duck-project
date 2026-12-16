@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/emoji/
     - assets/licenses/
+    - assets/pets/
 
   fonts:
     - family: Pretendard
