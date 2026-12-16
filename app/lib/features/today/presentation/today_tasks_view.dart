@@ -9,6 +9,7 @@ import '../../../core/design/feedback.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../application/today_tasks.dart';
+import '../../rewards/presentation/mission_box_sheet.dart';
 
 /// 오늘 상자 열기 (다 했을 때). 홈·펫 탭이 함께 쓴다.
 void openTodayBox(BuildContext context, WidgetRef ref) {
@@ -44,9 +45,17 @@ class TodayTasksCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '오늘 할 일 $done/${tasks.length}',
-                  style: AppText.of(AppFontSize.title4, weight: W.heavy),
+                Wrap(
+                  spacing: AppSpace.s8,
+                  runSpacing: AppSpace.s4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '오늘 할 일 $done/${tasks.length}',
+                      style: AppText.of(AppFontSize.title4, weight: W.heavy),
+                    ),
+                    const MissionBoxBadge(),
+                  ],
                 ),
                 const SizedBox(height: AppSpace.s4),
                 Text(
@@ -114,6 +123,10 @@ class TodayTaskList extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (t.id == 'boxes') ...[
+                    const MissionBoxBadge(),
+                    const SizedBox(width: AppSpace.s8),
+                  ],
                   if (t.goal != null)
                     Text(
                       '${t.current}/${t.goal}',

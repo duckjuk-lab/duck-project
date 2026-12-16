@@ -63,7 +63,9 @@ class _FeedHoldState extends ConsumerState<FeedHold> {
     _stop();
     if (!_feedOnce()) return;
     _timer = Timer.periodic(AppDuration.feedHold, (_) {
-      if (!mounted || !_feedOnce()) _stop();
+      // 다른 화면(상자 도착 등)이 위로 뜨면 멈춘다
+      final covered = mounted && !(ModalRoute.of(context)?.isCurrent ?? true);
+      if (!mounted || covered || !_feedOnce()) _stop();
     });
   }
 

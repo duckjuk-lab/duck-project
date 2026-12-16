@@ -20,6 +20,7 @@ abstract final class PointTitle {
   static const attendanceBox = '출석 상자';
   static const quiz = '퀴즈';
   static const adBonus = '광고 보너스';
+  static const missionBox = '미션 상자';
   static const roulette = '룰렛';
   static const station = '충전소';
   static const exchange = '교환';
