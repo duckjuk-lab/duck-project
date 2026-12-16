@@ -15,6 +15,7 @@ import 'package:duck_app/features/redemption/application/goal.dart';
 import 'package:duck_app/features/today/application/today_tasks.dart';
 import 'package:duck_app/features/settings/application/notification_prefs.dart';
 import 'package:duck_app/features/rewards/application/ads.dart';
+import 'package:duck_app/features/support/data/inquiry_repository.dart';
 import 'package:duck_app/features/rewards/application/mission_box.dart';
 import 'package:duck_app/features/rewards/application/rewarded_ad.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
@@ -62,6 +63,13 @@ class _ProtectedRecently extends AttendanceController {
     brokenStreak: 12,
     lastProtectedAt: _now.subtract(const Duration(days: 3)),
   );
+}
+
+/// 서버에 문의를 못 남기는 경우
+class _FailingInquiries implements InquiryRepository {
+  @override
+  Future<void> send({required String kind, required String body}) =>
+      Future.error(Exception('network'));
 }
 
 /// 오늘 광고를 다 본 사용자
@@ -642,6 +650,27 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, '보내기');
     expect(find.text('자주 묻는 질문'), findsOneWidget);
+  });
+
+  testWidgets('1:1 문의를 못 보내면 화면을 닫지 않고 다시 보내게 한다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [
+        inquiryRepositoryProvider.overrideWithValue(_FailingInquiries()),
+      ],
+    );
+    await tester.tap(find.bySemanticsLabel('MY'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '고객센터');
+    await _tap(tester, '1:1 문의하기');
+    await tester.enterText(find.byType(EditableText), '기프티콘이 아직 안 왔어요');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('보내기'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('문의를 보내지 못했어요. 잠시 뒤 다시 보내 주세요'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('기프티콘이 아직 안 왔어요'), findsOneWidget);
   });
 
   testWidgets('어제 쉬었으면 광고 보고 연속을 지킬 수 있다', (tester) async {
