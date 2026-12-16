@@ -461,6 +461,25 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(RegExp.escape(line))), findsWidgets);
   });
 
+  testWidgets('쇼핑 적립은 되면 알려주세요로 신청을 받는다', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('혜택'));
+    await tester.pumpAndSettle();
+    // 광고 칸에도 같은 글자가 있어 아래쪽(쇼핑 적립) 버튼을 누른다
+    final notify = find.text('되면 알려주세요').last;
+    await tester.ensureVisible(notify);
+    await tester.pumpAndSettle();
+    await tester.tap(notify);
+    await tester.pump();
+    expect(find.text('쇼핑 적립이 열리면 알려 드릴게요'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('알림 신청했어요'), findsOneWidget);
+    await tester.tap(find.text('커피').last);
+    // 앞 안내가 내려간 뒤 새 안내가 뜬다
+    await tester.pumpAndSettle();
+    expect(find.text('이미 신청했어요. 열리면 알려 드릴게요'), findsOneWidget);
+  });
+
   testWidgets('제휴 상품과 충전소 미션에는 광고라고 밝힌다', (tester) async {
     await _pumpApp(tester);
     await tester.tap(find.bySemanticsLabel('혜택'));

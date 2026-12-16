@@ -13,6 +13,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../application/offerwall.dart';
+import '../application/shopping_waitlist.dart';
 import 'offer_row.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/ads.dart';
@@ -138,10 +139,7 @@ class BenefitScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.s16,
                     ),
-                    child: SectionHeader(
-                      title: '덕분에 거쳐서 쇼핑하면 적립',
-                      onTap: () => showComingSoon(context),
-                    ),
+                    child: SectionHeader(title: '덕분에 거쳐서 쇼핑하면 적립'),
                   ),
                   const SizedBox(height: AppSpace.s18),
                   const Padding(
@@ -539,7 +537,14 @@ class _PartnerProducts extends StatelessWidget {
   }
 }
 
-class _Cashback extends StatelessWidget {
+/// 쇼핑 적립은 아직 준비 중이라 "되면 알려주세요"로 수요를 모은다 (기획서 3-3)
+Future<void> _joinShopping(BuildContext context, WidgetRef ref) async {
+  final first = await ref.read(shoppingWaitlistProvider.notifier).join();
+  if (!context.mounted) return;
+  showToast(context, first ? '쇼핑 적립이 열리면 알려 드릴게요' : '이미 신청했어요. 열리면 알려 드릴게요');
+}
+
+class _Cashback extends ConsumerWidget {
   const _Cashback();
 
   static const _items = [
@@ -565,38 +570,66 @@ class _Cashback extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final joined = ref.watch(shoppingWaitlistProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in _items)
-          Expanded(
-            child: PlainTap(
-              onTap: () => showComingSoon(context),
-              child: Column(
-                children: [
-                  EmojiCircle(
-                    emoji: item.emoji,
-                    color: item.tile,
-                    size: _itemCircleSize,
-                    emojiSize: 40,
+        Row(
+          children: [
+            for (final item in _items)
+              Expanded(
+                child: PlainTap(
+                  onTap: () => _joinShopping(context, ref),
+                  child: Column(
+                    children: [
+                      EmojiCircle(
+                        emoji: item.emoji,
+                        color: item.tile,
+                        size: _itemCircleSize,
+                        emojiSize: 40,
+                      ),
+                      const SizedBox(height: AppSpace.s8),
+                      Text(
+                        item.label,
+                        style: AppText.of(AppFontSize.body, weight: W.bold),
+                      ),
+                      Text(
+                        '최대 ${item.rate}%',
+                        style: AppText.of(
+                          AppFontSize.caption,
+                          weight: W.bold,
+                          color: AppColors.primaryStrong,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpace.s8),
-                  Text(
-                    item.label,
-                    style: AppText.of(AppFontSize.body, weight: W.bold),
-                  ),
-                  Text(
-                    '최대 ${item.rate}%',
-                    style: AppText.of(
-                      AppFontSize.caption,
-                      weight: W.bold,
-                      color: AppColors.primaryStrong,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.s16),
+        Text(
+          '아직 준비 중이에요. 원하는 분이 많으면 먼저 열게요',
+          textAlign: TextAlign.center,
+          style: AppText.of(AppFontSize.label, color: AppColors.sub),
+        ),
+        const SizedBox(height: AppSpace.s8),
+        Center(
+          child: joined
+              ? Text(
+                  '알림 신청했어요',
+                  style: AppText.of(
+                    AppFontSize.body,
+                    weight: W.bold,
+                    color: AppColors.sub,
+                  ),
+                )
+              : SmallPrimaryButton(
+                  label: '되면 알려주세요',
+                  onTap: () => _joinShopping(context, ref),
+                ),
+        ),
       ],
     );
   }
