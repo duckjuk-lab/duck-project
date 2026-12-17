@@ -17,6 +17,7 @@ import '../features/my/application/our_pet.dart';
 import '../features/pet/application/decor.dart';
 import '../core/notifications/meal_reminders.dart';
 import '../features/settings/application/notification_prefs.dart';
+import '../core/notifications/attendance_reminders.dart';
 import '../core/storage/day_store.dart';
 
 /// 앱 시작 시 한 번 실행되는 초기화.
@@ -82,6 +83,12 @@ Future<void> bootstrap() async {
             !kIsWeb &&
             defaultTargetPlatform == TargetPlatform.android)
           mealReminderSchedulerProvider.overrideWithValue(LocalMealReminders()),
+        if (prefs != null &&
+            !kIsWeb &&
+            defaultTargetPlatform == TargetPlatform.android)
+          attendanceReminderSchedulerProvider.overrideWithValue(
+            LocalAttendanceReminders(),
+          ),
         // 온보딩을 마쳤는지는 서버의 필수 약관 동의 기록으로 판단한다
         serverOnboardedProvider.overrideWith(
           (ref) => ref.watch(consentRepositoryProvider)?.hasRequired,
