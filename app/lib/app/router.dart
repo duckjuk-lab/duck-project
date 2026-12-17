@@ -38,6 +38,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
+import '../features/pet/presentation/pet_dex_screen.dart';
 
 abstract final class AppRoutes {
   // 온보딩
@@ -61,6 +62,8 @@ abstract final class AppRoutes {
   static const roulette = '/reward/roulette';
   static const rewardOdds = '/reward/odds';
   static const petGrown = '/reward/pet-grown';
+  static const dex = '/my/dex';
+  static const nextPet = '/next-pet';
   static const petStageUp = '/reward/pet-stage-up';
   static const interstitialAd = '/ad/interstitial';
   static const pointStation = '/point-station';
@@ -220,6 +223,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.interstitialAd,
         pageBuilder: (context, state) =>
             _rewardPage(state, const InterstitialAdScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.dex,
+        builder: (context, state) => const PetDexScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.nextPet,
+        builder: (context, state) => const NextPetScreen(),
       ),
       GoRoute(
         path: AppRoutes.petGrown,

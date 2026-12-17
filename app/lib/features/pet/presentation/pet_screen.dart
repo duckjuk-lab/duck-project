@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
@@ -18,6 +19,8 @@ import 'feed_action.dart';
 import 'pet_news.dart';
 import '../../today/presentation/today_tasks_view.dart';
 import '../application/affection.dart';
+
+import '../../../app/router.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -722,6 +725,13 @@ class _GoalCard extends StatelessWidget {
                 : '먹이 ${formatNumber(pet.foodToGrow)}개 더, 매일 오면 약 ${pet.daysToFullyGrown}일',
             style: AppText.of(AppFontSize.caption, color: AppColors.sub),
           ),
+          if (pet.grown) ...[
+            const SizedBox(height: AppSpace.s12),
+            SmallPrimaryButton(
+              label: '다음 친구 데려오기',
+              onTap: () => context.push(AppRoutes.nextPet),
+            ),
+          ],
           const SizedBox(height: AppSpace.s12),
           // 오늘 먹인 양 / 어제보다 (확정안 3-2)
           Container(
