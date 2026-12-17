@@ -36,6 +36,7 @@ import '../features/benefit/presentation/point_station_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/withdraw_screen.dart';
+import '../features/my/presentation/our_pet_screen.dart';
 import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
 
@@ -82,6 +83,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
   static const withdraw = '/settings/withdraw';
+  static const ourPet = '/my/our-pet';
   static const notices = '/notices';
   static const support = '/support';
   static const supportAsk = '/support/ask';
@@ -287,6 +289,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ourPet,
+        builder: (context, state) => const OurPetScreen(),
       ),
       GoRoute(
         path: AppRoutes.withdraw,

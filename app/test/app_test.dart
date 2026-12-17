@@ -309,6 +309,19 @@ void main() {
     expect(find.text('7,781P'), findsNothing);
   });
 
+  testWidgets('MY 우리 아이들 카드에서 우리 아이 이름을 고친다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, 'MY');
+    await tester.scrollUntilVisible(find.text('보리'), 200);
+    expect(find.text('생일을 알려 주시면 챙겨 드려요'), findsOneWidget);
+    await _tap(tester, '보리');
+    expect(find.text('사진은 이 휴대폰에만 저장해요'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '  콩이 ');
+    await _tap(tester, '저장하기');
+    await tester.scrollUntilVisible(find.text('콩이'), 200);
+    expect(find.text('콩이'), findsOneWidget);
+  });
+
   testWidgets('MY 에서 포인트 내역과 기프티콘함을 연다', (tester) async {
     await _pumpApp(tester);
 

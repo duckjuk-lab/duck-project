@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/clock.dart';
@@ -18,6 +20,8 @@ import 'feed_action.dart';
 import 'pet_news.dart';
 import '../../today/presentation/today_tasks_view.dart';
 import '../application/affection.dart';
+import '../../../app/router.dart';
+import '../../my/application/our_pet.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -316,6 +320,11 @@ class _RoomState extends ConsumerState<_Room> {
                   left: _windowLeft,
                   top: _windowTop,
                   child: Emoji(EmojiAsset.window, size: _windowEmojiSize),
+                ),
+                const Positioned(
+                  right: _frameRight,
+                  top: _windowTop,
+                  child: _OurPetFrame(),
                 ),
                 const Positioned(
                   right: _plantRight,
@@ -979,6 +988,11 @@ const _windowTop = 72.0;
 const _windowEmojiSize = 100.0;
 const _plantRight = 22.0;
 const _plantBottom = 112.0;
+
+/// 우리 아이 액자 (방 오른쪽 벽)
+const _frameRight = 28.0;
+const _frameSize = 64.0;
+const _frameBorder = 5.0;
 const _plantEmojiSize = 78.0;
 const _rugBottom = 40.0;
 const _rugWidth = 220.0;
@@ -1012,3 +1026,40 @@ const _itemTileSize = 120.0;
 /// 밥 시간 칸
 const _mealChipHeight = 36.0;
 const _mealDotSize = 8.0;
+
+/// 우리 아이 액자 (기획서 3-2): 실제 반려동물 사진을 고르면 방 벽에 걸린다. 누르면 우리 아이 화면.
+class _OurPetFrame extends ConsumerWidget {
+  const _OurPetFrame();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final path = ref.watch(ourPetProvider).photoPath;
+    if (path == null || !File(path).existsSync()) {
+      return const SizedBox.shrink();
+    }
+    return Semantics(
+      button: true,
+      label: '우리 아이 액자',
+      child: GestureDetector(
+        onTap: () => context.push(AppRoutes.ourPet),
+        child: Transform.rotate(
+          angle: -0.05,
+          child: Container(
+            width: _frameSize,
+            height: _frameSize,
+            padding: const EdgeInsets.all(_frameBorder),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+              child: Image.file(File(path), fit: BoxFit.cover),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
