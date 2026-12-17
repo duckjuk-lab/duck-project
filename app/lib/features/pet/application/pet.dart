@@ -139,6 +139,21 @@ String nextMealLabel(DateTime now) {
 String mealStatusLabel(PetState pet, DateTime now) =>
     mealBadge(pet, now) ?? nextMealLabel(now);
 
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// [a] 가 [b] 의 전날인지
+bool _isDayBefore(DateTime a, DateTime b) =>
+    _sameDay(a, DateTime(b.year, b.month, b.day - 1));
+
+/// 목표 카드 "어제보다" 한 줄. 적게 먹었을 때는 탓하지 않고 어제 양만 알려 준다.
+String fedCompareLabel(int today, int yesterday) {
+  if (today == 0 && yesterday == 0) return '오늘 첫 먹이를 기다려요';
+  if (today > yesterday) return '어제보다 ${today - yesterday}개 더';
+  if (today == yesterday) return '어제만큼 먹었어요';
+  return '어제는 $yesterday개';
+}
+
 class PetState {
   const PetState({
     required this.name,
@@ -146,6 +161,7 @@ class PetState {
     required this.totalFed,
     required this.lastFedAt,
     required this.fedToday,
+    this.fedDayBefore = 0,
     this.mealsToday = const {},
     this.adoptedAt,
     this.reunitedAt,
@@ -157,7 +173,21 @@ class PetState {
   /// 지금까지 준 먹이. [petGrowFood] 개가 되면 다 자라고 기프티콘을 받는다.
   final int totalFed;
   final DateTime lastFedAt;
+
+  /// [lastFedAt] 날에 준 먹이 수
   final int fedToday;
+
+  /// [lastFedAt] 전날에 준 먹이 수 (목표 카드 "어제보다")
+  final int fedDayBefore;
+
+  /// [now] 날에 준 먹이 수
+  int fedOn(DateTime now) => _sameDay(lastFedAt, now) ? fedToday : 0;
+
+  /// [now] 전날에 준 먹이 수
+  int fedDayBeforeOn(DateTime now) {
+    if (_sameDay(lastFedAt, now)) return fedDayBefore;
+    return _isDayBefore(lastFedAt, now) ? fedToday : 0;
+  }
 
   bool get grown => totalFed >= petGrowFood;
 
@@ -220,6 +250,7 @@ class PetState {
     int? totalFed,
     DateTime? lastFedAt,
     int? fedToday,
+    int? fedDayBefore,
     Set<Meal>? mealsToday,
     DateTime? adoptedAt,
     DateTime? reunitedAt,
@@ -230,6 +261,7 @@ class PetState {
       totalFed: totalFed ?? this.totalFed,
       lastFedAt: lastFedAt ?? this.lastFedAt,
       fedToday: fedToday ?? this.fedToday,
+      fedDayBefore: fedDayBefore ?? this.fedDayBefore,
       mealsToday: mealsToday ?? this.mealsToday,
       adoptedAt: adoptedAt ?? this.adoptedAt,
       reunitedAt: reunitedAt ?? this.reunitedAt,
@@ -248,6 +280,7 @@ class PetController extends Notifier<PetState> {
       totalFed: 1008,
       lastFedAt: now.subtract(const Duration(hours: 9)),
       fedToday: 3,
+      fedDayBefore: 98,
       // 시안 예시: 3주 넘게 함께했다
       adoptedAt: now.subtract(const Duration(days: 23)),
     );
@@ -262,7 +295,8 @@ class PetController extends Notifier<PetState> {
     state = state.copyWith(
       totalFed: state.totalFed + 1,
       lastFedAt: now,
-      fedToday: state.fedToday + 1,
+      fedToday: state.fedOn(now) + 1,
+      fedDayBefore: state.fedDayBeforeOn(now),
       mealsToday: meal == null ? null : {...state.mealsToday, meal},
       reunitedAt: state.hunger(now) == Hunger.waiting ? now : null,
     );
@@ -271,10 +305,12 @@ class PetController extends Notifier<PetState> {
 
   /// 온보딩 첫 먹이: 지갑 먹이를 쓰지 않고 한 번 준다 (첫 성공 경험)
   void welcomeFeed() {
+    final now = ref.read(clockProvider)();
     state = state.copyWith(
       totalFed: state.totalFed + 1,
-      lastFedAt: ref.read(clockProvider)(),
-      fedToday: state.fedToday + 1,
+      lastFedAt: now,
+      fedToday: state.fedOn(now) + 1,
+      fedDayBefore: state.fedDayBeforeOn(now),
     );
   }
 

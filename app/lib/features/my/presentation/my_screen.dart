@@ -13,6 +13,7 @@ import '../../../core/design/widgets.dart';
 import '../../../core/session/session.dart';
 import '../../../core/clock.dart';
 import '../../pet/application/pet.dart';
+import '../application/my_record.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/wallet.dart';
 import '../../settings/application/notification_prefs.dart';
@@ -173,6 +174,16 @@ class MyScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(height: AppSpace.s12),
+                    _Padded(
+                      _MyRecord(
+                        days: pet.daysTogether(now),
+                        coupons: ref.watch(
+                          couponProvider.select((c) => c.coupons.length),
+                        ),
+                        earned: ref.watch(earnedPointsProvider).value,
+                      ),
+                    ),
                     const SizedBox(height: AppSpace.s24),
                     _QuickLinks(
                       onCoupons: openCoupons,
@@ -190,6 +201,63 @@ class MyScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 나의 기록: 함께한 날 · 받은 기프티콘 · 모은 포인트 (기획서 3-10)
+class _MyRecord extends StatelessWidget {
+  const _MyRecord({
+    required this.days,
+    required this.coupons,
+    required this.earned,
+  });
+
+  /// 펫을 데려온 날부터. 모르면 null
+  final int? days;
+  final int coupons;
+
+  /// 지금까지 모은 포인트. 못 읽으면 null
+  final int? earned;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String label, String value) => Expanded(
+      child: Semantics(
+        container: true,
+        label: '$label $value',
+        excludeSemantics: true,
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: AppText.of(AppFontSize.subtitle, weight: W.heavy),
+            ),
+            const SizedBox(height: AppSpace.s2),
+            Text(
+              label,
+              style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final d = days;
+    final e = earned;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s14),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.line),
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Row(
+        children: [
+          cell('함께한 날', d == null ? '-' : '$d일'),
+          cell('받은 기프티콘', '$coupons개'),
+          cell('모은 포인트', e == null ? '-' : formatPoint(e)),
+        ],
       ),
     );
   }

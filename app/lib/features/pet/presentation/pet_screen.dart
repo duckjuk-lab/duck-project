@@ -78,7 +78,7 @@ class PetScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _GoalCard(pet: pet),
+                        _GoalCard(pet: pet, now: ref.watch(clockProvider)()),
                         const SizedBox(height: AppSpace.s32),
                         Text(
                           '오늘 할 일',
@@ -594,9 +594,10 @@ class _ActionButtons extends ConsumerWidget {
 }
 
 class _GoalCard extends StatelessWidget {
-  const _GoalCard({required this.pet});
+  const _GoalCard({required this.pet, required this.now});
 
   final PetState pet;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -635,6 +636,36 @@ class _GoalCard extends StatelessWidget {
                 ? '기프티콘함으로 보내 드렸어요'
                 : '먹이 ${formatNumber(pet.foodToGrow)}개 더, 매일 오면 약 ${pet.daysToFullyGrown}일',
             style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+          ),
+          const SizedBox(height: AppSpace.s12),
+          // 오늘 먹인 양 / 어제보다 (확정안 3-2)
+          Container(
+            padding: const EdgeInsets.only(top: AppSpace.s12),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.primarySoft)),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '오늘 먹인 양',
+                  style: AppText.of(AppFontSize.caption, weight: W.bold),
+                ),
+                const SizedBox(width: AppSpace.s6),
+                Text(
+                  '${formatNumber(pet.fedOn(now))}개',
+                  style: AppText.of(
+                    AppFontSize.subtitle,
+                    weight: W.heavy,
+                    color: AppColors.primaryStrong,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  fedCompareLabel(pet.fedOn(now), pet.fedDayBeforeOn(now)),
+                  style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+                ),
+              ],
+            ),
           ),
         ],
       ),
