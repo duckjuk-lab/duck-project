@@ -19,6 +19,7 @@ import '../../review/presentation/ask_review.dart';
 import '../../review/application/review_prompt.dart';
 import '../application/rewarded_ad.dart';
 import 'watch_ad.dart';
+import '../../pet/application/decor_rewards.dart';
 
 /// 출석 결과 (시안 Reward)
 class AttendanceRewardScreen extends ConsumerWidget {
@@ -92,6 +93,8 @@ class AttendanceRewardScreen extends ConsumerWidget {
                 '${pet.name} 먹이도 $attendanceFood개 함께 들어왔어요',
                 style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
               ),
+              const SizedBox(height: AppSpace.s16),
+              const _MonthlyRow(),
               const SizedBox(height: AppSpace.s36),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -192,3 +195,58 @@ const _petEmojiSize = 132.0;
 
 /// 오늘 도장이 나타나기 전 기다리는 시간
 const _popDelay = Duration(milliseconds: 250);
+
+/// 이번 달 출석 n/20일. 20일이 되면 꾸미기 아이템 선물 (기획서 3-11)
+class _MonthlyRow extends ConsumerWidget {
+  const _MonthlyRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = ref.watch(monthlyAttendanceProvider);
+    final gift = m.gift;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s16,
+        vertical: AppSpace.s12,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.bg,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '이번 달 출석',
+                  style: AppText.of(AppFontSize.body, weight: W.bold),
+                ),
+              ),
+              Text(
+                '${m.days > monthlyAttendanceGoal ? monthlyAttendanceGoal : m.days} / $monthlyAttendanceGoal일',
+                style: AppText.of(
+                  AppFontSize.body,
+                  weight: W.bold,
+                  color: AppColors.primaryStrong,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          ProgressBar(value: (m.days / monthlyAttendanceGoal).clamp(0, 1)),
+          const SizedBox(height: AppSpace.s8),
+          Text(
+            gift != null
+                ? '꾸미기 선물로 ${josa(gift.title, '를', '을')} 받았어요'
+                : m.reached
+                ? '이번 달 선물을 받았어요'
+                : '${monthlyAttendanceGoal - m.days}일 더 오면 꾸미기 아이템 선물',
+            style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+          ),
+        ],
+      ),
+    );
+  }
+}

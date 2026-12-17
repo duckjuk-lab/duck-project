@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import 'reward_rules.dart';
 import 'wallet.dart';
+import '../../pet/application/decor_rewards.dart';
 
 export 'reward_rules.dart';
 
@@ -94,6 +95,8 @@ class AttendanceController extends Notifier<AttendanceState> {
         food: attendanceFood,
         title: PointTitle.attendance,
       );
+    // 이번 달 출석 날 수 (20일이면 꾸미기 아이템 선물)
+    ref.read(monthlyAttendanceProvider.notifier).record();
     if (streak % attendanceCycle == 0) {
       wallet.earn(
         points: attendanceGiftPoints,

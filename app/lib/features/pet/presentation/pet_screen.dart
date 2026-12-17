@@ -22,6 +22,7 @@ import '../../today/presentation/today_tasks_view.dart';
 import '../application/affection.dart';
 import '../../../app/router.dart';
 import '../../my/application/our_pet.dart';
+import '../application/decor.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -121,7 +122,7 @@ class PetScreen extends ConsumerWidget {
                               ),
                             ),
                             PlainTap(
-                              onTap: () => showComingSoon(context),
+                              onTap: () => context.push(AppRoutes.decor),
                               child: Text(
                                 '전체 보기',
                                 style: AppText.of(
@@ -327,6 +328,11 @@ class _RoomState extends ConsumerState<_Room> {
                   child: _OurPetFrame(),
                 ),
                 const Positioned(
+                  left: _roomItemLeft,
+                  bottom: _roomItemBottom,
+                  child: _RoomItem(),
+                ),
+                const Positioned(
                   right: _plantRight,
                   bottom: _plantBottom,
                   child: Emoji(EmojiAsset.pottedPlant, size: _plantEmojiSize),
@@ -354,7 +360,9 @@ class _RoomState extends ConsumerState<_Room> {
                       onTap: _touch,
                       child: Bounce(
                         trigger: _reaction,
-                        child: PetArt(pet, size: _petEmojiSize, body: true),
+                        child: _Dressed(
+                          child: PetArt(pet, size: _petEmojiSize, body: true),
+                        ),
                       ),
                     ),
                   ),
@@ -909,44 +917,30 @@ const _tickleAfter = 10;
 /// 미션 오른쪽 칸 폭. '받았어요'(15pt)가 들어가는 크기.
 const double _missionTrailingWidth = 64;
 
-class _DecorList extends StatelessWidget {
+/// 펫 탭 꾸미기 줄: 아이템을 옆으로 넘겨 보고, 누르면 상점
+class _DecorList extends ConsumerWidget {
   const _DecorList();
 
-  static const _items = [
-    (
-      emoji: EmojiAsset.billedCap,
-      name: '오리 모자',
-      tile: AppColors.primaryTint,
-      price: '300P',
-      owned: false,
-    ),
-    (
-      emoji: EmojiAsset.scarf,
-      name: '체크 스카프',
-      tile: AppColors.tileBlue,
-      price: '보유 중',
-      owned: true,
-    ),
-    (
-      emoji: EmojiAsset.teddyBear,
-      name: '곰돌이 인형',
-      tile: AppColors.tileLilac,
-      price: '800P',
-      owned: false,
-    ),
-  ];
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final decor = ref.watch(decorProvider);
+    // 걸친 것 → 가진 것 → 안 가진 것
+    int rank(DecorItem i) => decor.isEquipped(i)
+        ? 0
+        : decor.owned.contains(i)
+        ? 1
+        : 2;
+    final items = [...DecorItem.values]
+      ..sort((a, b) => rank(a).compareTo(rank(b)));
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final item in _items) ...[
+          for (final item in items) ...[
             PlainTap(
-              onTap: () => showComingSoon(context),
+              onTap: () => context.push(AppRoutes.decor),
               child: SizedBox(
                 width: _itemTileSize,
                 child: Column(
@@ -961,12 +955,16 @@ class _DecorList extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpace.s8),
                     Text(
-                      item.name,
+                      item.title,
                       style: AppText.of(AppFontSize.body, weight: W.semibold),
                     ),
                     Text(
-                      item.price,
-                      style: item.owned
+                      decor.isEquipped(item)
+                          ? '걸치고 있어요'
+                          : decor.owned.contains(item)
+                          ? '가지고 있어요'
+                          : '조각 ${item.price}개',
+                      style: decor.owned.contains(item)
                           ? AppText.of(
                               AppFontSize.label,
                               weight: W.bold,
@@ -978,13 +976,72 @@ class _DecorList extends StatelessWidget {
                 ),
               ),
             ),
-            if (item != _items.last) const SizedBox(width: AppSpace.s12),
+            if (item != items.last) const SizedBox(width: AppSpace.s12),
           ],
         ],
       ),
     );
   }
 }
+
+/// 걸친 머리·옷 아이템을 펫 위에 얹는다 (그림이 생기면 펫 그림에 맞춰 바꾼다)
+class _Dressed extends ConsumerWidget {
+  const _Dressed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(decorProvider.select((d) => d.equipped));
+    final head = on[DecorSlot.head];
+    final outfit = on[DecorSlot.outfit];
+    if (head == null && outfit == null) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        child,
+        if (head != null)
+          Positioned(
+            top: -_hatLift,
+            child: Emoji(head.emoji, size: _hatSize, semanticLabel: head.title),
+          ),
+        if (outfit != null)
+          Positioned(
+            bottom: _outfitBottom,
+            child: Emoji(
+              outfit.emoji,
+              size: _outfitSize,
+              semanticLabel: outfit.title,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 방에 둔 아이템 (왼쪽 바닥)
+class _RoomItem extends ConsumerWidget {
+  const _RoomItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final item = ref.watch(
+      decorProvider.select((d) => d.equipped[DecorSlot.room]),
+    );
+    if (item == null) return const SizedBox.shrink();
+    return Emoji(item.emoji, size: _roomItemSize, semanticLabel: item.title);
+  }
+}
+
+/// 꾸미기 아이템 크기·자리 (펫 그림 176 기준)
+const _hatSize = 64.0;
+const _hatLift = 18.0;
+const _outfitSize = 56.0;
+const _outfitBottom = 6.0;
+const _roomItemSize = 60.0;
+const _roomItemLeft = 20.0;
+const _roomItemBottom = 34.0;
 
 /// 펫 방 그림 (위치는 방 크기 기준)
 const _roomHeight = 360.0;

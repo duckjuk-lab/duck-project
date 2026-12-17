@@ -14,6 +14,7 @@ import '../firebase_options.dart';
 import 'app.dart';
 import 'gallery.dart';
 import '../features/my/application/our_pet.dart';
+import '../features/pet/application/decor.dart';
 
 /// 앱 시작 시 한 번 실행되는 초기화.
 ///
@@ -63,6 +64,9 @@ Future<void> bootstrap() async {
         // 우리 아이 사진·생일은 이 기기에만 둔다
         if (prefs != null)
           ourPetStoreProvider.overrideWithValue(PrefsOurPetStore(prefs)),
+        // 꾸미기 조각·아이템도 이 기기에 남긴다
+        if (prefs != null)
+          decorStoreProvider.overrideWithValue(PrefsDecorStore(prefs)),
         // 온보딩을 마쳤는지는 서버의 필수 약관 동의 기록으로 판단한다
         serverOnboardedProvider.overrideWith(
           (ref) => ref.watch(consentRepositoryProvider)?.hasRequired,
