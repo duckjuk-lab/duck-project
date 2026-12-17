@@ -13,6 +13,8 @@ import '../../../core/design/widgets.dart';
 import '../application/roulette.dart';
 import '../application/rewarded_ad.dart';
 import 'watch_ad.dart';
+import '../../../core/clock.dart';
+import '../data/roulette_wins_repository.dart';
 
 /// 룰렛. 오늘의 미션(광고 10회)을 다 하면 무료 1회, 더 돌리려면 광고.
 class RouletteScreen extends ConsumerStatefulWidget {
@@ -158,6 +160,17 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
                         ? AppColors.primaryStrong
                         : AppColors.ink,
                   ),
+                ),
+              ),
+            // 최근 당첨 소식: 서버에 남은 실제 기록만 (기획서 3-10)
+            for (final w
+                in ref.watch(recentRouletteWinsProvider).value ??
+                    const <RouletteWin>[])
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpace.s6),
+                child: Text(
+                  '${agoLabel(w.at, ref.watch(clockProvider)())} 누군가 ${w.points}P 당첨',
+                  style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),
               ),
           ],
