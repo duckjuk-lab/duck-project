@@ -257,6 +257,8 @@ void main() {
 
     expect(find.text('4일째 출석했어요'), findsOneWidget);
     expect(find.text('사흘만 더 오면 선물 상자를 열 수 있어요'), findsOneWidget);
+    // 펫이 함께 기뻐한다
+    expect(find.bySemanticsLabel('콩떡이 기뻐해요'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('닫기'));
     await tester.pumpAndSettle();
@@ -945,6 +947,7 @@ void main() {
     await tester.pumpAndSettle();
     // 끝까지 보면 보너스 화면과 광고 수가 오른다
     expect(find.textContaining('먹이 $adFood개도 함께 받았어요'), findsOneWidget);
+    expect(find.bySemanticsLabel('콩떡이 기뻐해요'), findsOneWidget);
   });
 
   testWidgets('연속 지키기는 7일에 한 번이라 다시 시작만 할 수 있다', (tester) async {

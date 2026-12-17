@@ -13,6 +13,7 @@ import '../application/ads.dart';
 import 'feed_now.dart';
 import 'odds_table.dart';
 import '../../today/application/today_tasks.dart';
+import '../../pet/presentation/cheering_pet.dart';
 
 /// 확률표 기준일 (시안 예시). 실제로는 서버가 확률표와 함께 내려준다.
 final _oddsUpdatedOn = DateTime(2026, 12, 8);
@@ -25,6 +26,7 @@ class AdBonusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ad = ref.watch(adProvider);
     final petName = ref.watch(petProvider.select((p) => p.name));
+    final species = ref.watch(petProvider.select((p) => p.species));
     final d = _oddsUpdatedOn;
 
     return HapticOnShow(
@@ -73,9 +75,24 @@ class AdBonusScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpace.s6),
-              Text(
-                '$petName 먹이 $adFood개도 함께 받았어요',
-                style: AppText.of(AppFontSize.bodyLarge, color: AppColors.sub),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CheeringPet(
+                    species: species,
+                    name: petName,
+                    size: _cheerPetSize,
+                  ),
+                  Flexible(
+                    child: Text(
+                      '$petName 먹이 $adFood개도 함께 받았어요',
+                      style: AppText.of(
+                        AppFontSize.bodyLarge,
+                        color: AppColors.sub,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpace.s20),
               Container(
@@ -161,6 +178,9 @@ class AdBonusScreen extends ConsumerWidget {
 
 /// 선물 상자
 const _giftBoxSize = 120.0;
+
+/// 함께 기뻐하는 펫
+const _cheerPetSize = 40.0;
 const _giftEmojiSize = 76.0;
 
 /// 오늘 할 일 진행도 (기획서 3-11 광고 보너스): 광고를 본 김에 남은 할 일로 이어 준다.
