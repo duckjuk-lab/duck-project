@@ -38,7 +38,7 @@ class DecorShopScreen extends ConsumerWidget {
               ),
               child: TitleSub(
                 title: '가진 꾸미기 조각 ${decor.pieces}개',
-                sub: '오늘 상자를 열면 1개씩 모여요. 7일 연속·이번 달 20일 출석이면 아이템 선물',
+                sub: '오늘 상자를 열 때마다 1개씩 모여요.\n7일 연속 열거나 이번 달 20일 출석하면 아이템 선물',
                 titleStyle: AppText.of(AppFontSize.title4, weight: W.heavy),
                 gap: AppSpace.s4,
               ),
@@ -124,11 +124,13 @@ class DecorRow extends ConsumerWidget {
           if (owned)
             SmallPrimaryButton(
               label: on ? '벗기' : '걸치기',
+              muted: on,
               onTap: () => ref.read(decorProvider.notifier).toggleEquip(item),
             )
           else
             SmallPrimaryButton(
-              label: enough ? '사기' : '조각 모자라요',
+              label: enough ? '사기' : '모자라요',
+              muted: !enough,
               onTap: enough
                   ? () => _buy(context, ref)
                   : () => showToast(
