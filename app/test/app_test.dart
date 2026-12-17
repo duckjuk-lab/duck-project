@@ -368,6 +368,24 @@ void main() {
     expect(find.bySemanticsLabel('고양이, 아직 못 만났어요'), findsOneWidget);
   });
 
+  testWidgets('펫 선물 기프티콘과 첫 기프티콘 인증샷', (tester) async {
+    await _pumpApp(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    ).read(routerProvider);
+    unawaited(router.push(AppRoutes.coupon('sample-pet-gift')));
+    await tester.pumpAndSettle();
+    expect(find.text('다 자란 콩떡이 고마운 마음을 담아 보냈어요'), findsOneWidget);
+    // 처음 받은 기프티콘이 아니면 인증샷은 없다
+    expect(find.text('첫 기프티콘 인증샷 공유하기'), findsNothing);
+
+    unawaited(router.push(AppRoutes.coupon('sample-expired')));
+    await tester.pumpAndSettle();
+    await _tap(tester, '첫 기프티콘 인증샷 공유하기');
+    expect(find.text('덕분에로 받은 첫 기프티콘!'), findsOneWidget);
+    expect(find.text('바코드는 담기지 않아요'), findsOneWidget);
+  });
+
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
     await _pumpApp(tester);
 
