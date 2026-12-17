@@ -336,7 +336,9 @@ void main() {
     // 곧 만료되는 기프티콘이 있으면 MY 에서 바로 보인다
     expect(find.text('곧 만료 1개'), findsOneWidget);
     await _tap(tester, '기프티콘함');
-    expect(find.text('사용 가능 2'), findsOneWidget);
+    expect(find.text('사용 가능 3'), findsOneWidget);
+    // 펫을 다 키워서 받은 기프티콘은 펫 이름을 붙여 보여 준다
+    expect(find.text('콩떡이 준 선물'), findsOneWidget);
     // 곧 만료되는 기프티콘이 맨 위에 배지와 함께
     expect(find.text('D-3'), findsOneWidget);
     await _tap(tester, '사용 완료');
@@ -344,6 +346,24 @@ void main() {
     // 기간이 지난 기프티콘은 따로 모아 둔다
     await _tap(tester, '만료');
     expect(find.textContaining('만료됐어요'), findsOneWidget);
+  });
+
+  testWidgets('펫 선물 기프티콘과 첫 기프티콘 인증샷', (tester) async {
+    await _pumpApp(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    ).read(routerProvider);
+    unawaited(router.push(AppRoutes.coupon('sample-pet-gift')));
+    await tester.pumpAndSettle();
+    expect(find.text('다 자란 콩떡이 고마운 마음을 담아 보냈어요'), findsOneWidget);
+    // 처음 받은 기프티콘이 아니면 인증샷은 없다
+    expect(find.text('첫 기프티콘 인증샷 공유하기'), findsNothing);
+
+    unawaited(router.push(AppRoutes.coupon('sample-expired')));
+    await tester.pumpAndSettle();
+    await _tap(tester, '첫 기프티콘 인증샷 공유하기');
+    expect(find.text('덕분에로 받은 첫 기프티콘!'), findsOneWidget);
+    expect(find.text('바코드는 담기지 않아요'), findsOneWidget);
   });
 
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
