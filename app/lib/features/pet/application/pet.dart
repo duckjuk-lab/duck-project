@@ -17,6 +17,7 @@ import 'dart:async';
 
 import '../../../core/session/session.dart';
 import '../data/pet_repository.dart';
+import 'steps.dart';
 
 enum PetSpecies {
   // petName: 사용자가 짓지 않는 고정 이름 (확정안 #3). 조사는 josa() 로 붙인다 (콩떡이, 인절미가)
@@ -516,7 +517,9 @@ class PetMission {
   static String _plain(int v) => '$v';
 }
 
-final todayStepsProvider = Provider<int>((ref) => 3240);
+final todayStepsProvider = Provider<int>(
+  (ref) => ref.watch(stepsProvider).steps,
+);
 
 /// 오늘 받기를 누른 미션 id (같은 날 다시 켜도 이어진다)
 class ClaimedMissions extends Notifier<Set<String>> {
