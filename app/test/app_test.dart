@@ -27,6 +27,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:duck_app/core/design/widgets.dart';
+import 'package:duck_app/features/pet/presentation/decor_shop_screen.dart';
 
 final _now = DateTime(2026, 12, 9, 10);
 
@@ -257,6 +258,8 @@ void main() {
 
     expect(find.text('4일째 출석했어요'), findsOneWidget);
     expect(find.text('사흘만 더 오면 선물 상자를 열 수 있어요'), findsOneWidget);
+    // 이번 달 출석: 예시 12일 + 오늘
+    expect(find.text('13 / 20일'), findsOneWidget);
     // 펫이 함께 기뻐한다
     expect(find.bySemanticsLabel('콩떡이 기뻐해요'), findsOneWidget);
 
@@ -438,6 +441,32 @@ void main() {
     await _tap(tester, '첫 기프티콘 인증샷 공유하기');
     expect(find.text('덕분에로 받은 첫 기프티콘!'), findsOneWidget);
     expect(find.text('바코드는 담기지 않아요'), findsOneWidget);
+  });
+
+  testWidgets('꾸미기 조각으로 아이템을 사면 펫 방에 놓인다', (tester) async {
+    await _pumpApp(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    ).read(routerProvider);
+    unawaited(router.push(AppRoutes.decor));
+    await tester.pumpAndSettle();
+    expect(find.text('가진 꾸미기 조각 4개'), findsOneWidget);
+    await tester.ensureVisible(find.text('뼈다귀 장난감'));
+    await tester.pumpAndSettle();
+    final row = find.ancestor(
+      of: find.text('뼈다귀 장난감'),
+      matching: find.byType(DecorRow),
+    );
+    await tester.tap(find.descendant(of: row, matching: find.text('사기')));
+    await tester.pumpAndSettle();
+    await _tap(tester, '조각 2개로 사기');
+    expect(find.text('가진 꾸미기 조각 2개'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('뒤로'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('펫'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('뼈다귀 장난감'), findsOneWidget);
   });
 
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {

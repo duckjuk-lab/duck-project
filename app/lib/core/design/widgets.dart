@@ -463,6 +463,7 @@ class SmallPrimaryButton extends StatelessWidget {
     this.radius = AppRadius.chip,
     this.fontSize = AppFontSize.label,
     this.horizontalPadding = 14,
+    this.muted = false,
   });
 
   final String label;
@@ -472,13 +473,16 @@ class SmallPrimaryButton extends StatelessWidget {
   final double fontSize;
   final double horizontalPadding;
 
+  /// 회색 버튼 (지금 못 하거나 되돌리는 일: 조각 모자라요, 벗기)
+  final bool muted;
+
   @override
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
       height: height,
       radius: radius,
-      color: AppColors.primary,
+      color: muted ? AppColors.bg : AppColors.primary,
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       child: Center(
         widthFactor: 1,
@@ -488,7 +492,7 @@ class SmallPrimaryButton extends StatelessWidget {
             fontSize,
             // 흰 글자 명암비가 3:1 대인 밝은 브랜드색에서도 '큰 글자'(14 이상 굵게)로 판정되도록 w700
             weight: W.bold,
-            color: AppColors.onPrimary,
+            color: muted ? AppColors.sub : AppColors.onPrimary,
           ),
         ),
       ),

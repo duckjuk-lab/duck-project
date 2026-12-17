@@ -14,6 +14,7 @@ import '../firebase_options.dart';
 import 'app.dart';
 import 'gallery.dart';
 import '../features/my/application/our_pet.dart';
+import '../features/pet/application/decor.dart';
 import '../core/notifications/meal_reminders.dart';
 import '../features/settings/application/notification_prefs.dart';
 
@@ -65,6 +66,9 @@ Future<void> bootstrap() async {
         // 우리 아이 사진·생일은 이 기기에만 둔다
         if (prefs != null)
           ourPetStoreProvider.overrideWithValue(PrefsOurPetStore(prefs)),
+        // 꾸미기 조각·아이템도 이 기기에 남긴다
+        if (prefs != null)
+          decorStoreProvider.overrideWithValue(PrefsDecorStore(prefs)),
         // 알림 설정도 이 기기에 남기고, 밥 시간 알림은 휴대폰이 직접 울린다 (Android)
         if (prefs != null)
           notificationPrefsStoreProvider.overrideWithValue(

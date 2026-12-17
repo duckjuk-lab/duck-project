@@ -41,6 +41,7 @@ import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
 import '../features/my/presentation/badges_screen.dart';
 import '../features/pet/presentation/pet_dex_screen.dart';
+import '../features/pet/presentation/decor_shop_screen.dart';
 
 abstract final class AppRoutes {
   // 온보딩
@@ -66,6 +67,7 @@ abstract final class AppRoutes {
   static const petGrown = '/reward/pet-grown';
   static const dex = '/my/dex';
   static const nextPet = '/next-pet';
+  static const decor = '/decor';
   static const petStageUp = '/reward/pet-stage-up';
   static const interstitialAd = '/ad/interstitial';
   static const pointStation = '/point-station';
@@ -231,6 +233,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.dex,
         builder: (context, state) => const PetDexScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.decor,
+        builder: (context, state) => const DecorShopScreen(),
       ),
       GoRoute(
         path: AppRoutes.nextPet,

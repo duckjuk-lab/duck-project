@@ -5,9 +5,14 @@ import '../../quiz/application/quiz.dart';
 import '../../rewards/application/mission_box.dart';
 import '../../rewards/application/attendance.dart';
 import '../../rewards/application/wallet.dart';
+import '../../pet/application/decor.dart';
+import '../../pet/application/decor_rewards.dart';
 
 /// 오늘 상자에서 나오는 먹이 (지급률 상한을 넘으면 3개로, 기획서 #12)
 const todayBoxFood = 5;
+
+/// 오늘 상자에서 나오는 꾸미기 조각
+const todayBoxDecorPieces = 1;
 
 /// 오늘 할 일 한 칸
 class TodayTask {
@@ -67,6 +72,9 @@ class TodayBoxController extends Notifier<bool> {
     if (tasks.any((t) => !t.done)) return false;
     // 서버 연동 때 하루 한 번 지급 RPC 로 바꾼다
     ref.read(walletProvider.notifier).earn(food: todayBoxFood);
+    // 꾸미기 조각 1개, 7일 연속이면 아이템 선물 (돈 안 드는 보상)
+    ref.read(decorProvider.notifier).addPieces(todayBoxDecorPieces);
+    ref.read(todayBoxStreakProvider.notifier).record();
     state = true;
     return true;
   }

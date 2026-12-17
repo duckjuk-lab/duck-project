@@ -10,12 +10,20 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../application/today_tasks.dart';
 import '../../rewards/presentation/mission_box_sheet.dart';
+import '../../pet/application/decor_rewards.dart';
+import '../../../core/korean.dart';
 
 /// 오늘 상자 열기 (다 했을 때). 홈·펫 탭이 함께 쓴다.
 void openTodayBox(BuildContext context, WidgetRef ref) {
   if (!ref.read(todayBoxProvider.notifier).open()) return;
   rewardHaptic();
-  showToast(context, '먹이 $todayBoxFood개를 받았어요. 내일 또 만나요!');
+  final gift = ref.read(todayBoxStreakProvider).gift;
+  showToast(
+    context,
+    gift != null
+        ? '$todayBoxGiftDays일 연속! 먹이 $todayBoxFood개와 ${josa(gift.title, '를', '을')} 받았어요'
+        : '먹이 $todayBoxFood개와 꾸미기 조각 $todayBoxDecorPieces개를 받았어요. 내일 또 만나요!',
+  );
 }
 
 /// 홈 "오늘 할 일 2/4" 카드. 누르면 펫 탭 목록으로.

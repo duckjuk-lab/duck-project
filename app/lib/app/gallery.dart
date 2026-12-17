@@ -232,6 +232,7 @@ final gallerySections = [
     const GalleryEntry('배지 진열장', AppRoutes.badges),
     const GalleryEntry('도감', AppRoutes.dex),
     const GalleryEntry('다음 친구', AppRoutes.nextPet),
+    const GalleryEntry('펫 꾸미기', AppRoutes.decor),
     const GalleryEntry('우리 아이', AppRoutes.ourPet),
     const GalleryEntry('알림 설정', AppRoutes.notificationSettings),
     const GalleryEntry('공지사항', AppRoutes.notices),
