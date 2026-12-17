@@ -205,6 +205,28 @@ class ExchangeScreen extends ConsumerWidget {
                         leading: AppLeading.normal,
                       ),
                     ),
+                    const SizedBox(height: AppSpace.s12),
+                    // 무엇을 하고 얼마나 걸리는지 (기획서 3-8 본인인증 안내)
+                    for (final (i, step) in _verifySteps.indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.s4),
+                        child: Text(
+                          '${i + 1}. $step',
+                          style: AppText.of(
+                            AppFontSize.label,
+                            weight: W.semibold,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: AppSpace.s8),
+                    Text(
+                      '1분쯤 걸려요. 인증 정보는 본인 확인과 중복 가입 확인에만 써요.',
+                      style: AppText.of(
+                        AppFontSize.label,
+                        weight: W.bold,
+                        color: AppColors.primaryStrong,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -439,3 +461,10 @@ class _BalanceRow extends StatelessWidget {
 
 /// 교환 확인 상품 그림
 const _productArtSize = 88.0;
+
+/// 첫 교환 본인인증 순서 (휴대폰 본인확인)
+const _verifySteps = [
+  '이름·생년월일·통신사·휴대폰 번호 입력',
+  '문자로 온 인증번호 입력',
+  '확인되면 바로 교환 신청',
+];
