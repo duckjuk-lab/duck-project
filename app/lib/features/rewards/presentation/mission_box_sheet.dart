@@ -9,6 +9,7 @@ import '../application/ads.dart';
 import '../application/mission_box.dart';
 import '../application/rewarded_ad.dart';
 import 'watch_ad.dart';
+import '../data/attendance_repository.dart';
 
 /// 상자 하나 열기: 광고를 끝까지 보면 열고 보상을 보여 준다.
 /// 상자 광고는 간식 광고 한도·대기와 따로다 (mission_box.dart).
@@ -153,10 +154,18 @@ class _MissionBoxArrivalState extends ConsumerState<MissionBoxArrival> {
   /// 이미 알린 상자 (앱을 켤 때 있던 상자는 알리지 않는다)
   late final Set<BoxSource> _seen;
 
+  /// 서버 출석 기록을 다 읽었는지. 읽기 전에 생긴 상자는 이미 있던 상자라 알리지 않는다
+  /// (앱을 켤 때마다 출석 상자 시트가 뜨지 않게).
+  bool get _loaded =>
+      ref.read(attendanceRepositoryProvider) == null ||
+      !ref.read(remoteAttendanceProvider).isLoading;
+  late bool _wasLoaded;
+
   @override
   void initState() {
     super.initState();
     _seen = {...ref.read(earnedBoxesProvider)};
+    _wasLoaded = _loaded;
   }
 
   final _queue = <BoxSource>[];
@@ -178,7 +187,18 @@ class _MissionBoxArrivalState extends ConsumerState<MissionBoxArrival> {
 
   @override
   Widget build(BuildContext context) {
+    // 서버 기록이 도착한 프레임이 끝난 뒤부터 새 상자를 알린다
+    ref.listen(remoteAttendanceProvider, (_, next) {
+      if (next.isLoading) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _wasLoaded = true);
+    });
     ref.listen(earnedBoxesProvider, (_, next) {
+      final settled = _wasLoaded;
+      _wasLoaded = _loaded;
+      if (!settled) {
+        _seen.addAll(next);
+        return;
+      }
       final fresh = next.where((b) => !_seen.contains(b)).toList();
       if (fresh.isEmpty) return;
       _seen.addAll(fresh);
