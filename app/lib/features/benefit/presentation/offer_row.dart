@@ -18,6 +18,9 @@ class OfferRow extends ConsumerWidget {
     final status = ref.watch(
       offerwallProvider.select((s) => s.participationOf(offer.id)?.status),
     );
+    final saved = ref.watch(
+      offerwallProvider.select((s) => s.isSaved(offer.id)),
+    );
 
     return DividedRow(
       onTap: () => showOfferDetail(context, offer),
@@ -69,6 +72,12 @@ class OfferRow extends ConsumerWidget {
                         textColor: AppColors.primaryStrong,
                       )
                     else ...[
+                      if (saved)
+                        const OfferBadge(
+                          label: '찜',
+                          color: AppColors.affectionTint,
+                          textColor: AppColors.affection,
+                        ),
                       OfferBadge(label: offer.minutesLabel),
                       if (offer.isNew)
                         const OfferBadge(

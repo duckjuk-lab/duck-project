@@ -30,6 +30,9 @@ class _PointStationScreenState extends ConsumerState<PointStationScreen> {
   OfferKind? _kind;
   var _sort = OfferSort.points;
 
+  /// 찜한 미션만 보기
+  var _savedOnly = false;
+
   Future<void> _pickSort() async {
     final picked = await showAppSheet<OfferSort>(
       context,
@@ -105,8 +108,10 @@ class _PointStationScreenState extends ConsumerState<PointStationScreen> {
             _Tab.offers => _OfferList(
               kind: _kind,
               sort: _sort,
+              savedOnly: _savedOnly,
               onKind: (k) => setState(() => _kind = k),
               onSort: _pickSort,
+              onSavedOnly: () => setState(() => _savedOnly = !_savedOnly),
             ),
             _Tab.mine => const _MyParticipations(),
           },
@@ -239,14 +244,18 @@ class _OfferList extends ConsumerWidget {
   const _OfferList({
     required this.kind,
     required this.sort,
+    required this.savedOnly,
     required this.onKind,
     required this.onSort,
+    required this.onSavedOnly,
   });
 
   final OfferKind? kind;
   final OfferSort sort;
+  final bool savedOnly;
   final ValueChanged<OfferKind?> onKind;
   final VoidCallback onSort;
+  final VoidCallback onSavedOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -256,7 +265,9 @@ class _OfferList extends ConsumerWidget {
       state,
       kind: kind,
       sort: sort,
+      savedOnly: savedOnly,
     );
+    final savedCount = state.saved.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,6 +293,26 @@ class _OfferList extends ConsumerWidget {
                   style: AppText.of(AppFontSize.label, color: AppColors.sub),
                 ),
               ),
+              if (savedCount > 0 || savedOnly)
+                Pressable(
+                  onTap: onSavedOnly,
+                  height: AppSize.buttonSm,
+                  radius: AppRadius.buttonSm,
+                  color: savedOnly
+                      ? AppColors.affectionTint
+                      : AppColors.surface,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12),
+                  semanticLabel: '찜한 미션만 보기',
+                  selected: savedOnly,
+                  child: Text(
+                    '찜 $savedCount',
+                    style: AppText.of(
+                      AppFontSize.label,
+                      weight: W.bold,
+                      color: savedOnly ? AppColors.affection : AppColors.ink,
+                    ),
+                  ),
+                ),
               Pressable(
                 onTap: onSort,
                 height: AppSize.buttonSm,
@@ -307,11 +338,17 @@ class _OfferList extends ConsumerWidget {
           ),
         ),
         if (offers.isEmpty)
-          const EmptyState(
-            emoji: EmojiAsset.babyChick,
-            title: '지금 참여할 미션이 없어요',
-            message: '새 미션은 매일 들어와요',
-          )
+          savedOnly
+              ? const EmptyState(
+                  emoji: EmojiAsset.babyChick,
+                  title: '찜한 미션이 없어요',
+                  message: '미션을 누르고 나중에 하기를 고르면 여기 모여요',
+                )
+              : const EmptyState(
+                  emoji: EmojiAsset.babyChick,
+                  title: '지금 참여할 미션이 없어요',
+                  message: '새 미션은 매일 들어와요',
+                )
         else
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),

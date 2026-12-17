@@ -40,6 +40,9 @@ class _OfferDetail extends ConsumerWidget {
     final joined = ref.watch(
       offerwallProvider.select((s) => s.participationOf(offer.id)),
     );
+    final saved = ref.watch(
+      offerwallProvider.select((s) => s.isSaved(offer.id)),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -206,6 +209,18 @@ class _OfferDetail extends ConsumerWidget {
               : '이미 참여했어요 · ${joined.status.label}',
           onPressed: joined == null ? () => _join(context, ref) : null,
         ),
+        if (joined == null) ...[
+          const SizedBox(height: AppSpace.s6),
+          SubtleButton(
+            label: saved ? '찜 빼기' : '나중에 하기 (찜)',
+            onPressed: () {
+              final now = ref
+                  .read(offerwallProvider.notifier)
+                  .toggleSave(offer.id);
+              showToast(context, now ? '찜했어요. 충전소 찜 목록에서 볼 수 있어요' : '찜을 뺐어요');
+            },
+          ),
+        ],
       ],
     );
   }

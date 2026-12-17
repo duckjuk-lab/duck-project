@@ -96,4 +96,16 @@ void main() {
     expect(topOfferPoints(sampleOffers, empty), bank.points);
     expect(topOfferPoints(sampleOffers, joined), insurance.points);
   });
+
+  test('찜한 미션만 보기, 찜은 다시 누르면 빠진다', () {
+    final state = const OfferwallState().copyWith(saved: {insurance.id});
+    expect(
+      visibleOffers(sampleOffers, state, savedOnly: true).map((o) => o.id),
+      [insurance.id],
+    );
+    expect(
+      visibleOffers(sampleOffers, const OfferwallState(), savedOnly: true),
+      isEmpty,
+    );
+  });
 }
