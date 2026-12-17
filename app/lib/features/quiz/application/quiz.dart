@@ -15,6 +15,7 @@ class Quiz {
     required this.explanation,
     required this.rewardPoints,
     this.source,
+    this.health = false,
   });
 
   final QuizKind kind;
@@ -29,6 +30,12 @@ class Quiz {
 
   /// 건강·의학 내용의 출처 (예: '농림축산식품부'). 있으면 해설 아래에 작게.
   final String? source;
+
+  /// 건강·의학 문제인지 (먹으면 안 되는 음식, 질병, 약 등)
+  final bool health;
+
+  /// 낼 수 있는지: 건강 문제는 출처가 있어야 한다 (기획서 3-8 확정)
+  bool get servable => !health || (source?.trim().isNotEmpty ?? false);
 }
 
 /// 시안 예시 문제
@@ -51,6 +58,7 @@ const sampleQuizzes = {
     explanation: '포도는 소량만 먹어도 강아지 신장에 해로울 수 있어요.',
     rewardPoints: quizPoints,
     source: 'ASPCA 반려동물 독성 정보',
+    health: true,
   ),
 };
 
