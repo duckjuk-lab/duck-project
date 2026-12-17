@@ -160,6 +160,7 @@ class QuizController extends Notifier<QuizState> {
             food: quizFood,
             title: PointTitle.quiz,
             detail: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
+            foodKind: FoodKind.quiz,
           );
     }
   }

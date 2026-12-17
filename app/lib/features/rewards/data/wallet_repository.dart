@@ -88,6 +88,8 @@ String ledgerTitle(String source) => switch (source) {
   'redemption_refund' => '${PointTitle.exchange} 취소',
   'provider' => '광고·제휴 적립',
   'admin' => '운영 지급',
+  'attendance' => PointTitle.attendance,
+  'attendance_box' => PointTitle.attendanceBox,
   _ => '포인트 변동',
 };
 
@@ -126,6 +128,24 @@ class WalletRepository {
       month: month,
       now: now,
     );
+  }
+
+  /// 먹이 받기. 양·하루 횟수는 서버가 정한다 (넘으면 limit_reached). 남은 먹이를 돌려준다.
+  Future<int> claimFood(FoodKind kind) async {
+    final left = await _client.rpc<num>(
+      'claim_food',
+      params: {'p_kind': kind.server},
+    );
+    return left.toInt();
+  }
+
+  /// 먹이 [count] 개 주기. [requestId] 가 같으면 서버는 한 번만 뺀다 (재시도 안전).
+  Future<int> feedPet(int count, String requestId) async {
+    final left = await _client.rpc<num>(
+      'feed_pet',
+      params: {'p_count': count, 'p_request': requestId},
+    );
+    return left.toInt();
   }
 }
 

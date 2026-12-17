@@ -59,7 +59,12 @@ class AdController extends Notifier<AdState> {
     );
     ref
         .read(walletProvider.notifier)
-        .earn(points: bonus, food: adFood, title: PointTitle.adBonus);
+        .earn(
+          points: bonus,
+          food: adFood,
+          title: PointTitle.adBonus,
+          foodKind: FoodKind.ad,
+        );
   }
 }
 

@@ -1,11 +1,17 @@
+import 'dart:convert';
 import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
+import '../../../core/storage/day_store.dart';
+import '../../../core/storage/local_store.dart';
 import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
+import '../../rewards/data/wallet_repository.dart';
 
 enum PetSpecies {
   // petName: 사용자가 짓지 않는 고정 이름 (확정안 #3). 조사는 josa() 로 붙인다 (콩떡이, 인절미가)
@@ -244,6 +250,44 @@ class PetState {
     return DateTime(now.year, now.month, now.day).difference(from).inDays + 1;
   }
 
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'species': species.name,
+    'totalFed': totalFed,
+    'lastFedAt': lastFedAt.toIso8601String(),
+    'fedToday': fedToday,
+    'fedDayBefore': fedDayBefore,
+    'meals': [for (final m in mealsToday) m.name],
+    'adoptedAt': ?adoptedAt?.toIso8601String(),
+    'reunitedAt': ?reunitedAt?.toIso8601String(),
+  };
+
+  /// 기기에 남긴 펫. 끼니 기록은 마지막으로 먹은 날이 오늘일 때만 이어진다.
+  static PetState fromJson(Map<String, Object?> j, DateTime now) {
+    final lastFedAt = DateTime.parse(j['lastFedAt']! as String);
+    DateTime? at(String key) {
+      final v = j[key] as String?;
+      return v == null ? null : DateTime.parse(v);
+    }
+
+    return PetState(
+      name: j['name']! as String,
+      species: PetSpecies.values.byName(j['species']! as String),
+      totalFed: (j['totalFed']! as num).toInt(),
+      lastFedAt: lastFedAt,
+      fedToday: (j['fedToday']! as num).toInt(),
+      fedDayBefore: (j['fedDayBefore'] as num?)?.toInt() ?? 0,
+      mealsToday: _sameDay(lastFedAt, now)
+          ? {
+              for (final m in (j['meals'] as List? ?? const []))
+                Meal.values.byName(m as String),
+            }
+          : const {},
+      adoptedAt: at('adoptedAt'),
+      reunitedAt: at('reunitedAt'),
+    );
+  }
+
   PetState copyWith({
     String? name,
     PetSpecies? species,
@@ -269,10 +313,42 @@ class PetState {
   }
 }
 
+/// 펫 상태를 남기는 기기 저장소 키 (펫 성장 서버가 생기기 전까지)
+const petStoreKey = 'pet';
+
 class PetController extends Notifier<PetState> {
+  /// 바뀔 때마다 이 기기에 남긴다
+  @override
+  set state(PetState value) {
+    super.state = value;
+    ref.read(localStoreProvider).write(petStoreKey, jsonEncode(value.toJson()));
+  }
+
   @override
   PetState build() {
     final now = ref.read(clockProvider)();
+    final saved = ref.read(localStoreProvider).read(petStoreKey);
+    if (saved != null) {
+      try {
+        return PetState.fromJson(
+          (jsonDecode(saved) as Map).cast<String, Object?>(),
+          now,
+        );
+      } catch (e) {
+        debugPrint('[pet] 기기에 남긴 펫을 읽지 못했어요: $e');
+      }
+    }
+    // 서버 지갑을 쓰는 회원은 처음부터 키운다 (시안 예시는 둘러보기·테스트용)
+    if (ref.read(walletRepositoryProvider) != null) {
+      return PetState(
+        name: PetSpecies.dog.petName,
+        species: PetSpecies.dog,
+        totalFed: 0,
+        lastFedAt: now,
+        fedToday: 0,
+        adoptedAt: now,
+      );
+    }
     return PetState(
       name: PetSpecies.dog.petName,
       species: PetSpecies.dog,
@@ -366,15 +442,28 @@ class PetMission {
 
 final todayStepsProvider = Provider<int>((ref) => 3240);
 
-/// 받기를 누른 미션 id
+/// 오늘 받기를 누른 미션 id (같은 날 다시 켜도 이어진다)
 class ClaimedMissions extends Notifier<Set<String>> {
+  static const _key = 'missions_claimed';
+
   @override
-  Set<String> build() => {};
+  Set<String> build() {
+    final saved = ref
+        .read(dayStoreProvider)
+        .read(_key, ref.read(clockProvider)());
+    return saved == null || saved.isEmpty ? {} : saved.split(',').toSet();
+  }
 
   void claim(String id, int food) {
     if (state.contains(id)) return;
     state = {...state, id};
-    ref.read(walletProvider.notifier).earn(food: food);
+    ref
+        .read(dayStoreProvider)
+        .write(_key, state.join(','), ref.read(clockProvider)());
+    // 지금 미션은 걸음 하나뿐이라 서버에는 걸음 먹이로 받는다
+    ref
+        .read(walletProvider.notifier)
+        .earn(food: food, foodKind: FoodKind.steps);
   }
 }
 
