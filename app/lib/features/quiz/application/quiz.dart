@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
+import '../../../core/clock.dart';
+import '../../../core/storage/day_store.dart';
 
 enum QuizKind { daily, brand }
 
@@ -85,6 +87,24 @@ class QuizState {
 
   bool get answered => selected != null;
 
+  /// 기기에 남길 한 줄: `선택,다시,맞힘,정답봄,유익`
+  String encode() => [
+    selected ?? -1,
+    for (final b in [retried, rewarded, revealed, helpful]) b ? 1 : 0,
+  ].join(',');
+
+  factory QuizState.decode(String s) {
+    final p = s.split(',').map(int.tryParse).toList();
+    if (p.length != 5 || p.contains(null)) return const QuizState();
+    return QuizState(
+      selected: p[0]! < 0 ? null : p[0],
+      retried: p[1] == 1,
+      rewarded: p[2] == 1,
+      revealed: p[3] == 1,
+      helpful: p[4] == 1,
+    );
+  }
+
   /// 정답과 해설을 보여 줄지: 맞혔거나, 틀린 뒤 다시 풀기를 썼거나 정답 보기를 골랐을 때.
   /// 다시 풀기 기회가 남은 동안에는 정답을 숨긴다.
   bool get showAnswer => answered && (rewarded || retried || revealed);
@@ -103,8 +123,24 @@ class QuizController extends Notifier<QuizState> {
 
   final QuizKind kind;
 
+  /// 같은 날 다시 켜면 이어진다 (다시 풀어 포인트를 또 받지 않게)
   @override
-  QuizState build() => const QuizState();
+  QuizState build() {
+    final saved = ref
+        .read(dayStoreProvider)
+        .read(_key, ref.read(clockProvider)());
+    return saved == null ? const QuizState() : QuizState.decode(saved);
+  }
+
+  String get _key => 'quiz.${kind.name}';
+
+  @override
+  set state(QuizState value) {
+    super.state = value;
+    ref
+        .read(dayStoreProvider)
+        .write(_key, value.encode(), ref.read(clockProvider)());
+  }
 
   Quiz get quiz => sampleQuizzes[kind]!;
 
