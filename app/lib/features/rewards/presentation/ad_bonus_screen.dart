@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
@@ -11,6 +12,7 @@ import '../../pet/application/pet.dart';
 import '../application/ads.dart';
 import 'feed_now.dart';
 import 'odds_table.dart';
+import '../../today/application/today_tasks.dart';
 
 /// 확률표 기준일 (시안 예시). 실제로는 서버가 확률표와 함께 내려준다.
 final _oddsUpdatedOn = DateTime(2026, 12, 8);
@@ -100,6 +102,8 @@ class AdBonusScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpace.s8),
+              const _TodayProgress(),
               const SizedBox(height: AppSpace.s20),
               Align(
                 alignment: Alignment.centerLeft,
@@ -158,3 +162,57 @@ class AdBonusScreen extends ConsumerWidget {
 /// 선물 상자
 const _giftBoxSize = 120.0;
 const _giftEmojiSize = 76.0;
+
+/// 오늘 할 일 진행도 (기획서 3-11 광고 보너스): 광고를 본 김에 남은 할 일로 이어 준다.
+class _TodayProgress extends ConsumerWidget {
+  const _TodayProgress();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tasks = ref.watch(todayTasksProvider);
+    final done = ref.watch(todayDoneProvider);
+    final next = tasks.where((t) => !t.done).firstOrNull;
+    return Pressable(
+      onTap: () => context.go(AppRoutes.home),
+      color: AppColors.bg,
+      radius: AppRadius.tile,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s16,
+        vertical: AppSpace.s14,
+      ),
+      semanticLabel: next == null
+          ? '오늘 할 일 다 했어요'
+          : '오늘 할 일 $done/${tasks.length}, 다음은 ${next.title}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '오늘 할 일',
+                  style: AppText.of(AppFontSize.body, weight: W.bold),
+                ),
+              ),
+              Text(
+                '$done / ${tasks.length}',
+                style: AppText.of(
+                  AppFontSize.body,
+                  weight: W.bold,
+                  color: AppColors.primaryStrong,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s8),
+          ProgressBar(value: tasks.isEmpty ? 0 : done / tasks.length),
+          const SizedBox(height: AppSpace.s8),
+          Text(
+            next == null ? '오늘 할 일을 다 했어요!' : '다음은 ${next.title}',
+            style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+          ),
+        ],
+      ),
+    );
+  }
+}

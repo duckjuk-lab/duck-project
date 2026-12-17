@@ -346,6 +346,38 @@ void main() {
     expect(find.textContaining('만료됐어요'), findsOneWidget);
   });
 
+  testWidgets('충전소 미션을 찜해 두고 찜한 것만 모아 본다', (tester) async {
+    await _pumpApp(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    ).read(routerProvider);
+    unawaited(router.push(AppRoutes.pointStation));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('펫보험 무료 견적 받기'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '펫보험 무료 견적 받기');
+    await _tap(tester, '나중에 하기 (찜)');
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('찜'), findsOneWidget);
+    await tester.ensureVisible(find.text('찜 1'));
+    await tester.pumpAndSettle();
+    await _tap(tester, '찜 1');
+    expect(find.text('미션 1개'), findsOneWidget);
+  });
+
+  testWidgets('광고 보너스를 받으면 오늘 할 일 진행도도 보인다', (tester) async {
+    await _pumpApp(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    ).read(routerProvider);
+    unawaited(router.push(AppRoutes.adBonus));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘 할 일'), findsOneWidget);
+    expect(find.textContaining('다음은 '), findsOneWidget);
+  });
+
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
     await _pumpApp(tester);
 

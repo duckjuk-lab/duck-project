@@ -156,6 +156,7 @@ class OfferwallState {
   const OfferwallState({
     this.consented = false,
     this.participations = const [],
+    this.saved = const {},
   });
 
   /// 광고 ID 제3자 제공 동의 (첫 참여 때 1회)
@@ -163,6 +164,12 @@ class OfferwallState {
 
   /// 최근 참여가 앞
   final List<OfferParticipation> participations;
+
+  /// 나중에 하려고 찜한 미션 id (기획서 3-3 미션 찜).
+  /// 개발 제안 (논의 필요): 이 휴대폰에만 둔다. 참여하면 찜 목록에서 저절로 빠진다(목록에서 참여한 미션은 아래로 가고 찜 표시 대신 상태가 보인다).
+  final Set<String> saved;
+
+  bool isSaved(String offerId) => saved.contains(offerId);
 
   OfferParticipation? participationOf(String offerId) {
     for (final p in participations) {
@@ -174,9 +181,11 @@ class OfferwallState {
   OfferwallState copyWith({
     bool? consented,
     List<OfferParticipation>? participations,
+    Set<String>? saved,
   }) => OfferwallState(
     consented: consented ?? this.consented,
     participations: participations ?? this.participations,
+    saved: saved ?? this.saved,
   );
 }
 
@@ -202,6 +211,17 @@ class OfferwallController extends Notifier<OfferwallState> {
     );
   }
 
+  /// 찜하기 / 찜 빼기. 찜했으면 true.
+  bool toggleSave(String offerId) {
+    final saved = state.isSaved(offerId);
+    state = state.copyWith(
+      saved: saved
+          ? (Set.of(state.saved)..remove(offerId))
+          : {...state.saved, offerId},
+    );
+    return !saved;
+  }
+
   void inquire(String offerId) {
     state = state.copyWith(
       participations: [
@@ -223,6 +243,7 @@ List<Offer> visibleOffers(
   OfferKind? kind,
   OfferSort sort = OfferSort.points,
   bool petFirst = false,
+  bool savedOnly = false,
 }) {
   int bySort(Offer a, Offer b) => switch (sort) {
     OfferSort.points => b.points.compareTo(a.points),
@@ -233,6 +254,7 @@ List<Offer> visibleOffers(
   final list = [
     for (final o in offers)
       if ((kind == null || o.kind == kind) &&
+          (!savedOnly || state.isSaved(o.id)) &&
           state.participationOf(o.id)?.status != OfferStatus.granted)
         o,
   ];
