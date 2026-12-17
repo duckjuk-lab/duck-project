@@ -442,7 +442,7 @@ class _PointStation extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final preview = visibleOffers(
-      sampleOffers,
+      ref.watch(ageOffersProvider),
       ref.watch(offerwallProvider),
     ).take(offerPreviewCount).toList();
     return Column(

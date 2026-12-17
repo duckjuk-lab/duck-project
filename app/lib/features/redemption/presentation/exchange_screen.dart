@@ -324,7 +324,7 @@ class _Shortage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offer = offerToCover(
-      sampleOffers,
+      ref.watch(ageOffersProvider),
       ref.watch(offerwallProvider),
       shortage,
     );

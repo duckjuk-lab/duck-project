@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
+import '../../onboarding/application/age.dart';
 
 /// 오퍼월 광고 1건에서 우리 몫 (광고주 단가의 60%)
 const offerOurShare = 0.6;
@@ -53,6 +54,7 @@ class Offer {
     this.payout = '보통 10분 안에 들어와요',
     this.isNew = false,
     this.shortName,
+    this.adultOnly = false,
   });
 
   final String id;
@@ -82,6 +84,12 @@ class Offer {
 
   /// 말풍선처럼 좁은 곳에 쓰는 짧은 이름 (`펫보험 견적 하나면 바로 모여요`)
   final String? shortName;
+
+  /// 성인 미션 (금융 외에 성인만 할 수 있는 것: 주류·만남 등). 오퍼월사 연동 때 그쪽 연령 정보로 채운다.
+  final bool adultOnly;
+
+  /// 청소년(만 14~18세)에게 숨긴다: 금융(보험·카드·대출)과 성인 미션 (확정안 #11)
+  bool get forAdultsOnly => adultOnly || kind == OfferKind.finance;
 
   String get short => shortName ?? title;
 
@@ -285,6 +293,15 @@ const _signUpCautions = ['이미 가입한 적 있으면 지급되지 않아요'
 
 /// 시안 예시. 실제 목록·포인트는 오퍼월사 API 에서 온다.
 /// 단가는 운영 기획의 광고주 최소 단가 (설치 200원, 회원가입 750~1,800원, 금융 5,000~30,000원) 안에서 골랐다.
+/// 지금 사용자에게 보여도 되는 미션. 청소년일 수 있으면(출생연도를 모를 때 포함) 금융·성인 미션을 뺀다.
+final ageOffersProvider = Provider<List<Offer>>((ref) {
+  if (!ref.watch(maybeMinorProvider)) return sampleOffers;
+  return [
+    for (final o in sampleOffers)
+      if (!o.forAdultsOnly) o,
+  ];
+});
+
 const sampleOffers = [
   Offer(
     id: 'pet-insurance-quote',

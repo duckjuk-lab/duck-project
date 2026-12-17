@@ -171,14 +171,14 @@ class _TopArea extends ConsumerWidget {
     final left = price - points;
     if (left > 0) {
       final offers = ref.watch(offerwallProvider);
-      final cover = offerToCover(sampleOffers, offers, left);
+      final cover = offerToCover(ref.watch(ageOffersProvider), offers, left);
       if (cover != null) {
         return (
           message: '${cover.short} 하나면 목표까지 바로 모여요',
           onTap: () => showOfferDetail(context, cover),
         );
       }
-      final top = topOffer(sampleOffers, offers);
+      final top = topOffer(ref.watch(ageOffersProvider), offers);
       if (top != null) {
         final percent = goalPercentAfter(
           points: points,
@@ -564,7 +564,7 @@ class _TodayFoodCard extends ConsumerWidget {
     );
     final steps = ref.watch(todayStepsProvider);
     final topPoints = topOfferPoints(
-      sampleOffers,
+      ref.watch(ageOffersProvider),
       ref.watch(offerwallProvider),
     );
 

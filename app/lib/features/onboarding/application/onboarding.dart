@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../pet/application/pet.dart';
 import '../data/consent_repository.dart';
+import '../../../core/clock.dart';
+import 'age.dart';
 
 enum Guardian {
   dog('강아지랑 살아요'),
@@ -14,6 +16,7 @@ enum Guardian {
 }
 
 enum TermsItem {
+  /// 출생연도를 고르면 채워진다 (만 14세 이상일 때만)
   age('만 14세 이상이에요', required: true, hasDetail: false),
   service('서비스 이용약관', required: true),
   privacy('개인정보 수집과 이용', required: true),
@@ -27,11 +30,19 @@ enum TermsItem {
 }
 
 class OnboardingState {
-  const OnboardingState({this.agreed = const {}, this.guardian, this.species});
+  const OnboardingState({
+    this.agreed = const {},
+    this.guardian,
+    this.species,
+    this.birthYear,
+  });
 
   final Set<TermsItem> agreed;
   final Guardian? guardian;
   final PetSpecies? species;
+
+  /// 고른 출생연도 (확정안 #11 청소년 보호)
+  final int? birthYear;
 
   bool get requiredAgreed =>
       TermsItem.values.where((t) => t.required).every(agreed.contains);
@@ -40,11 +51,13 @@ class OnboardingState {
     Set<TermsItem>? agreed,
     Guardian? guardian,
     PetSpecies? species,
+    int? birthYear,
   }) {
     return OnboardingState(
       agreed: agreed ?? this.agreed,
       guardian: guardian ?? this.guardian,
       species: species ?? this.species,
+      birthYear: birthYear ?? this.birthYear,
     );
   }
 }
@@ -54,16 +67,30 @@ class OnboardingController extends Notifier<OnboardingState> {
   OnboardingState build() => const OnboardingState();
 
   void toggle(TermsItem item) {
+    // 만 14세 확인은 출생연도로만 한다
+    if (item == TermsItem.age) return;
     final next = {...state.agreed};
     next.contains(item) ? next.remove(item) : next.add(item);
     state = state.copyWith(agreed: next);
   }
 
-  /// 필수 항목 모두 동의 / 해제
-  void toggleAllRequired() {
-    final required = TermsItem.values.where((t) => t.required);
+  /// 출생연도 고르기. 만 14세 미만일 수 있으면 만 14세 확인을 채우지 않는다.
+  void setBirthYear(int year) {
+    final now = ref.read(clockProvider)();
     final next = {...state.agreed};
-    if (state.requiredAgreed) {
+    tooYoungToJoin(year, now)
+        ? next.remove(TermsItem.age)
+        : next.add(TermsItem.age);
+    state = state.copyWith(birthYear: year, agreed: next);
+  }
+
+  /// 필수 항목 모두 동의 / 해제 (만 14세 확인은 출생연도로 따로)
+  void toggleAllRequired() {
+    final required = TermsItem.values.where(
+      (t) => t.required && t != TermsItem.age,
+    );
+    final next = {...state.agreed};
+    if (required.every(state.agreed.contains)) {
       next.removeAll(required);
     } else {
       next.addAll(required);
@@ -75,9 +102,12 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   void selectSpecies(PetSpecies s) => state = state.copyWith(species: s);
 
-  /// 약관 동의를 서버에 남긴다. 서버가 없으면 아무것도 하지 않는다.
-  Future<void> saveConsents() async =>
-      ref.read(consentRepositoryProvider)?.save(state.agreed);
+  /// 출생연도와 약관 동의를 서버에 남긴다. 서버가 없으면 출생연도만 앱에 둔다.
+  Future<void> saveConsents() async {
+    final year = state.birthYear;
+    if (year != null) await ref.read(birthYearProvider.notifier).set(year);
+    await ref.read(consentRepositoryProvider)?.save(state.agreed);
+  }
 
   /// 마지막 단계: 고른 펫을 키우기 시작
   void finish() {

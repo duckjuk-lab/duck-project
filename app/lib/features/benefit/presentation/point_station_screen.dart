@@ -90,7 +90,7 @@ class _PointStationScreenState extends ConsumerState<PointStationScreen> {
               AppSpace.s20,
             ),
             child: _Summary(
-              points: collectablePoints(sampleOffers, state),
+              points: collectablePoints(ref.watch(ageOffersProvider), state),
               pendingCount: pendingCount,
               onPending: () => setState(() => _tab = _Tab.mine),
             ),
@@ -251,7 +251,12 @@ class _OfferList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(offerwallProvider);
-    final offers = visibleOffers(sampleOffers, state, kind: kind, sort: sort);
+    final offers = visibleOffers(
+      ref.watch(ageOffersProvider),
+      state,
+      kind: kind,
+      sort: sort,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

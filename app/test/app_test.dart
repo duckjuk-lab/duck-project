@@ -141,6 +141,16 @@ void main() {
     expect(find.text('필수 항목 모두 동의'), findsOneWidget);
     await _tap(tester, '필수 항목 모두 동의');
     await _tap(tester, '다음');
+    expect(find.text('필수 항목 모두 동의'), findsOneWidget);
+
+    // 만 14세 확인은 출생연도로 한다. 만 14세 미만일 수 있으면 막는다
+    await _tap(tester, '출생연도 고르기 (만 14세 이상)');
+    await _tap(tester, '2012년');
+    expect(find.text('만 14세부터 가입할 수 있어요'), findsOneWidget);
+    await _tap(tester, '2012년생');
+    await _tap(tester, '2008년');
+    expect(find.text('만 14세부터 가입할 수 있어요'), findsNothing);
+    await _tap(tester, '다음');
 
     expect(find.text('1 / 3'), findsOneWidget);
     await _tap(tester, '고양이랑 살아요');
@@ -177,6 +187,8 @@ void main() {
     await _pumpApp(tester, session: const SessionState());
     await _tap(tester, '카카오 로그인');
     await _tap(tester, '필수 항목 모두 동의');
+    await _tap(tester, '출생연도 고르기 (만 14세 이상)');
+    await _tap(tester, '2008년');
     await _tap(tester, '다음');
 
     expect(find.text('1 / 3'), findsOneWidget);
