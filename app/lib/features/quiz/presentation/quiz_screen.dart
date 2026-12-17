@@ -21,13 +21,36 @@ class QuizScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(quizProvider(kind));
+    final served = ref.watch(todayQuizProvider(kind));
     final controller = ref.read(quizProvider(kind).notifier);
-    final quiz = controller.quiz;
-    final answered = state.answered;
-    final correct = state.selected == quiz.answerIndex;
-    final showAnswer = state.showAnswer;
 
     void close() => context.closeFlow(AppRoutes.benefit);
+
+    // 서버 문제를 받는 중이거나 받지 못했을 때
+    if (served.value == null) {
+      return FlowScaffold(
+        title: kind == QuizKind.daily ? '오늘의 퀴즈' : '브랜드 퀴즈',
+        leading: FlowLeading.close,
+        onLeading: close,
+        body: Center(
+          child: served.isLoading
+              ? const CircularProgressIndicator()
+              : TitleSub(
+                  title: '문제를 불러오지 못했어요',
+                  sub: '잠시 뒤 다시 열어 주세요',
+                  titleStyle: AppText.of(AppFontSize.title5, weight: W.heavy),
+                  subStyle: AppText.of(AppFontSize.label, color: AppColors.sub),
+                  gap: 6,
+                ),
+        ),
+      );
+    }
+
+    final quiz = controller.quiz;
+    final answered = state.answered;
+    // 서버 문제는 채점 전까지 정답을 모르니 맞혔는지로 본다
+    final correct = state.rewarded;
+    final showAnswer = state.showAnswer;
 
     Widget? bottom;
     if (answered && correct) {

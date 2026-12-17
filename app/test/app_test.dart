@@ -776,7 +776,7 @@ void main() {
     );
     final adsBefore = container.read(adProvider).watchedToday;
     container.read(attendanceProvider.notifier).attend();
-    container.read(quizProvider(QuizKind.daily).notifier).answer(1);
+    await container.read(quizProvider(QuizKind.daily).notifier).answer(1);
     container.read(petProvider.notifier).feed();
     await tester.pumpAndSettle();
 
