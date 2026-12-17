@@ -20,6 +20,7 @@ import '../features/onboarding/presentation/terms_screen.dart';
 import '../features/pet/presentation/pet_screen.dart';
 import '../features/quiz/application/quiz.dart';
 import '../features/quiz/presentation/quiz_screen.dart';
+import '../features/quiz/presentation/quiz_series_screen.dart';
 import '../features/redemption/presentation/coupon_screen.dart';
 import '../features/redemption/presentation/coupons_screen.dart';
 import '../features/redemption/presentation/exchange_screen.dart';
@@ -63,6 +64,9 @@ abstract final class AppRoutes {
   static const interstitialAd = '/ad/interstitial';
   static const pointStation = '/point-station';
   static String quiz(QuizKind kind) => '/quiz/${kind.name}';
+
+  /// 퀴즈 시리즈 (하루 1문제)
+  static String quizSeries(String id) => '/quiz-series/$id';
   static String exchange(String productId) => '/exchange/$productId';
   static String coupon(String couponId) => '/coupon/$couponId';
 
@@ -232,6 +236,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.pointStation,
         builder: (context, state) => const PointStationScreen(),
+      ),
+      GoRoute(
+        path: '/quiz-series/:id',
+        builder: (context, state) =>
+            QuizSeriesScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/quiz/:kind',

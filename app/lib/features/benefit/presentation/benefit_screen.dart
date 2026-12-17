@@ -12,6 +12,7 @@ import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
+import '../../quiz/application/quiz_series.dart';
 import '../application/offerwall.dart';
 import '../application/today_points.dart';
 import '../../rewards/application/wallet.dart';
@@ -120,6 +121,8 @@ class BenefitScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: AppSpace.s12),
                         const _AttendanceCard(),
+                        const SizedBox(height: AppSpace.s12),
+                        const _SeriesEntry(),
                       ],
                     ),
                   ),
@@ -480,6 +483,48 @@ class _QuizTile extends ConsumerWidget {
                   )
                 : Emoji(emoji, size: _quizEmojiSize),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 퀴즈 시리즈 입구: `강아지 상식 3/10` (기획서 3-3, 3-9)
+class _SeriesEntry extends ConsumerWidget {
+  const _SeriesEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const series = dogBasicsSeries;
+    final progress = ref.watch(quizSeriesProvider(series.id));
+    final now = ref.watch(clockProvider)();
+    final total = series.questions.length;
+    final open = ref.read(quizSeriesProvider(series.id).notifier).canSolve(now);
+    // 지금 풀 차례 (다 풀었으면 전체)
+    final at = (progress.solved + (open ? 1 : 0)).clamp(0, total);
+    return Pressable(
+      onTap: () => context.push(AppRoutes.quizSeries(series.id)),
+      radius: AppRadius.tile,
+      color: AppColors.surface,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s16,
+        vertical: AppSpace.s14,
+      ),
+      child: Row(
+        children: [
+          const Emoji(EmojiAsset.dogFace, size: AppIconSize.xl),
+          const SizedBox(width: AppSpace.s12),
+          Expanded(
+            child: TitleSub(
+              title: '${series.title} $at/$total',
+              sub: open
+                  ? '오늘 문제가 열렸어요 · 연속 정답 ${progress.streak}개'
+                  : progress.solved >= total
+                  ? '다 풀었어요 · 가장 긴 연속 정답 ${progress.bestStreak}개'
+                  : '내일 다음 문제 · 연속 정답 ${progress.streak}개',
+            ),
+          ),
+          const AppIcon(AppIconData.chevronRight, size: AppIconSize.lg),
         ],
       ),
     );
