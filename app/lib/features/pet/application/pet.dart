@@ -216,10 +216,16 @@ class PetState {
   /// 매일 오면 다 자랄 때까지 남은 날 (하루 최대로 모은다고 보고)
   int get daysToFullyGrown => (foodToGrow / expectedDailyFood).ceil();
 
-  Hunger hunger(DateTime now) => Hunger.fromElapsed(now.difference(lastFedAt));
+  /// 아직 한 번도 먹이를 받지 않았는지 (막 데려온 펫)
+  bool get neverFed => totalFed == 0;
+
+  /// 막 데려온 펫은 먹이를 기다린다 (첫 먹이를 주게 이끈다)
+  Hunger hunger(DateTime now) =>
+      neverFed ? Hunger.hungry : Hunger.fromElapsed(now.difference(lastFedAt));
 
   /// 배부름 막대 (12시간이면 0)
   double fullness(DateTime now) {
+    if (neverFed) return 0;
     final hours = now.difference(lastFedAt).inMinutes / 60;
     return (1 - hours / 12).clamp(0, 1).toDouble();
   }

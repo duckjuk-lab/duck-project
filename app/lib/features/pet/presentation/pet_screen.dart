@@ -490,7 +490,11 @@ class _RoomState extends ConsumerState<_Room> {
                         ),
                         const SizedBox(width: AppSpace.s8),
                         Text(
-                          hoursAgo < 1 ? '방금 먹음' : '$hoursAgo시간 전에 먹음',
+                          pet.neverFed
+                              ? '아직 안 먹었어요'
+                              : hoursAgo < 1
+                              ? '방금 먹음'
+                              : '$hoursAgo시간 전에 먹음',
                           style: AppText.of(
                             AppFontSize.caption2,
                             weight: W.bold,

@@ -132,6 +132,9 @@ void main() {
     final first = make(repo, local, day);
     // 서버 회원은 처음부터 키운다
     expect(first.read(petProvider).totalFed, 0);
+    // 막 데려온 펫은 배고파한다 (방금 먹었다고 하지 않는다)
+    expect(first.read(petProvider).hunger(now), Hunger.hungry);
+    expect(first.read(petProvider).fullness(now), 0);
     first.read(walletProvider.notifier).earn(food: 1);
     expect(first.read(petProvider.notifier).feed(), isTrue);
     first.read(claimedMissionsProvider.notifier).claim('steps-5000', 3);
@@ -139,6 +142,7 @@ void main() {
     final again = make(repo, local, day);
     final pet = again.read(petProvider);
     expect(pet.totalFed, 1);
+    expect(pet.hunger(now), Hunger.full);
     expect(pet.fedOn(now), 1);
     expect(again.read(claimedMissionsProvider), {'steps-5000'});
   });
