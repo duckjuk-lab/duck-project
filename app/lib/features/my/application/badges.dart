@@ -56,14 +56,16 @@ class BadgeController extends Notifier<Set<AchievementBadge>> {
   Set<AchievementBadge> build() {
     final attendance = ref.watch(attendanceProvider);
     final pet = ref.watch(petProvider);
-    final series = ref.watch(quizSeriesProvider(dogBasicsSeries.id));
     final met = badgesMet(
       streak: attendance.streak,
       attendedToday: attendance.attendedToday,
       petStage: pet.stage,
       petGrown: pet.grown,
       affectionLevel: ref.watch(affectionProvider).level,
-      quizSeriesDone: series.solved >= dogBasicsSeries.questions.length,
+      // 시리즈 하나라도 다 풀면
+      quizSeriesDone: quizSeriesList.any(
+        (s) => ref.watch(quizSeriesProvider(s.id)).solved >= s.questions.length,
+      ),
       hasCoupon: ref.watch(couponProvider).coupons.isNotEmpty,
     );
     return {...?stateOrNull, ...met};
