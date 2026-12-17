@@ -13,6 +13,8 @@ import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../quiz/application/quiz.dart';
 import '../application/offerwall.dart';
+import '../application/today_points.dart';
+import '../../rewards/application/wallet.dart';
 import '../application/shopping_waitlist.dart';
 import 'offer_row.dart';
 import '../../redemption/application/catalog.dart';
@@ -62,6 +64,8 @@ class BenefitScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(height: AppSpace.s14),
+                        const _TodaySummary(),
                         const SizedBox(height: AppSpace.s14),
                         const Align(
                           alignment: Alignment.centerLeft,
@@ -159,6 +163,59 @@ class BenefitScreen extends StatelessWidget {
 }
 
 /// 광고 보고 포인트 받기. 다음 시청까지 남은 시간을 1초마다 갱신한다.
+/// 맨 위 요약: 오늘 받은 포인트 / 오늘 더 받을 수 있는 포인트 (확정안 3-3)
+class _TodaySummary extends ConsumerWidget {
+  const _TodaySummary();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final got = ref.watch(walletProvider.select((w) => w.pointsToday));
+    final left = ref.watch(todayLeftPointsProvider);
+
+    Widget cell(String label, String value, Color color) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppText.of(AppFontSize.label, color: AppColors.sub),
+          ),
+          const SizedBox(height: AppSpace.s2),
+          Text(
+            value,
+            style: AppText.of(
+              AppFontSize.title3,
+              weight: W.heavy,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s16,
+        vertical: AppSpace.s14,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Row(
+        children: [
+          cell('오늘 받은', formatPoint(got), AppColors.ink),
+          cell(
+            '더 받을 수 있는',
+            left == 0 ? '오늘은 다 받았어요' : '약 ${formatPoint(left)}',
+            AppColors.primaryStrong,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _AdTile extends ConsumerStatefulWidget {
   const _AdTile();
 

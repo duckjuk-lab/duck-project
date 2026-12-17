@@ -101,6 +101,16 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                     format: formatPoint,
                     style: AppText.of(AppFontSize.display2, weight: W.heavy),
                   ),
+                  const SizedBox(height: AppSpace.s12),
+                  Text(
+                    '${now.month}월 적립 +${formatPoint(wallet.monthEarned)} · '
+                    '사용 −${formatPoint(wallet.monthSpent)}',
+                    style: AppText.of(
+                      AppFontSize.label,
+                      weight: W.semibold,
+                      color: AppColors.sub,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -143,7 +153,7 @@ class _PointsScreenState extends ConsumerState<PointsScreen> {
                     const SizedBox(width: AppSpace.s8),
                     SmallPrimaryButton(
                       label: '소멸 전에 바꾸기',
-                      onTap: () => context.push(AppRoutes.products),
+                      onTap: () => context.push(AppRoutes.affordableProducts),
                     ),
                   ],
                 ),

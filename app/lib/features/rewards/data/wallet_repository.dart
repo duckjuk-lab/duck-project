@@ -12,6 +12,8 @@ class WalletSnapshot {
     required this.food,
     required this.foodToday,
     required this.history,
+    this.monthEarned = 0,
+    this.monthSpent = 0,
   });
 
   /// DB 행으로 만든다. [now] 와 같은 날(기기 시간 기준)의 적립을 "오늘" 로 센다.
@@ -19,6 +21,7 @@ class WalletSnapshot {
     required List<Map<String, dynamic>> wallets,
     required List<Map<String, dynamic>> ledger,
     required DateTime now,
+    List<Map<String, dynamic>> month = const [],
   }) {
     int balance(String currency) => wallets
         .where((w) => w['currency'] == currency)
@@ -54,6 +57,14 @@ class WalletSnapshot {
       food: balance('care'),
       foodToday: foodToday,
       history: history,
+      monthEarned: month
+          .map((r) => (r['delta'] as num).toInt())
+          .where((d) => d > 0)
+          .fold(0, (a, b) => a + b),
+      monthSpent: month
+          .map((r) => (r['delta'] as num).toInt())
+          .where((d) => d < 0)
+          .fold(0, (a, b) => a - b),
     );
   }
 
@@ -64,6 +75,10 @@ class WalletSnapshot {
 
   /// 포인트 내역 (최근 것이 앞)
   final List<PointEntry> history;
+
+  /// 이번 달 포인트 적립·사용 합계 (사용은 양수)
+  final int monthEarned;
+  final int monthSpent;
 }
 
 /// 원장 `source` 를 내역에 보일 이름으로
@@ -85,16 +100,32 @@ class WalletRepository {
   /// 내역은 최근 [historyLimit] 건만 읽는다 (데이터 전송량 절약)
   static const historyLimit = 100;
 
+  /// 이번 달 합계용으로 읽는 줄 수 상한 (하루 수십 건 × 한 달보다 넉넉히)
+  static const monthLimit = 5000;
+
   Future<WalletSnapshot> load(DateTime now) async {
-    final (wallets, ledger) = await (
+    final monthStart = DateTime(now.year, now.month).toUtc().toIso8601String();
+    final (wallets, ledger, month) = await (
       _client.from('wallets').select('currency, balance'),
       _client
           .from('wallet_ledger')
           .select('currency, delta, source, created_at')
           .order('created_at', ascending: false)
           .limit(historyLimit),
+      // 이번 달 합계는 내역(최근 100건)과 따로, 이번 달 포인트 변동만 금액만 읽는다
+      _client
+          .from('wallet_ledger')
+          .select('delta')
+          .eq('currency', 'point')
+          .gte('created_at', monthStart)
+          .limit(monthLimit),
     ).wait;
-    return WalletSnapshot.fromRows(wallets: wallets, ledger: ledger, now: now);
+    return WalletSnapshot.fromRows(
+      wallets: wallets,
+      ledger: ledger,
+      month: month,
+      now: now,
+    );
   }
 }
 
