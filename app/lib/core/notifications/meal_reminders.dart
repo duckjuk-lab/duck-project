@@ -1,13 +1,10 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
-import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/inbox/application/push_copy.dart';
 import '../../features/pet/application/pet.dart';
 import '../../features/settings/application/notification_prefs.dart';
 import '../clock.dart';
+import 'local_notifier.dart';
 
 /// 밥 시간 알림 (기획서 2-4 #4, 3-5). 서버 없이 휴대폰이 직접 울린다.
 ///
@@ -76,52 +73,28 @@ class NoopMealReminders implements MealReminderScheduler {
 }
 
 class LocalMealReminders implements MealReminderScheduler {
-  final _plugin = FlutterLocalNotificationsPlugin();
-  bool _ready = false;
-
-  Future<void> _init() async {
-    if (_ready) return;
-    tzdata.initializeTimeZones();
-    tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ),
-    );
-    _ready = true;
-  }
-
   @override
-  Future<void> replace(List<MealReminder> reminders) async {
-    try {
-      await _init();
-      for (final meal in Meal.values) {
-        for (var day = 0; day < mealReminderDays; day++) {
-          await _plugin.cancel(id: _idBase + meal.index * 10 + day);
-        }
-      }
-      for (final r in reminders) {
-        await _plugin.zonedSchedule(
-          id: r.id,
-          title: r.title,
-          body: r.body,
-          scheduledDate: tz.TZDateTime.from(r.at, tz.local),
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'meal_time',
-              '밥 시간',
-              channelDescription: '펫 밥 시간에 아직 안 먹었으면 알려드려요',
-              importance: Importance.defaultImportance,
-            ),
-          ),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
-    } catch (e) {
-      debugPrint('[meal] 밥 시간 알림을 예약하지 못했어요: $e');
-    }
-  }
+  Future<void> replace(List<MealReminder> reminders) =>
+      LocalNotifier.instance.replace(
+        channel: mealChannel,
+        cancelIds: [
+          for (final meal in Meal.values)
+            for (var day = 0; day < mealReminderDays; day++)
+              _idBase + meal.index * 10 + day,
+        ],
+        reminders: [
+          for (final r in reminders)
+            (id: r.id, at: r.at, title: r.title, body: r.body),
+        ],
+      );
 }
+
+/// 밥 시간 알림 채널
+const mealChannel = (
+  id: 'meal_time',
+  name: '밥 시간',
+  description: '펫 밥 시간에 아직 안 먹었으면 알려드려요',
+);
 
 final mealReminderSchedulerProvider = Provider<MealReminderScheduler>(
   (ref) => NoopMealReminders(),
