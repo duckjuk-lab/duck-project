@@ -5,6 +5,12 @@ import 'reward_rules.dart';
 import 'wallet.dart';
 import '../../pet/application/decor_rewards.dart';
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/attendance_repository.dart';
+
 export 'reward_rules.dart';
 
 class AttendanceState {
@@ -63,10 +69,47 @@ class AttendanceState {
   int get daysToGift => attendanceCycle - nextDay;
 }
 
+/// 서버 기록을 오늘 기준 화면 상태로 바꾼다.
+/// 어제 했으면 이어지고, 어제 하루 빠졌으면 끊긴 연속([brokenStreak])으로, 더 빠졌으면 0.
+AttendanceState attendanceFromRecord(AttendanceRecord r, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final last = r.lastDay;
+  final gap = last == null
+      ? null
+      : today.difference(DateTime(last.year, last.month, last.day)).inDays;
+  return AttendanceState(
+    streak: gap == 0 || gap == 1 ? r.streak : 0,
+    attendedToday: gap == 0,
+    brokenStreak: gap == 2 ? r.streak : 0,
+    lastProtectedAt: r.lastProtectedOn,
+  );
+}
+
 class AttendanceController extends Notifier<AttendanceState> {
+  /// 서버에 남은 출석. 서버 없이 볼 때는 예시(3일 연속, 오늘은 아직).
   @override
-  AttendanceState build() =>
-      const AttendanceState(streak: 3, attendedToday: false);
+  AttendanceState build() {
+    if (ref.watch(attendanceRepositoryProvider) == null) {
+      return const AttendanceState(streak: 3, attendedToday: false);
+    }
+    final record = ref.watch(remoteAttendanceProvider).value;
+    return attendanceFromRecord(
+      record ?? const AttendanceRecord(),
+      ref.read(clockProvider)(),
+    );
+  }
+
+  /// 서버에 보내고, 실패하면 서버 값으로 다시 맞춘다 (화면은 먼저 바뀐다)
+  void _sync({required bool protect}) {
+    final repo = ref.read(attendanceRepositoryProvider);
+    if (repo == null) return;
+    unawaited(
+      repo.checkIn(protect: protect).then<void>((_) {}).catchError((Object e) {
+        debugPrint('[attendance] 서버 저장 실패: $e');
+        ref.invalidate(remoteAttendanceProvider);
+      }),
+    );
+  }
 
   /// 출석 처리. 이미 했으면 false. 어제 끊겼으면 1일째부터 새로 시작한다.
   /// 서버 연동 시 claim_mission('daily_checkin') 결과로 바꾼다.
@@ -89,6 +132,7 @@ class AttendanceController extends Notifier<AttendanceState> {
       lastProtectedAt: protected ? at : state.lastProtectedAt,
       protectedToday: protected,
     );
+    _sync(protect: protected);
     final wallet = ref.read(walletProvider.notifier)
       ..earn(
         points: attendancePoints,

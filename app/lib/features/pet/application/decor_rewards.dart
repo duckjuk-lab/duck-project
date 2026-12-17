@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import 'decor.dart';
+import '../../rewards/data/attendance_repository.dart';
 
 /// 꾸미기 보상 (기획서 3-5 오늘 상자 7일 연속, 3-11 월간 출석 보상).
 /// 포인트·먹이를 새로 주지 않고 꾸미기 아이템으로 준다 (돈 안 드는 보상).
@@ -76,11 +77,22 @@ class MonthlyAttendance {
 }
 
 class MonthlyAttendanceController extends Notifier<MonthlyAttendance> {
-  /// 시안 예시: 이번 달 12일 출석
+  /// 서버에 남은 이번 달 출석 일수. 서버 없이 볼 때는 예시(12일).
   @override
   MonthlyAttendance build() {
     final now = ref.read(clockProvider)();
-    return MonthlyAttendance(year: now.year, month: now.month, days: 12);
+    if (ref.watch(attendanceRepositoryProvider) == null) {
+      return MonthlyAttendance(year: now.year, month: now.month, days: 12);
+    }
+    final r = ref.watch(remoteAttendanceProvider).value;
+    final last = r?.lastDay;
+    final thisMonth =
+        last != null && last.year == now.year && last.month == now.month;
+    return MonthlyAttendance(
+      year: now.year,
+      month: now.month,
+      days: thisMonth ? r!.monthDays : 0,
+    );
   }
 
   /// 출석한 날 한 번. 20일째면 아이템을 선물하고 돌려준다.
