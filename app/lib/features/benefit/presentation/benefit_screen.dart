@@ -73,7 +73,13 @@ class BenefitScreen extends StatelessWidget {
                             message: '퀴즈 하나 풀면 먹이가 $quizFood개 생겨요',
                           ),
                         ),
-                        const SizedBox(height: AppSpace.s14),
+                        const SizedBox(height: AppSpace.s20),
+                        const _GroupLabel(
+                          step: 1,
+                          title: '오늘 받기',
+                          sub: '광고·퀴즈·출석으로 매일 조금씩',
+                        ),
+                        const SizedBox(height: AppSpace.s10),
                         const SizedBox(
                           height: _missionRowHeight,
                           child: Row(
@@ -124,9 +130,29 @@ class BenefitScreen extends StatelessWidget {
                       AppSpace.s16,
                       0,
                     ),
-                    child: _PointStation(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _GroupLabel(
+                          step: 2,
+                          title: '크게 모으기',
+                          sub: '미션 하나에 수백~수천 포인트',
+                        ),
+                        SizedBox(height: AppSpace.s14),
+                        _PointStation(),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AppSpace.sectionGap),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: AppSpace.s16),
+                    child: _GroupLabel(
+                      step: 3,
+                      title: '쓰기',
+                      sub: '모은 포인트로 사고, 쇼핑하며 또 모으기',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.s14),
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.s16,
@@ -163,6 +189,52 @@ class BenefitScreen extends StatelessWidget {
 }
 
 /// 광고 보고 포인트 받기. 다음 시청까지 남은 시간을 1초마다 갱신한다.
+/// 혜택 탭 세 덩어리 머리말: ① 오늘 받기 ② 크게 모으기 ③ 쓰기 (확정안 3-3)
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel({
+    required this.step,
+    required this.title,
+    required this.sub,
+  });
+
+  final int step;
+  final String title;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      label: '$step. $title. $sub',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            '$step',
+            style: AppText.of(
+              AppFontSize.label,
+              weight: W.heavy,
+              color: AppColors.primaryStrong,
+            ),
+          ),
+          const SizedBox(width: AppSpace.s6),
+          Text(title, style: AppText.of(AppFontSize.subtitle, weight: W.heavy)),
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+            child: Text(
+              sub,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.of(AppFontSize.caption, color: AppColors.sub),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 맨 위 요약: 오늘 받은 포인트 / 오늘 더 받을 수 있는 포인트 (확정안 3-3)
 class _TodaySummary extends ConsumerWidget {
   const _TodaySummary();
@@ -498,9 +570,11 @@ class _PointStation extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final petFirst = ref.watch(petFirstProvider);
     final preview = visibleOffers(
       ref.watch(ageOffersProvider),
       ref.watch(offerwallProvider),
+      petFirst: petFirst,
     ).take(offerPreviewCount).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -515,7 +589,7 @@ class _PointStation extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpace.s4),
         Text(
-          '앱 설치·회원가입 같은 미션을 하면 포인트를 받아요',
+          petFirst ? '반려인에게 맞는 미션부터 골라 드려요' : '앱 설치·회원가입 같은 미션을 하면 포인트를 받아요',
           style: AppText.of(AppFontSize.label, color: AppColors.sub),
         ),
         const SizedBox(height: AppSpace.s8),

@@ -517,6 +517,15 @@ void main() {
     // 샘플: 오늘 5P. 남은 것: 퀴즈 2개(2P) + 광고 7번 × 기대값 2P = 16P (출석은 아직 → +1P)
     expect(find.text('5P'), findsWidgets);
     expect(find.text('약 17P'), findsOneWidget);
+    // 세 덩어리로 나눈다: 오늘 받기 · 크게 모으기 · 쓰기
+    for (final g in ['1. 오늘 받기', '2. 크게 모으기', '3. 쓰기']) {
+      expect(
+        find.bySemanticsLabel(RegExp('^${RegExp.escape(g)}')),
+        findsOneWidget,
+      );
+    }
+    // 강아지와 사는 예시 사용자라 반려 미션부터
+    expect(find.text('반려인에게 맞는 미션부터 골라 드려요'), findsOneWidget);
   });
 
   testWidgets('MY에 나의 기록, 펫 탭 목표 카드에 오늘 먹인 양', (tester) async {
