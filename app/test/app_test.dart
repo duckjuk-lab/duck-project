@@ -369,6 +369,15 @@ void main() {
     expect(find.textContaining('만료됐어요'), findsOneWidget);
   });
 
+  testWidgets('MY 도감은 종마다 만난 친구를 보여 준다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, 'MY');
+    await _tap(tester, '도감');
+    expect(find.text('아직 졸업한 친구가 없어요'), findsOneWidget);
+    expect(find.bySemanticsLabel('강아지, 키우는 중'), findsOneWidget);
+    expect(find.bySemanticsLabel('고양이, 아직 못 만났어요'), findsOneWidget);
+  });
+
   testWidgets('펫 선물 기프티콘과 첫 기프티콘 인증샷', (tester) async {
     await _pumpApp(tester);
     final router = ProviderScope.containerOf(

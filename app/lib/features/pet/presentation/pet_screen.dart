@@ -731,6 +731,13 @@ class _GoalCard extends StatelessWidget {
                 : '먹이 ${formatNumber(pet.foodToGrow)}개 더, 매일 오면 약 ${pet.daysToFullyGrown}일',
             style: AppText.of(AppFontSize.caption, color: AppColors.sub),
           ),
+          if (pet.grown) ...[
+            const SizedBox(height: AppSpace.s12),
+            SmallPrimaryButton(
+              label: '다음 친구 데려오기',
+              onTap: () => context.push(AppRoutes.nextPet),
+            ),
+          ],
           const SizedBox(height: AppSpace.s12),
           // 오늘 먹인 양 / 어제보다 (확정안 3-2)
           Container(

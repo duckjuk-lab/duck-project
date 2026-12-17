@@ -361,6 +361,7 @@ class _QuickLinks extends StatelessWidget {
             '포인트 내역',
             () => context.push(AppRoutes.points),
           ),
+          link(AppIconData.paw, '도감', () => context.push(AppRoutes.dex)),
         ],
       ),
     );
