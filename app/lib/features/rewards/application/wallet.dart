@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/session/session.dart';
+import '../../../core/storage/local_store.dart';
+
+import 'package:uuid/uuid.dart';
+
 import '../data/wallet_repository.dart';
 import 'reward_rules.dart';
 
@@ -12,8 +18,8 @@ import 'reward_rules.dart';
 ///
 /// 서버가 있으면 로그인한 회원의 잔액·내역을 DB 에서 읽는다.
 /// 서버가 없으면(테스트, SUPABASE_URL 미설정) 시안 예시 값으로 시작한다.
-/// [WalletController.earn] 등 앱 안 지급은 아직 서버에 저장되지 않는다
-/// (포인트 지급은 광고 공급사 검증 뒤 서버가 한다).
+/// 출석 보상과 먹이는 서버가 지급·차감한다. 광고·퀴즈 포인트는 광고 검증(SSV)이
+/// 생기기 전까지 이 기기에 남겨 서버 잔액에 더해 보여 준다 ([pendingPointsKey]).
 /// 포인트 내역 항목 이름. 화면마다 다르게 부르지 않도록 여기 것만 쓴다 (기획서 3-7).
 abstract final class PointTitle {
   static const attendance = '출석';
@@ -37,6 +43,24 @@ abstract final class PointTitle {
   return (earned, spent);
 }
 
+/// 서버가 하루 한도 안에서 주는 먹이 종류 (claim_food)
+enum FoodKind {
+  quiz('quiz'),
+  todayBox('today_box'),
+  steps('steps'),
+  ad('ad'),
+  missionBox('mission_box');
+
+  const FoodKind(this.server);
+  final String server;
+}
+
+/// 서버에 아직 없는 포인트 적립·사용을 남기는 기기 저장소 키
+const pendingPointsKey = 'wallet.pending';
+
+/// 먹이 주기를 모아서 보내기까지 기다리는 시간 (원장 줄 수를 줄인다)
+const _feedBatchDelay = Duration(seconds: 2);
+
 /// 포인트 내역 한 줄
 class PointEntry {
   const PointEntry({
@@ -56,6 +80,20 @@ class PointEntry {
 
   /// 적립은 +, 사용은 -
   final int points;
+
+  Map<String, Object?> toJson() => {
+    'at': at.toIso8601String(),
+    'title': title,
+    'detail': ?detail,
+    'points': points,
+  };
+
+  static PointEntry fromJson(Map<String, Object?> j) => PointEntry(
+    at: DateTime.parse(j['at']! as String),
+    title: j['title']! as String,
+    detail: j['detail'] as String?,
+    points: (j['points']! as num).toInt(),
+  );
 }
 
 class WalletState {
@@ -124,10 +162,26 @@ class WalletState {
 }
 
 class WalletController extends Notifier<WalletState> {
+  /// 서버에 아직 없는 포인트 적립·사용 (최근 것이 앞)
+  List<PointEntry> _pending = const [];
+
+  /// 응답을 기다리는 먹이 받기 수. 그동안 읽은 서버 값은 쓰지 않는다 (먹이가 줄었다 늘었다 하지 않게).
+  int _claiming = 0;
+
+  /// 아직 서버에서 빠지지 않은 먹이 주기 (모으는 중 + 보내는 중)
+  int _queuedFeeds = 0;
+  int _sendingFeeds = 0;
+  Timer? _feedTimer;
+
   @override
   WalletState build() {
     final repo = ref.watch(walletRepositoryProvider);
     if (repo == null) return _sample();
+    _pending = _readPending();
+    ref.onDispose(() {
+      _feedTimer?.cancel();
+      _feedTimer = null;
+    });
 
     // 로그인·로그아웃하면 다시 읽는다
     final loggedIn = ref.watch(sessionProvider.select((s) => s.loggedIn));
@@ -143,16 +197,34 @@ class WalletController extends Notifier<WalletState> {
 
   Future<void> _load(WalletRepository repo) async {
     try {
-      final snap = await repo.load(ref.read(clockProvider)());
-      if (!ref.mounted) return;
+      final now = ref.read(clockProvider)();
+      final snap = await repo.load(now);
+      if (!ref.mounted || _claiming > 0) return;
+      // 서버 잔액 + 이 기기에만 있는 포인트
+      var points = snap.points;
+      var pointsToday = snap.pointsToday;
+      var monthEarned = snap.monthEarned;
+      var monthSpent = snap.monthSpent;
+      for (final e in _pending) {
+        points += e.points;
+        final thisMonth = e.at.year == now.year && e.at.month == now.month;
+        if (e.points > 0) {
+          if (_sameDay(e.at, now)) pointsToday += e.points;
+          if (thisMonth) monthEarned += e.points;
+        } else if (thisMonth) {
+          monthSpent -= e.points;
+        }
+      }
+      final history = [...snap.history, ..._pending]
+        ..sort((a, b) => b.at.compareTo(a.at));
       state = state.copyWith(
-        points: snap.points,
-        pointsToday: snap.pointsToday,
-        food: snap.food,
+        points: math.max(0, points),
+        pointsToday: pointsToday,
+        food: math.max(0, snap.food - _queuedFeeds - _sendingFeeds),
         foodToday: snap.foodToday,
-        history: snap.history,
-        monthEarned: snap.monthEarned,
-        monthSpent: snap.monthSpent,
+        history: history,
+        monthEarned: monthEarned,
+        monthSpent: monthSpent,
       );
     } catch (e) {
       debugPrint('[wallet] 지갑을 읽지 못했어요: $e');
@@ -225,27 +297,79 @@ class WalletController extends Notifier<WalletState> {
     ),
   ];
 
-  void earn({int points = 0, int food = 0, String? title, String? detail}) {
+  /// 적립. 화면에는 바로 더한다.
+  /// 서버가 있으면: [onServer] 면 서버가 이미 함께 준 보상(출석)이라 따로 보내지 않고,
+  /// 먹이는 [foodKind] 로 서버에서 받으며, 그 밖의 포인트는 이 기기에 남긴다.
+  void earn({
+    int points = 0,
+    int food = 0,
+    String? title,
+    String? detail,
+    FoodKind? foodKind,
+    bool onServer = false,
+  }) {
+    final entry = points == 0 ? null : _entry(title ?? '적립', points, detail);
     state = state.copyWith(
       points: state.points + points,
       pointsToday: state.pointsToday + points,
       food: state.food + food,
       foodToday: state.foodToday + food,
       monthEarned: state.monthEarned + points,
-      history: points == 0
-          ? null
-          : [_entry(title ?? '적립', points, detail), ...state.history],
+      history: entry == null ? null : [entry, ...state.history],
     );
+    final repo = ref.read(walletRepositoryProvider);
+    if (repo == null || onServer) return;
+    if (entry != null) _addPending(entry);
+    if (food > 0 && foodKind != null) {
+      _claiming++;
+      unawaited(
+        repo
+            .claimFood(foodKind)
+            .then<void>((_) {})
+            .catchError((Object e) => debugPrint('[wallet] 먹이 받기 실패: $e'))
+            .whenComplete(() {
+              _claiming--;
+              if (ref.mounted && _claiming == 0) unawaited(refresh());
+            }),
+      );
+    }
+  }
+
+  List<PointEntry> _readPending() {
+    final raw = ref.read(localStoreProvider).read(pendingPointsKey);
+    if (raw == null) return const [];
+    try {
+      return [
+        for (final j in jsonDecode(raw) as List)
+          PointEntry.fromJson((j as Map).cast<String, Object?>()),
+      ];
+    } catch (e) {
+      debugPrint('[wallet] 기기 적립 기록을 읽지 못했어요: $e');
+      return const [];
+    }
+  }
+
+  void _addPending(PointEntry entry) {
+    _pending = [entry, ..._pending];
+    ref
+        .read(localStoreProvider)
+        .write(
+          pendingPointsKey,
+          jsonEncode([for (final e in _pending) e.toJson()]),
+        );
   }
 
   /// 포인트가 부족하면 false
   bool spendPoints(int amount, {String title = '포인트 사용', String? detail}) {
     if (state.points < amount) return false;
+    final entry = _entry(title, -amount, detail);
     state = state.copyWith(
       points: state.points - amount,
       monthSpent: state.monthSpent + amount,
-      history: [_entry(title, -amount, detail), ...state.history],
+      history: [entry, ...state.history],
     );
+    // 교환이 서버(request_redemption)로 옮겨지기 전까지 사용도 이 기기에 남긴다
+    if (ref.read(walletRepositoryProvider) != null) _addPending(entry);
     return true;
   }
 
@@ -260,9 +384,36 @@ class WalletController extends Notifier<WalletState> {
   bool useFood() {
     if (state.food <= 0) return false;
     state = state.copyWith(food: state.food - 1);
+    if (ref.read(walletRepositoryProvider) != null) {
+      // 연달아 주는 먹이는 모아서 한 번에 보낸다
+      _queuedFeeds++;
+      _feedTimer?.cancel();
+      _feedTimer = Timer(_feedBatchDelay, () => unawaited(_sendFeeds()));
+    }
     return true;
   }
+
+  Future<void> _sendFeeds() async {
+    final repo = ref.read(walletRepositoryProvider);
+    final count = _queuedFeeds;
+    if (repo == null || count == 0) return;
+    _queuedFeeds = 0;
+    _sendingFeeds += count;
+    try {
+      await repo.feedPet(count, const Uuid().v4());
+    } catch (e) {
+      debugPrint('[wallet] 먹이 주기 저장 실패: $e');
+      _sendingFeeds -= count;
+      // 서버 값으로 다시 맞춘다
+      if (ref.mounted) await refresh();
+      return;
+    }
+    _sendingFeeds -= count;
+  }
 }
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 final walletProvider = NotifierProvider<WalletController, WalletState>(
   WalletController.new,

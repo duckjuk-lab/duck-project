@@ -81,8 +81,10 @@ class TodayBoxController extends Notifier<bool> {
     if (state) return false;
     final tasks = ref.read(todayTasksProvider);
     if (tasks.any((t) => !t.done)) return false;
-    // 서버 연동 때 하루 한 번 지급 RPC 로 바꾼다
-    ref.read(walletProvider.notifier).earn(food: todayBoxFood);
+    // 먹이는 서버가 하루 한 번 준다
+    ref
+        .read(walletProvider.notifier)
+        .earn(food: todayBoxFood, foodKind: FoodKind.todayBox);
     // 꾸미기 조각 1개, 7일 연속이면 아이템 선물 (돈 안 드는 보상)
     ref.read(decorProvider.notifier).addPieces(todayBoxDecorPieces);
     ref.read(todayBoxStreakProvider.notifier).record();

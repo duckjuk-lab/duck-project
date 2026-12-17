@@ -109,6 +109,8 @@ class AttendanceController extends Notifier<AttendanceState> {
       repo
           .checkIn(protect: protect)
           .then<void>((_) {
+            // 출석 포인트·먹이는 서버가 함께 줬다
+            unawaited(ref.read(walletProvider.notifier).refresh());
             if (claimMonthly) {
               syncDecor(ref, (decor) => decor.claimMonthly());
             }
@@ -121,7 +123,6 @@ class AttendanceController extends Notifier<AttendanceState> {
   }
 
   /// 출석 처리. 이미 했으면 false. 어제 끊겼으면 1일째부터 새로 시작한다.
-  /// 서버 연동 시 claim_mission('daily_checkin') 결과로 바꾼다.
   bool attend() => _attend(from: state.streak, protected: false);
 
   /// 광고 보고 어제 끊긴 연속을 지키고 출석 (기획서 3-2 스트릭 지키기).
@@ -149,12 +150,14 @@ class AttendanceController extends Notifier<AttendanceState> {
         points: attendancePoints,
         food: attendanceFood,
         title: PointTitle.attendance,
+        onServer: true,
       );
     if (streak % attendanceCycle == 0) {
       wallet.earn(
         points: attendanceGiftPoints,
         title: PointTitle.attendanceBox,
         detail: '$attendanceCycle일 연속',
+        onServer: true,
       );
     }
     return true;

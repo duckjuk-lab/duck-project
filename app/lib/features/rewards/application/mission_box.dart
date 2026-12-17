@@ -101,6 +101,7 @@ class MissionBoxController extends Notifier<MissionBoxLog> {
           food: adFood,
           title: PointTitle.missionBox,
           detail: source.boxName,
+          foodKind: FoodKind.missionBox,
         );
     return bonus;
   }

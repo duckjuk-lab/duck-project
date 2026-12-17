@@ -19,6 +19,7 @@ import '../core/notifications/meal_reminders.dart';
 import '../features/settings/application/notification_prefs.dart';
 import '../core/notifications/attendance_reminders.dart';
 import '../core/storage/day_store.dart';
+import '../core/storage/local_store.dart';
 
 /// 앱 시작 시 한 번 실행되는 초기화.
 ///
@@ -71,6 +72,9 @@ Future<void> bootstrap() async {
         // 오늘 퀴즈 답·오늘 연 상자는 같은 날 다시 켜도 이어진다
         if (prefs != null)
           dayStoreProvider.overrideWithValue(PrefsDayStore(prefs)),
+        // 펫 상태와 서버에 아직 없는 포인트도 다시 켜도 남는다
+        if (prefs != null)
+          localStoreProvider.overrideWithValue(PrefsLocalStore(prefs)),
         // 꾸미기 조각·아이템도 이 기기에 남긴다
         if (prefs != null)
           decorStoreProvider.overrideWithValue(PrefsDecorStore(prefs)),
