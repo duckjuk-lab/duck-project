@@ -346,6 +346,16 @@ void main() {
     expect(find.textContaining('만료됐어요'), findsOneWidget);
   });
 
+  testWidgets('MY 배지 진열장에서 받은 배지와 아직인 배지를 본다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, 'MY');
+    await tester.scrollUntilVisible(find.text('배지 진열장'), 200);
+    await _tap(tester, '배지 진열장');
+    expect(find.textContaining('배지 '), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('^첫 기프티콘, 받았어요')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^한 달 개근, 아직')), findsOneWidget);
+  });
+
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
     await _pumpApp(tester);
 

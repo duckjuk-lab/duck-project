@@ -38,6 +38,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
+import '../features/my/presentation/badges_screen.dart';
 
 abstract final class AppRoutes {
   // 온보딩
@@ -82,6 +83,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
   static const withdraw = '/settings/withdraw';
+  static const badges = '/my/badges';
   static const notices = '/notices';
   static const support = '/support';
   static const supportAsk = '/support/ask';
@@ -287,6 +289,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.badges,
+        builder: (context, state) => const BadgesScreen(),
       ),
       GoRoute(
         path: AppRoutes.withdraw,
