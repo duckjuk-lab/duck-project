@@ -6,6 +6,7 @@ import '../../quiz/application/quiz.dart';
 import 'ads.dart';
 import 'attendance.dart';
 import 'wallet.dart';
+import '../../../core/storage/day_store.dart';
 
 /// 미션 상자 (확정안 2026-12-16): 미션을 하면 상자를 주고, 상자는 보상형 광고를 보면 열린다.
 /// 광고가 "따로 보는 것"이 아니라 미션의 마무리가 되게 한다. 미션 기본 보상은 그대로 바로 준다.
@@ -60,8 +61,22 @@ class MissionBoxLog {
 }
 
 class MissionBoxController extends Notifier<MissionBoxLog> {
+  /// 같은 날 다시 켜면 연 상자가 이어진다 (같은 상자를 또 열지 않게)
   @override
-  MissionBoxLog build() => const MissionBoxLog();
+  MissionBoxLog build() {
+    final now = ref.read(clockProvider)();
+    final saved = ref.read(dayStoreProvider).read(_key, now);
+    if (saved == null || saved.isEmpty) return const MissionBoxLog();
+    return MissionBoxLog(
+      day: now,
+      opened: {
+        for (final n in saved.split(','))
+          ...BoxSource.values.where((b) => b.name == n),
+      },
+    );
+  }
+
+  static const _key = 'mission_boxes';
 
   /// 상자 열기 (광고를 끝까지 본 뒤 부른다). 확률표대로 1~10P + 먹이 [adFood]개.
   /// 오늘 받은 상자가 아니거나 이미 열었으면 null. 실제로는 광고 완료 콜백 → 서버 지급.
@@ -76,6 +91,9 @@ class MissionBoxController extends Notifier<MissionBoxLog> {
       opened: {...opened, source},
       lastBonus: bonus,
     );
+    ref
+        .read(dayStoreProvider)
+        .write(_key, [for (final b in state.opened) b.name].join(','), now);
     ref
         .read(walletProvider.notifier)
         .earn(

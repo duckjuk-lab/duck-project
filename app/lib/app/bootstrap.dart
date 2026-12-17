@@ -17,6 +17,7 @@ import '../features/my/application/our_pet.dart';
 import '../features/pet/application/decor.dart';
 import '../core/notifications/meal_reminders.dart';
 import '../features/settings/application/notification_prefs.dart';
+import '../core/storage/day_store.dart';
 
 /// 앱 시작 시 한 번 실행되는 초기화.
 ///
@@ -66,6 +67,9 @@ Future<void> bootstrap() async {
         // 우리 아이 사진·생일은 이 기기에만 둔다
         if (prefs != null)
           ourPetStoreProvider.overrideWithValue(PrefsOurPetStore(prefs)),
+        // 오늘 퀴즈 답·오늘 연 상자는 같은 날 다시 켜도 이어진다
+        if (prefs != null)
+          dayStoreProvider.overrideWithValue(PrefsDayStore(prefs)),
         // 꾸미기 조각·아이템도 이 기기에 남긴다
         if (prefs != null)
           decorStoreProvider.overrideWithValue(PrefsDecorStore(prefs)),
