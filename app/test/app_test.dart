@@ -703,6 +703,26 @@ void main() {
     expect(find.bySemanticsLabel('열지 않은 상자 1'), findsWidgets);
   });
 
+  testWidgets('공지는 종류별로 골라 보고, 첫 교환 전에 본인인증 순서를 알려 준다', (tester) async {
+    await _pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(container.read(routerProvider).push(AppRoutes.notices));
+    await tester.pumpAndSettle();
+    await _tap(tester, '이벤트');
+    expect(find.text('아직 이벤트 공지가 없어요'), findsOneWidget);
+    await _tap(tester, '전체');
+    expect(find.text('아직 이벤트 공지가 없어요'), findsNothing);
+
+    unawaited(
+      container.read(routerProvider).push(AppRoutes.exchange('iced-americano')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1. 이름·생년월일·통신사·휴대폰 번호 입력'), findsOneWidget);
+    expect(find.text('1분쯤 걸려요. 인증 정보는 본인 확인과 중복 가입 확인에만 써요.'), findsOneWidget);
+  });
+
   testWidgets('목표 상품을 정하면 홈 포인트 카드에 진행이 보인다', (tester) async {
     await _pumpApp(tester);
     final container = ProviderScope.containerOf(
