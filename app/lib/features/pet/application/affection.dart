@@ -2,6 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/affection_repository.dart';
+
 /// 애정도 (기획서 3-2, 로드맵 "애정도 레벨"): 먹이 성장과 별개인 두 번째 성장.
 ///
 /// 개발 제안 (논의 필요):
@@ -69,13 +75,30 @@ class AffectionState {
 }
 
 class AffectionController extends Notifier<AffectionState> {
-  /// 서버 연동 전 예시: 친구 레벨, 오늘 2번 놀았다
+  /// 서버에 남은 애정도. 서버 없이 볼 때는 예시(친구 레벨, 오늘 2번 놀았다).
   @override
-  AffectionState build() => AffectionState(
-    points: 18,
-    playsToday: 2,
-    playedOn: ref.read(clockProvider)(),
-  );
+  AffectionState build() {
+    if (ref.watch(affectionRepositoryProvider) == null) {
+      return AffectionState(
+        points: 18,
+        playsToday: 2,
+        playedOn: ref.read(clockProvider)(),
+      );
+    }
+    return ref.watch(remoteAffectionProvider).value ?? const AffectionState();
+  }
+
+  /// 서버에 보내고, 실패하면 서버 값으로 다시 맞춘다 (화면은 먼저 바뀐다)
+  void _sync(Future<void> Function(AffectionRepository repo) send) {
+    final repo = ref.read(affectionRepositoryProvider);
+    if (repo == null) return;
+    unawaited(
+      send(repo).catchError((Object e) {
+        debugPrint('[affection] 서버 저장 실패: $e');
+        ref.invalidate(remoteAffectionProvider);
+      }),
+    );
+  }
 
   /// 새 친구를 데려오면 처음부터 (오늘 놀아 준 횟수는 그대로)
   void reset() {
@@ -84,6 +107,7 @@ class AffectionController extends Notifier<AffectionState> {
       playsToday: state.playsToday,
       playedOn: state.playedOn,
     );
+    _sync((repo) => repo.reset());
   }
 
   /// 놀아 주기. 오늘 횟수를 다 썼으면 null, 아니면 레벨이 올랐는지.
@@ -96,6 +120,7 @@ class AffectionController extends Notifier<AffectionState> {
       playsToday: state.playsOn(now) + 1,
       playedOn: now,
     );
+    _sync((repo) => repo.play());
     return state.level > before;
   }
 }
