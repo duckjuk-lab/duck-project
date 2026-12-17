@@ -219,6 +219,14 @@ void main() {
     expect(find.text('카카오 로그인'), findsNothing);
   });
 
+  testWidgets('로그인 화면은 소개 3장을 옆으로 넘겨 본다', (tester) async {
+    await _pumpApp(tester, session: const SessionState());
+    expect(find.text('펫을 키워요'), findsOneWidget);
+    await tester.drag(find.text('펫을 키워요'), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('먹이 2,000개면 기프티콘'), findsOneWidget);
+  });
+
   testWidgets('로그인만 하고 온보딩을 안 마쳤으면 온보딩부터 이어서 한다', (tester) async {
     await _pumpApp(tester, session: const SessionState(loggedIn: true));
     expect(find.text('필수 항목 모두 동의'), findsOneWidget);

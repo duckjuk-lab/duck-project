@@ -9,6 +9,7 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../../core/session/session.dart';
+import '../../rewards/application/reward_rules.dart';
 
 /// 로그인 (시안 OnbLogin). 구글은 Supabase 로 인증하고, 카카오는 아직 준비 중이다.
 /// 서버 없이 실행하면 누르는 즉시 로그인된 것으로 본다.
@@ -74,16 +75,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               letterSpacingEm: -0.03,
             ),
           ),
-          const SizedBox(height: AppSpace.s10),
-          Text(
-            '매일 출석하고 펫 키우면\n포인트가 쌓여요',
-            textAlign: TextAlign.center,
-            style: AppText.of(
-              AppFontSize.subtitle,
-              color: AppColors.sub,
-              leading: AppLeading.relaxed,
-            ),
-          ),
+          const SizedBox(height: AppSpace.s20),
+          const _Intro(),
         ],
       ),
       bottom: Column(
@@ -180,3 +173,104 @@ const _logoEmojiSize = 104.0;
 
 /// 로그인 버튼 안 회사 로고
 const _brandLogoSize = 22.0;
+
+/// 로그인 화면 소개 3장 (기획서 3-1): 펫 키우기 / 먹이 2,000개 → 기프티콘 / 포인트 교환.
+/// 옆으로 넘겨 본다. 그림은 펫 그림이 생기면 바꾼다.
+class _Intro extends StatefulWidget {
+  const _Intro();
+
+  @override
+  State<_Intro> createState() => _IntroState();
+}
+
+class _IntroState extends State<_Intro> {
+  int _page = 0;
+
+  static final _slides = [
+    (emoji: EmojiAsset.dog, title: '펫을 키워요', sub: '밥 시간에 먹이를 주면 무럭무럭 자라요'),
+    (
+      emoji: EmojiAsset.wrappedGift,
+      title: '먹이 ${formatNumber(petGrowFood)}개면 기프티콘',
+      sub: '다 키우면 ${formatNumber(petGiftWon)}원 기프티콘을 보내 드려요',
+    ),
+    (
+      emoji: EmojiAsset.moneyBag,
+      title: '모은 포인트로 바꿔요',
+      sub: '출석·퀴즈·미션으로 모은 포인트로 기프티콘을 받아요',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: _introHeight,
+          child: PageView(
+            onPageChanged: (i) => setState(() => _page = i),
+            children: [
+              for (final s in _slides)
+                Semantics(
+                  container: true,
+                  label: '${s.title}. ${s.sub}',
+                  excludeSemantics: true,
+                  // 큰 글씨에서도 넘치지 않게 줄여 맞춘다
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      children: [
+                        Emoji(s.emoji, size: _introEmojiSize),
+                        const SizedBox(height: AppSpace.s10),
+                        Text(
+                          s.title,
+                          textAlign: TextAlign.center,
+                          style: AppText.of(
+                            AppFontSize.title3,
+                            weight: W.heavy,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.s6),
+                        Text(
+                          s.sub,
+                          textAlign: TextAlign.center,
+                          style: AppText.of(
+                            AppFontSize.body,
+                            color: AppColors.sub,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.s12),
+        ExcludeSemantics(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < _slides.length; i++)
+                Container(
+                  width: i == _page ? _dotActive : _dot,
+                  height: _dot,
+                  margin: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                  decoration: BoxDecoration(
+                    color: i == _page ? AppColors.primary : AppColors.border,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 소개 한 장 높이
+const _introHeight = 150.0;
+const _introEmojiSize = 56.0;
+const _dot = 6.0;
+const _dotActive = 16.0;
