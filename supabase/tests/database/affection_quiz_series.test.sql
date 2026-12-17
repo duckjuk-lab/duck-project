@@ -1,7 +1,7 @@
 -- 애정도·퀴즈 시리즈 기록 테스트: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email, aud, role, instance_id) values
   ('abababab-1111-1111-1111-111111111111', 'a@test.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
@@ -24,7 +24,9 @@ select is((select (points, plays_today)::text from public.pet_affection), '(0,5)
 -- 퀴즈 시리즈
 select is(public.answer_series_question('dog-basics', true), array[true], '오늘 문제를 푼다');
 select throws_ok($$select public.answer_series_question('dog-basics', false)$$, 'P0001', 'already_answered', '하루 1문제');
-select throws_ok($$select public.answer_series_question('cat-basics', true)$$, '22023', 'invalid_series', '있는 시리즈만');
+select is(public.answer_series_question('cat-basics', true), array[true], '고양이 상식도 하루 1문제, 시리즈마다 따로');
+select throws_ok($$select public.answer_series_question('cat-basics', false)$$, 'P0001', 'already_answered', '같은 시리즈는 하루 1문제');
+select throws_ok($$select public.answer_series_question('bird-basics', true)$$, '22023', 'invalid_series', '있는 시리즈만');
 
 -- 다른 사람 것은 보이지 않고, 직접 쓸 수 없다
 select set_config('request.jwt.claims', '{"sub":"abababab-2222-2222-2222-222222222222","role":"authenticated"}', true);
@@ -33,7 +35,7 @@ select is((select count(*) from public.quiz_series_progress), 0::bigint, '다른
 select throws_ok($$update public.pet_affection set points = 999$$, '42501', null, '애정도를 직접 고칠 수 없다');
 
 reset role;
-select is((select array_length(results, 1) from public.quiz_series_progress), 1, '푼 문제가 남는다');
+select is((select count(*) from public.quiz_series_progress where array_length(results, 1) = 1), 2::bigint, '시리즈마다 푼 문제가 남는다');
 
 select * from finish();
 rollback;

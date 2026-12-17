@@ -690,6 +690,7 @@ void main() {
     await _pumpApp(tester);
     await _tap(tester, '혜택');
     expect(find.text('강아지 상식 3/10'), findsOneWidget);
+    expect(find.text('고양이 상식 3/10'), findsOneWidget);
     await _tap(tester, '강아지 상식 3/10');
 
     expect(find.text('3번째 문제 · 연속 정답 2개'), findsOneWidget);

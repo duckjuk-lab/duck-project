@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/quiz_series_repository.dart';
+import '../../../core/design/emoji.dart';
 
 /// 퀴즈 시리즈 (기획서 3-9): 주제별 10문제 연재, 하루 1문제, 연속 정답 기록.
 ///
@@ -34,11 +35,15 @@ class QuizSeries {
   const QuizSeries({
     required this.id,
     required this.title,
+    required this.emoji,
     required this.questions,
   });
 
   final String id;
   final String title;
+
+  /// 혜택 탭 입구 그림
+  final EmojiAsset emoji;
   final List<SeriesQuestion> questions;
 }
 
@@ -46,6 +51,7 @@ class QuizSeries {
 const dogBasicsSeries = QuizSeries(
   id: 'dog-basics',
   title: '강아지 상식',
+  emoji: EmojiAsset.dogFace,
   questions: [
     SeriesQuestion(
       '강아지 코의 주름 무늬는\n사람의 무엇처럼 개마다 다를까요?',
@@ -110,8 +116,77 @@ const dogBasicsSeries = QuizSeries(
   ],
 );
 
-/// 지금 있는 시리즈
-const quizSeriesList = [dogBasicsSeries];
+/// 두 번째 시리즈: 고양이 상식 10문제 (문구 초안, 검토 필요). 행동·몸 구조·품종만, 건강 문제는 없다.
+const catBasicsSeries = QuizSeries(
+  id: 'cat-basics',
+  title: '고양이 상식',
+  emoji: EmojiAsset.catFace,
+  questions: [
+    SeriesQuestion(
+      '고양이 수염은\n무엇을 도와줄까요?',
+      ['소리 듣기', '주변을 느끼기', '냄새 맡기'],
+      1,
+      '수염으로 바람과 물건을 느껴 좁은 곳을 지날 수 있는지 알아요.',
+    ),
+    SeriesQuestion(
+      '고양이가 꼬리를 곧게 세우고\n다가오면 어떤 뜻일까요?',
+      ['반갑다는 뜻', '화났다는 뜻', '무섭다는 뜻'],
+      0,
+      '꼬리를 곧게 세우고 오면 반갑게 인사하는 거예요.',
+    ),
+    SeriesQuestion(
+      '고양이 발톱은\n평소에 어떻게 있을까요?',
+      ['늘 밖에 나와 있어요', '숨겨 두었다가 꺼내요', '발톱이 없어요'],
+      1,
+      '평소엔 발톱을 숨겼다가 필요할 때만 꺼내요.',
+    ),
+    SeriesQuestion(
+      '다 자란 고양이가 하루에\n자는 시간은 보통 얼마일까요?',
+      ['4~6시간', '8시간쯤', '12~16시간'],
+      2,
+      '하루 12~16시간쯤 자면서 사냥할 힘을 아껴요.',
+    ),
+    SeriesQuestion(
+      '떨어질 때 몸을 돌려\n발부터 내려앉는 능력은?',
+      ['정위 반사', '꾹꾹이', '그루밍'],
+      0,
+      '몸을 비틀어 발부터 내려앉는 걸 정위 반사라고 해요.',
+    ),
+    SeriesQuestion(
+      '앞발로 번갈아 누르는 행동을\n뭐라고 부를까요?',
+      ['하악질', '골골송', '꾹꾹이'],
+      2,
+      '아기 때 젖 먹던 행동으로, 편안할 때 많이 해요.',
+    ),
+    SeriesQuestion(
+      '고양이 혀가 까끌까끌한\n까닭은?',
+      ['혀에 털이 나서', '작은 돌기가 많아서', '이빨이 있어서'],
+      1,
+      '혀에 작은 돌기가 많아서 털을 빗듯이 다듬을 수 있어요.',
+    ),
+    SeriesQuestion(
+      '다 자란 고양이의 이빨은\n보통 몇 개일까요?',
+      ['30개', '42개', '20개'],
+      0,
+      '어른 고양이는 보통 이빨이 30개로 강아지(42개)보다 적어요.',
+    ),
+    SeriesQuestion(
+      '고양이가 나를 보며 눈을\n천천히 감았다 뜨면?',
+      ['화났다는 표시', '졸리다는 표시', '편하고 믿는다는 표시'],
+      2,
+      '천천히 눈을 깜빡이는 건 마음을 놓았다는 인사예요.',
+    ),
+    SeriesQuestion(
+      '"코숏"이라고 부르는\n고양이는?',
+      ['털이 긴 일본 고양이', '우리나라에 흔한 짧은 털 고양이', '코가 짧은 고양이'],
+      1,
+      '코리안 숏헤어, 우리 동네에서 흔히 보는 짧은 털 고양이예요.',
+    ),
+  ],
+);
+
+/// 지금 있는 시리즈 (혜택 탭에 이 순서로)
+const quizSeriesList = [dogBasicsSeries, catBasicsSeries];
 
 QuizSeries seriesById(String id) =>
     quizSeriesList.firstWhere((s) => s.id == id, orElse: () => dogBasicsSeries);

@@ -30,11 +30,17 @@ void main() {
     expect(c.canSolve(now), isTrue);
   });
 
-  test('문제는 10개이고 정답 번호가 보기 안에 있다', () {
-    expect(dogBasicsSeries.questions, hasLength(10));
-    for (final q in dogBasicsSeries.questions) {
-      expect(q.answerIndex, inInclusiveRange(0, q.options.length - 1));
-      expect(q.explanation.length, lessThanOrEqualTo(60));
+  test('시리즈마다 문제는 10개이고 정답 번호가 보기 안에 있다', () {
+    // 서버 answer_series_question 의 시리즈별 문제 수와 같아야 한다
+    expect(
+      {for (final s in quizSeriesList) s.id: s.questions.length},
+      {'dog-basics': 10, 'cat-basics': 10},
+    );
+    for (final s in quizSeriesList) {
+      for (final q in s.questions) {
+        expect(q.answerIndex, inInclusiveRange(0, q.options.length - 1));
+        expect(q.explanation.length, lessThanOrEqualTo(60), reason: q.question);
+      }
     }
   });
 }

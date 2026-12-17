@@ -122,7 +122,11 @@ class BenefitScreen extends StatelessWidget {
                         const SizedBox(height: AppSpace.s12),
                         const _AttendanceCard(),
                         const SizedBox(height: AppSpace.s12),
-                        const _SeriesEntry(),
+                        for (final s in quizSeriesList) ...[
+                          if (s != quizSeriesList.first)
+                            const SizedBox(height: AppSpace.s8),
+                          _SeriesEntry(s),
+                        ],
                       ],
                     ),
                   ),
@@ -491,11 +495,12 @@ class _QuizTile extends ConsumerWidget {
 
 /// 퀴즈 시리즈 입구: `강아지 상식 3/10` (기획서 3-3, 3-9)
 class _SeriesEntry extends ConsumerWidget {
-  const _SeriesEntry();
+  const _SeriesEntry(this.series);
+
+  final QuizSeries series;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const series = dogBasicsSeries;
     final progress = ref.watch(quizSeriesProvider(series.id));
     final now = ref.watch(clockProvider)();
     final total = series.questions.length;
@@ -512,7 +517,7 @@ class _SeriesEntry extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          const Emoji(EmojiAsset.dogFace, size: AppIconSize.xl),
+          Emoji(series.emoji, size: AppIconSize.xl),
           const SizedBox(width: AppSpace.s12),
           Expanded(
             child: TitleSub(
