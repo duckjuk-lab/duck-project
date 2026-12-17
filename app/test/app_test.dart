@@ -309,6 +309,19 @@ void main() {
     expect(find.text('7,781P'), findsNothing);
   });
 
+  testWidgets('MY 우리 아이들 카드에서 우리 아이 이름을 고친다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, 'MY');
+    await tester.scrollUntilVisible(find.text('보리'), 200);
+    expect(find.text('생일을 알려 주시면 챙겨 드려요'), findsOneWidget);
+    await _tap(tester, '보리');
+    expect(find.text('사진은 이 휴대폰에만 저장해요'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '  콩이 ');
+    await _tap(tester, '저장하기');
+    await tester.scrollUntilVisible(find.text('콩이'), 200);
+    expect(find.text('콩이'), findsOneWidget);
+  });
+
   testWidgets('MY 에서 포인트 내역과 기프티콘함을 연다', (tester) async {
     await _pumpApp(tester);
 
@@ -354,6 +367,33 @@ void main() {
     expect(find.textContaining('배지 '), findsWidgets);
     expect(find.bySemanticsLabel(RegExp('^첫 기프티콘, 받았어요')), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^한 달 개근, 아직')), findsOneWidget);
+  });
+
+  testWidgets('MY 도감은 종마다 만난 친구를 보여 준다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, 'MY');
+    await _tap(tester, '도감');
+    expect(find.text('아직 졸업한 친구가 없어요'), findsOneWidget);
+    expect(find.bySemanticsLabel('강아지, 키우는 중'), findsOneWidget);
+    expect(find.bySemanticsLabel('고양이, 아직 못 만났어요'), findsOneWidget);
+  });
+
+  testWidgets('펫 선물 기프티콘과 첫 기프티콘 인증샷', (tester) async {
+    await _pumpApp(tester);
+    final router = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    ).read(routerProvider);
+    unawaited(router.push(AppRoutes.coupon('sample-pet-gift')));
+    await tester.pumpAndSettle();
+    expect(find.text('다 자란 콩떡이 고마운 마음을 담아 보냈어요'), findsOneWidget);
+    // 처음 받은 기프티콘이 아니면 인증샷은 없다
+    expect(find.text('첫 기프티콘 인증샷 공유하기'), findsNothing);
+
+    unawaited(router.push(AppRoutes.coupon('sample-expired')));
+    await tester.pumpAndSettle();
+    await _tap(tester, '첫 기프티콘 인증샷 공유하기');
+    expect(find.text('덕분에로 받은 첫 기프티콘!'), findsOneWidget);
+    expect(find.text('바코드는 담기지 않아요'), findsOneWidget);
   });
 
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
