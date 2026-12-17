@@ -306,6 +306,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.badges,
         builder: (context, state) => const BadgesScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.ourPet,
         builder: (context, state) => const OurPetScreen(),
       ),
