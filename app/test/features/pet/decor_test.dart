@@ -1,4 +1,5 @@
 import 'package:duck_app/features/pet/application/decor.dart';
+import 'package:duck_app/features/pet/data/decor_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,5 +52,20 @@ void main() {
     final back = PrefsDecorStore(prefs).load();
     expect(back.pieces, 2);
     expect(back.isEquipped(DecorItem.duckCap), isTrue);
+  });
+
+  test('서버 행을 읽는다 (모르는 아이템·안 가진 걸친 것은 버린다)', () {
+    final r = DecorRecord.fromRow({
+      'pieces': 5,
+      'owned': ['duckCap', 'crown'],
+      'equipped': ['duckCap', 'tinyTv'],
+      'box_streak': 3,
+      'box_opened_on': '2026-12-17',
+    });
+    expect(r.decor.pieces, 5);
+    expect(r.decor.owned, {DecorItem.duckCap});
+    expect(r.decor.equipped, {DecorSlot.head: DecorItem.duckCap});
+    expect(r.boxStreak, 3);
+    expect(r.boxOpenedOn, DateTime(2026, 12, 17));
   });
 }
