@@ -5,6 +5,7 @@ import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../onboarding/application/age.dart';
+import '../../onboarding/application/real_pet.dart';
 
 /// 오퍼월 광고 1건에서 우리 몫 (광고주 단가의 60%)
 const offerOurShare = 0.6;
@@ -55,6 +56,7 @@ class Offer {
     this.isNew = false,
     this.shortName,
     this.adultOnly = false,
+    this.forPetOwners = false,
   });
 
   final String id;
@@ -87,6 +89,9 @@ class Offer {
 
   /// 성인 미션 (금융 외에 성인만 할 수 있는 것: 주류·만남 등). 오퍼월사 연동 때 그쪽 연령 정보로 채운다.
   final bool adultOnly;
+
+  /// 반려인에게 맞는 미션 (펫보험·사료·용품·병원·산책). 반려동물과 사는 사람에게 먼저 보인다.
+  final bool forPetOwners;
 
   /// 청소년(만 14~18세)에게 숨긴다: 금융(보험·카드·대출)과 성인 미션 (확정안 #11)
   bool get forAdultsOnly => adultOnly || kind == OfferKind.finance;
@@ -217,6 +222,7 @@ List<Offer> visibleOffers(
   OfferwallState state, {
   OfferKind? kind,
   OfferSort sort = OfferSort.points,
+  bool petFirst = false,
 }) {
   int bySort(Offer a, Offer b) => switch (sort) {
     OfferSort.points => b.points.compareTo(a.points),
@@ -236,11 +242,19 @@ List<Offer> visibleOffers(
     final joinedA = state.participationOf(a.id) != null ? 1 : 0;
     final joinedB = state.participationOf(b.id) != null ? 1 : 0;
     if (joinedA != joinedB) return joinedA.compareTo(joinedB);
+    if (petFirst && a.forPetOwners != b.forPetOwners) {
+      return a.forPetOwners ? -1 : 1;
+    }
     final s = bySort(a, b);
     return s != 0 ? s : order[a.id]!.compareTo(order[b.id]!);
   });
   return list;
 }
+
+/// 반려인 맞춤 정렬을 쓸지 (함께 사는 반려동물이 있다고 답했으면). 기획서 3-3.
+final petFirstProvider = Provider<bool>(
+  (ref) => ref.watch(realPetProvider)?.hasPet ?? false,
+);
 
 /// 아직 참여하지 않은 미션 포인트 합계 ("지금 모을 수 있는 포인트")
 int collectablePoints(List<Offer> offers, OfferwallState state) => [
@@ -305,6 +319,7 @@ final ageOffersProvider = Provider<List<Offer>>((ref) {
 const sampleOffers = [
   Offer(
     id: 'pet-insurance-quote',
+    forPetOwners: true,
     kind: OfferKind.finance,
     emoji: EmojiAsset.shield,
     tile: AppColors.tileLilac,
@@ -320,6 +335,7 @@ const sampleOffers = [
   ),
   Offer(
     id: 'pet-mall-signup',
+    forPetOwners: true,
     kind: OfferKind.signUp,
     emoji: EmojiAsset.shoppingBags,
     tile: AppColors.tileMint,
@@ -360,6 +376,7 @@ const sampleOffers = [
   ),
   Offer(
     id: 'vet-booking-signup',
+    forPetOwners: true,
     kind: OfferKind.signUp,
     emoji: EmojiAsset.dog,
     tile: AppColors.tileSky,
@@ -374,6 +391,7 @@ const sampleOffers = [
   ),
   Offer(
     id: 'pet-food-first-order',
+    forPetOwners: true,
     kind: OfferKind.shopping,
     emoji: EmojiAsset.bowlWithSpoon,
     tile: AppColors.tileLatte,
@@ -388,6 +406,7 @@ const sampleOffers = [
   ),
   Offer(
     id: 'walk-app-install',
+    forPetOwners: true,
     kind: OfferKind.install,
     emoji: EmojiAsset.personWalking,
     tile: AppColors.tileMint,
@@ -401,6 +420,7 @@ const sampleOffers = [
   ),
   Offer(
     id: 'pet-survey',
+    forPetOwners: true,
     kind: OfferKind.engage,
     emoji: EmojiAsset.redQuestionMark,
     tile: AppColors.tileRose,
