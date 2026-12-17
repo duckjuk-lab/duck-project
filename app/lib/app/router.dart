@@ -34,6 +34,7 @@ import '../features/rewards/presentation/roulette_screen.dart';
 import '../features/benefit/presentation/point_station_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
 
@@ -76,6 +77,7 @@ abstract final class AppRoutes {
   static const inbox = '/inbox';
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
+  static const withdraw = '/settings/withdraw';
   static const notices = '/notices';
   static const support = '/support';
   static const supportAsk = '/support/ask';
@@ -276,6 +278,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.withdraw,
+        builder: (context, state) => const WithdrawScreen(),
       ),
       GoRoute(
         path: AppRoutes.notificationSettings,

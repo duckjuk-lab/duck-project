@@ -522,6 +522,28 @@ void main() {
     expect(find.text('어제는 98개'), findsOneWidget);
   });
 
+  testWidgets('탈퇴는 사라지는 것을 알리고 이유는 골라도 안 골라도 된다', (tester) async {
+    final store = MemorySessionStore(_onboarded);
+    await _pumpApp(tester, store: store);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(container.read(routerProvider).push(AppRoutes.settings));
+    await tester.pumpAndSettle();
+    await _tap(tester, '탈퇴하기');
+
+    expect(find.text('· 포인트 12,480P'), findsOneWidget);
+    await _tap(tester, '광고가 너무 많아요');
+    // 확인 체크 전에는 탈퇴할 수 없다
+    await _tap(tester, '포인트와 기프티콘이 모두 사라지는 걸 확인했어요');
+    await tester.tap(find.text('탈퇴하기').last);
+    await tester.pumpAndSettle();
+    expect(find.text('정말 탈퇴할까요?'), findsOneWidget);
+    await tester.tap(find.text('탈퇴하기').last);
+    await tester.pumpAndSettle();
+    expect(find.text('카카오 로그인'), findsOneWidget);
+  });
+
   testWidgets('홈에서 펫이 먼저 오늘의 한 줄을 건넨다', (tester) async {
     await _pumpApp(tester);
     final container = ProviderScope.containerOf(
