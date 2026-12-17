@@ -17,6 +17,8 @@ import '../application/my_record.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/wallet.dart';
 import '../../settings/application/notification_prefs.dart';
+import '../application/badges.dart';
+import '../../../core/design/emoji.dart';
 import '../../onboarding/application/real_pet.dart';
 import '../application/our_pet.dart';
 import 'our_pet_screen.dart';
@@ -194,6 +196,8 @@ class MyScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpace.s24),
                     _Padded(_Pets(pet: pet)),
+                    const SizedBox(height: AppSpace.s14),
+                    const _Padded(_BadgeEntry()),
                     const SizedBox(height: AppSpace.s24),
                     const _Padded(_Menu()),
                     const SizedBox(height: AppSpace.s24),
@@ -204,6 +208,67 @@ class MyScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 배지 진열장 입구: 받은 배지 수와 최근 받은 배지 몇 개
+class _BadgeEntry extends ConsumerWidget {
+  const _BadgeEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final earned = ref.watch(badgesProvider);
+    final shown = AchievementBadge.values.where(earned.contains).take(3);
+    return Pressable(
+      onTap: () => context.push(AppRoutes.badges),
+      color: AppColors.bg,
+      radius: AppRadius.card,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s16,
+        vertical: AppSpace.s14,
+      ),
+      semanticLabel: '배지 진열장, ${earned.length}개 받았어요',
+      child: Row(
+        children: [
+          Text(
+            '배지 진열장',
+            style: AppText.of(AppFontSize.subtitle, weight: W.heavy),
+          ),
+          const SizedBox(width: AppSpace.s8),
+          Text(
+            '${earned.length}/${AchievementBadge.values.length}',
+            style: AppText.of(
+              AppFontSize.body,
+              weight: W.bold,
+              color: AppColors.primaryStrong,
+            ),
+          ),
+          // 좁은 화면·큰 글씨에서는 배지 그림을 줄여 맞춘다
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    for (final b in shown) ...[
+                      Emoji(b.emoji, size: AppIconSize.md),
+                      const SizedBox(width: AppSpace.s2),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpace.s4),
+          const AppIcon(
+            AppIconData.chevronRight,
+            size: AppIconSize.sm,
+            color: AppColors.sub,
+          ),
+        ],
       ),
     );
   }

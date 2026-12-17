@@ -39,6 +39,7 @@ import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/my/presentation/our_pet_screen.dart';
 import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
+import '../features/my/presentation/badges_screen.dart';
 import '../features/pet/presentation/pet_dex_screen.dart';
 
 abstract final class AppRoutes {
@@ -86,6 +87,7 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
   static const withdraw = '/settings/withdraw';
+  static const badges = '/my/badges';
   static const ourPet = '/my/our-pet';
   static const notices = '/notices';
   static const support = '/support';
@@ -300,6 +302,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.badges,
+        builder: (context, state) => const BadgesScreen(),
       ),
       GoRoute(
         path: AppRoutes.ourPet,
