@@ -4,6 +4,7 @@ import '../../pet/application/pet.dart';
 import '../data/consent_repository.dart';
 import '../../../core/clock.dart';
 import 'age.dart';
+import 'real_pet.dart';
 
 enum Guardian {
   dog('강아지랑 살아요'),
@@ -35,6 +36,7 @@ class OnboardingState {
     this.guardian,
     this.species,
     this.birthYear,
+    this.realPetName,
   });
 
   final Set<TermsItem> agreed;
@@ -44,6 +46,9 @@ class OnboardingState {
   /// 고른 출생연도 (확정안 #11 청소년 보호)
   final int? birthYear;
 
+  /// 함께 사는 반려동물 이름 (선택)
+  final String? realPetName;
+
   bool get requiredAgreed =>
       TermsItem.values.where((t) => t.required).every(agreed.contains);
 
@@ -52,12 +57,14 @@ class OnboardingState {
     Guardian? guardian,
     PetSpecies? species,
     int? birthYear,
+    String? realPetName,
   }) {
     return OnboardingState(
       agreed: agreed ?? this.agreed,
       guardian: guardian ?? this.guardian,
       species: species ?? this.species,
       birthYear: birthYear ?? this.birthYear,
+      realPetName: realPetName ?? this.realPetName,
     );
   }
 }
@@ -100,12 +107,29 @@ class OnboardingController extends Notifier<OnboardingState> {
 
   void selectGuardian(Guardian g) => state = state.copyWith(guardian: g);
 
+  void setRealPetName(String name) =>
+      state = state.copyWith(realPetName: name.trim());
+
   void selectSpecies(PetSpecies s) => state = state.copyWith(species: s);
 
   /// 출생연도와 약관 동의를 서버에 남긴다. 서버가 없으면 출생연도만 앱에 둔다.
   Future<void> saveConsents() async {
     final year = state.birthYear;
     if (year != null) await ref.read(birthYearProvider.notifier).set(year);
+    final guardian = state.guardian;
+    if (guardian != null) {
+      final name = state.realPetName;
+      await ref
+          .read(realPetProvider.notifier)
+          .save(
+            RealPet(
+              guardian,
+              name: guardian == Guardian.none || name == null || name.isEmpty
+                  ? null
+                  : name,
+            ),
+          );
+    }
     await ref.read(consentRepositoryProvider)?.save(state.agreed);
   }
 

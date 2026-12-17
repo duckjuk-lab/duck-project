@@ -7,6 +7,8 @@ import 'package:duck_app/core/session/session.dart';
 import 'package:duck_app/features/rewards/application/attendance.dart';
 import 'package:duck_app/app/router.dart';
 import 'package:duck_app/features/inbox/application/inbox.dart';
+import 'package:duck_app/features/onboarding/application/onboarding.dart';
+import 'package:duck_app/features/onboarding/application/real_pet.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
 import 'package:duck_app/features/pet/application/pet_lines.dart';
 import 'package:duck_app/core/design/tokens.dart';
@@ -159,6 +161,9 @@ void main() {
 
     expect(find.text('1 / 3'), findsOneWidget);
     await _tap(tester, '고양이랑 살아요');
+    // 함께 사는 아이 이름은 선택이다
+    expect(find.text('우리 아이 이름 (선택)'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '  나비 ');
     await _tap(tester, '다음');
 
     // 이름은 짓지 않고 펫마다 정해진 이름을 쓴다
@@ -186,6 +191,11 @@ void main() {
     expect(find.text('12,480P'), findsOneWidget);
     // 온보딩을 마친 기록이 저장된다
     expect(store.load(), _onboarded);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    final realPet = container.read(realPetProvider);
+    expect((realPet?.kind, realPet?.name), (Guardian.cat, '나비'));
   });
 
   testWidgets('온보딩에는 건너뛰기가 없고, 뒤로는 이전 단계로 간다', (tester) async {
