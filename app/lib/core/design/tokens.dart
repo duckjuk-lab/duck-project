@@ -77,6 +77,10 @@ abstract final class AppColors {
   static const bell = Color(0xFFC4C4C4);
 
   /// 상태
+  /// 애정도 (먹이 성장의 주황 막대와 구분되는 분홍 하트)
+  static const affection = Color(0xFFE0457B);
+  static const affectionTint = Color(0xFFFDE8F0);
+
   static const danger = Color(0xFFE5484D);
   static const success = Color(0xFF1E9A64);
   static const successText = Color(0xFF1E7A53);

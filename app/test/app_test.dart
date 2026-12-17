@@ -444,6 +444,17 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('펫 방에서 놀아 주면 애정도가 오르고 하루 5번까지', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, '펫');
+    expect(find.text('애정도 Lv.2 친구'), findsOneWidget);
+    await _tap(tester, '놀아주기 3/5');
+    expect(find.text('놀아주기 2/5'), findsOneWidget);
+    await _tap(tester, '놀아주기 2/5');
+    await _tap(tester, '놀아주기 1/5');
+    expect(find.text('내일 또 놀아요'), findsOneWidget);
+  });
+
   testWidgets('펫을 쓰다듬으면 반응한다', (tester) async {
     await _pumpApp(tester);
     await tester.tap(find.bySemanticsLabel('펫'));
