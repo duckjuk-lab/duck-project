@@ -34,7 +34,8 @@ select is((select count(*) from public.pet_affection where user_id = current_set
 select is((select count(*) from public.attendance_status where user_id = current_setting('test.user_p')::uuid), 0::bigint, '출석 기록을 지운다');
 select is((select count(*) from public.decor_inventory where user_id = current_setting('test.user_p')::uuid), 0::bigint, '꾸미기 기록을 지운다');
 select is((select count(*) from public.inbox_items where user_id = current_setting('test.user_p')::uuid), 0::bigint, '알림함을 지운다');
-select is((select count(*) from public.wallet_ledger where user_id = current_setting('test.user_p')::uuid), 1::bigint, '포인트 원장은 누구 것인지 모르게 남는다');
+-- 넣어 둔 1줄 + 출석 지급 2줄(1P, 먹이 5개)
+select is((select count(*) from public.wallet_ledger where user_id = current_setting('test.user_p')::uuid), 3::bigint, '포인트 원장은 누구 것인지 모르게 남는다');
 select is((select reason from public.withdrawal_reasons order by id desc limit 1), 'too_many_ads', '이유는 통계로만 남는다');
 
 select * from finish();
