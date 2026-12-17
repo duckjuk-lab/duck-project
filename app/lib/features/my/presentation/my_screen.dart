@@ -17,6 +17,9 @@ import '../application/my_record.dart';
 import '../../redemption/application/catalog.dart';
 import '../../rewards/application/wallet.dart';
 import '../../settings/application/notification_prefs.dart';
+import '../../onboarding/application/real_pet.dart';
+import '../application/our_pet.dart';
+import 'our_pet_screen.dart';
 
 /// MY 탭 (시안 My)
 class MyScreen extends ConsumerWidget {
@@ -364,6 +367,88 @@ class _QuickLinks extends StatelessWidget {
   }
 }
 
+/// 우리 아이들 카드: 등록 전엔 등록 권하기, 등록 뒤엔 사진·이름·다음 생일 (기획서 3-10)
+class _OurPetCard extends ConsumerWidget {
+  const _OurPetCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pet = ref.watch(realPetProvider);
+    final extra = ref.watch(ourPetProvider);
+    final now = ref.watch(clockProvider)();
+    void open() => context.push(AppRoutes.ourPet);
+
+    if (pet == null || !pet.hasPet) {
+      return PlainTap(
+        onTap: open,
+        child: DashedBorderBox(
+          child: SizedBox(
+            height: AppSize.listRow,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s18),
+              child: Row(
+                children: [
+                  const AppIcon(
+                    AppIconData.plus,
+                    size: AppIconSize.md,
+                    color: AppColors.placeholder,
+                  ),
+                  const SizedBox(width: AppSpace.s8),
+                  Expanded(
+                    child: Text(
+                      '함께 사는 반려동물 등록하고 맞춤 상품 받기',
+                      style: AppText.of(
+                        AppFontSize.body,
+                        weight: W.semibold,
+                        color: AppColors.sub,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final days = extra.daysToBirthday(now);
+    return Pressable(
+      onTap: open,
+      color: AppColors.bg,
+      radius: AppRadius.card,
+      padding: const EdgeInsets.all(AppSpace.s14),
+      child: Row(
+        children: [
+          OurPetAvatar(
+            kind: pet.kind,
+            photoPath: extra.photoPath,
+            size: _petCircleSmSize,
+          ),
+          const SizedBox(width: AppSpace.s14),
+          Expanded(
+            child: TitleSub(
+              title: pet.name ?? '우리 아이',
+              sub: days == null
+                  ? '생일을 알려 주시면 챙겨 드려요'
+                  : days == 0
+                  ? '오늘 생일이에요!'
+                  : '생일까지 $days일',
+              titleStyle: AppText.of(AppFontSize.bodyLarge, weight: W.heavy),
+              gap: 0,
+            ),
+          ),
+          const AppIcon(
+            AppIconData.chevronRight,
+            size: AppIconSize.sm,
+            color: AppColors.sub,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Pets extends StatelessWidget {
   const _Pets({required this.pet});
 
@@ -410,37 +495,7 @@ class _Pets extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpace.s10),
-        PlainTap(
-          onTap: () => showComingSoon(context),
-          child: DashedBorderBox(
-            child: SizedBox(
-              height: AppSize.listRow,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s18),
-                child: Row(
-                  children: [
-                    const AppIcon(
-                      AppIconData.plus,
-                      size: AppIconSize.md,
-                      color: AppColors.placeholder,
-                    ),
-                    const SizedBox(width: AppSpace.s8),
-                    Expanded(
-                      child: Text(
-                        '함께 사는 반려동물 등록하고 맞춤 상품 받기',
-                        style: AppText.of(
-                          AppFontSize.body,
-                          weight: W.semibold,
-                          color: AppColors.sub,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        const _OurPetCard(),
       ],
     );
   }

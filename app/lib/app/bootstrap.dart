@@ -13,6 +13,7 @@ import '../features/onboarding/data/consent_repository.dart';
 import '../firebase_options.dart';
 import 'app.dart';
 import 'gallery.dart';
+import '../features/my/application/our_pet.dart';
 
 /// 앱 시작 시 한 번 실행되는 초기화.
 ///
@@ -51,13 +52,17 @@ Future<void> bootstrap() async {
 
   // 로그인·온보딩 상태는 기기에 저장해 다시 열어도 유지한다
   // 둘러보기는 새로 열 때마다 홈부터 같은 예시로 보여 준다 (기기에 저장하지 않음)
-  final SessionStore store = Env.demo
+  final prefs = Env.demo ? null : await SharedPreferences.getInstance();
+  final SessionStore store = prefs == null
       ? MemorySessionStore(const SessionState(loggedIn: true, onboarded: true))
-      : PrefsSessionStore(await SharedPreferences.getInstance());
+      : PrefsSessionStore(prefs);
   runApp(
     ProviderScope(
       overrides: [
         sessionStoreProvider.overrideWithValue(store),
+        // 우리 아이 사진·생일은 이 기기에만 둔다
+        if (prefs != null)
+          ourPetStoreProvider.overrideWithValue(PrefsOurPetStore(prefs)),
         // 온보딩을 마쳤는지는 서버의 필수 약관 동의 기록으로 판단한다
         serverOnboardedProvider.overrideWith(
           (ref) => ref.watch(consentRepositoryProvider)?.hasRequired,
