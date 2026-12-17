@@ -77,7 +77,10 @@ class SettingsScreen extends ConsumerWidget {
             SettingsRow(title: '로그아웃', onTap: logout),
             const SizedBox(height: AppSpace.s24),
             Center(
-              child: TextLink('탈퇴하기', onTap: () => showComingSoon(context)),
+              child: TextLink(
+                '탈퇴하기',
+                onTap: () => context.push(AppRoutes.withdraw),
+              ),
             ),
             const SizedBox(height: AppSpace.s40),
           ],
