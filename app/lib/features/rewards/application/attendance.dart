@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../data/attendance_repository.dart';
+import '../../pet/application/decor.dart';
 
 export 'reward_rules.dart';
 
@@ -100,14 +101,22 @@ class AttendanceController extends Notifier<AttendanceState> {
   }
 
   /// 서버에 보내고, 실패하면 서버 값으로 다시 맞춘다 (화면은 먼저 바뀐다)
-  void _sync({required bool protect}) {
+  /// 이번 달 20일째면 출석이 서버에 남은 뒤 꾸미기 선물을 받는다 (서버가 출석 일수를 확인한다)
+  void _sync({required bool protect, required bool claimMonthly}) {
     final repo = ref.read(attendanceRepositoryProvider);
     if (repo == null) return;
     unawaited(
-      repo.checkIn(protect: protect).then<void>((_) {}).catchError((Object e) {
-        debugPrint('[attendance] 서버 저장 실패: $e');
-        ref.invalidate(remoteAttendanceProvider);
-      }),
+      repo
+          .checkIn(protect: protect)
+          .then<void>((_) {
+            if (claimMonthly) {
+              syncDecor(ref, (decor) => decor.claimMonthly());
+            }
+          })
+          .catchError((Object e) {
+            debugPrint('[attendance] 서버 저장 실패: $e');
+            ref.invalidate(remoteAttendanceProvider);
+          }),
     );
   }
 
@@ -132,15 +141,15 @@ class AttendanceController extends Notifier<AttendanceState> {
       lastProtectedAt: protected ? at : state.lastProtectedAt,
       protectedToday: protected,
     );
-    _sync(protect: protected);
+    // 이번 달 출석 날 수 (20일이면 꾸미기 아이템 선물)
+    final monthlyGift = ref.read(monthlyAttendanceProvider.notifier).record();
+    _sync(protect: protected, claimMonthly: monthlyGift != null);
     final wallet = ref.read(walletProvider.notifier)
       ..earn(
         points: attendancePoints,
         food: attendanceFood,
         title: PointTitle.attendance,
       );
-    // 이번 달 출석 날 수 (20일이면 꾸미기 아이템 선물)
-    ref.read(monthlyAttendanceProvider.notifier).record();
     if (streak % attendanceCycle == 0) {
       wallet.earn(
         points: attendanceGiftPoints,

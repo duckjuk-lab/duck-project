@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import 'decor.dart';
 import '../../rewards/data/attendance_repository.dart';
+import '../data/decor_repository.dart';
 
 /// 꾸미기 보상 (기획서 3-5 오늘 상자 7일 연속, 3-11 월간 출석 보상).
 /// 포인트·먹이를 새로 주지 않고 꾸미기 아이템으로 준다 (돈 안 드는 보상).
@@ -31,8 +32,18 @@ class TodayBoxStreak {
 }
 
 class TodayBoxStreakController extends Notifier<TodayBoxStreak> {
+  /// 서버에 남은 연속 기록 (서버 없이 볼 때는 0일)
   @override
-  TodayBoxStreak build() => const TodayBoxStreak();
+  TodayBoxStreak build() {
+    if (ref.watch(decorRepositoryProvider) == null) {
+      return const TodayBoxStreak();
+    }
+    final r = ref.watch(remoteDecorProvider).value;
+    return TodayBoxStreak(
+      days: r?.boxStreak ?? 0,
+      lastOpenedOn: r?.boxOpenedOn,
+    );
+  }
 
   /// 오늘 상자를 열었다. 7일째면 아이템을 선물하고 돌려준다.
   DecorItem? record() {

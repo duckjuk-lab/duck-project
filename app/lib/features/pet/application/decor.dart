@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 
+import 'dart:async';
+
+import '../data/decor_repository.dart';
+
 /// 꾸미기 (기획서 3-2 꾸미기 상점, 운영 기획 5).
 ///
 /// 개발 제안 (논의 필요):
@@ -161,12 +165,22 @@ class PrefsDecorStore implements DecorStore {
 final decorStoreProvider = Provider<DecorStore>((ref) => MemoryDecorStore());
 
 class DecorController extends Notifier<DecorState> {
+  /// 서버가 있으면 서버 기록, 없으면 이 기기(둘러보기·테스트는 예시)
   @override
-  DecorState build() => ref.watch(decorStoreProvider).load();
+  DecorState build() {
+    if (ref.watch(decorRepositoryProvider) == null) {
+      return ref.watch(decorStoreProvider).load();
+    }
+    return ref.watch(remoteDecorProvider).value?.decor ?? const DecorState();
+  }
 
+  bool get _server => ref.read(decorRepositoryProvider) != null;
+
+  /// 화면을 먼저 바꾼다. 서버가 없으면 이 기기에 남긴다.
+  /// 서버가 있으면 조각·선물은 서버가 오늘 상자·출석 때 함께 센다 ([syncDecor]).
   void _set(DecorState next) {
     state = next;
-    ref.read(decorStoreProvider).save(next);
+    if (!_server) ref.read(decorStoreProvider).save(next);
   }
 
   /// 조각으로 산다. 조각이 모자라거나 이미 있으면 false. 사면 바로 걸친다.
@@ -179,6 +193,7 @@ class DecorController extends Notifier<DecorState> {
         equipped: {...state.equipped, item.slot: item},
       ),
     );
+    syncDecor(ref, (repo) => repo.buy(item));
     return true;
   }
 
@@ -192,6 +207,8 @@ class DecorController extends Notifier<DecorState> {
       next[item.slot] = item;
     }
     _set(state.copyWith(equipped: next));
+    final on = next[item.slot] == item;
+    syncDecor(ref, (repo) => repo.equip(item, on: on));
   }
 
   void addPieces(int n) => _set(state.copyWith(pieces: state.pieces + n));
@@ -209,6 +226,18 @@ class DecorController extends Notifier<DecorState> {
     _set(state.copyWith(owned: {...state.owned, left.first}));
     return left.first;
   }
+}
+
+/// 서버에 보내고, 실패하면 서버 값으로 다시 맞춘다
+void syncDecor(Ref ref, Future<void> Function(DecorRepository repo) send) {
+  final repo = ref.read(decorRepositoryProvider);
+  if (repo == null) return;
+  unawaited(
+    send(repo).catchError((Object e) {
+      debugPrint('[decor] 서버 저장 실패: $e');
+      ref.invalidate(remoteDecorProvider);
+    }),
+  );
 }
 
 /// 아이템을 다 가졌을 때 선물 대신 주는 조각
