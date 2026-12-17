@@ -8,6 +8,10 @@ import '../../rewards/application/wallet.dart';
 import '../../rewards/application/reward_rules.dart';
 import '../../rewards/data/wallet_repository.dart';
 
+import 'dart:async';
+
+import '../data/redemption_repository.dart';
+
 /// 교환 상품 (시안 예시). 실제로는 reward_products 테이블에서 온다.
 class Product {
   const Product({
@@ -225,14 +229,114 @@ class CouponState {
   final bool verified;
 }
 
+/// 교환 신청이 안 된 까닭
+enum ExchangeError {
+  /// 교환에 쓸 수 있는 포인트가 모자라다
+  notEnough,
+
+  /// 서버에 닿지 못했다 (잠시 뒤 다시)
+  failed,
+}
+
+typedef ExchangeResult = ({Delivery? delivery, ExchangeError? error});
+
 class CouponController extends Notifier<CouponState> {
   @override
   CouponState build() {
-    // 서버 회원에게는 시안 예시를 보이지 않는다 (교환 서버 연동 전이라 빈 기프티콘함)
+    // 서버 회원은 서버 교환 기록으로 채운다 (시안 예시는 둘러보기·테스트용)
     if (ref.read(walletRepositoryProvider) != null) {
-      return const CouponState(coupons: [], verified: false);
+      return _fromServer(ref.watch(remoteRedemptionsProvider).value ?? []);
     }
     return _sample();
+  }
+
+  CouponState _fromServer(List<RedemptionRecord> records) {
+    final coupons = <Coupon>[];
+    final deliveries = <Delivery>[];
+    for (final r in records) {
+      final product = productById(r.appId);
+      switch (r.status) {
+        case 'succeeded':
+          // 바코드·유효기간은 공급사 연동 때 서버에 남긴다. 지금은 발급 번호와 1년
+          coupons.add(
+            Coupon(
+              id: r.id,
+              product: product,
+              barcode: r.providerRef ?? '',
+              validUntil: r.createdAt.add(const Duration(days: 365)),
+            ),
+          );
+        default:
+          deliveries.add(
+            Delivery(
+              id: r.id,
+              product: product,
+              requestedAt: r.createdAt,
+              deliverBy: addBusinessDays(r.createdAt, deliveryBusinessDays),
+              // 실패하면 서버가 포인트를 돌려준다
+              status: r.status == 'failed'
+                  ? DeliveryStatus.needsReview
+                  : DeliveryStatus.preparing,
+            ),
+          );
+      }
+    }
+    return CouponState(
+      coupons: coupons,
+      deliveries: deliveries,
+      verified: records.isNotEmpty,
+    );
+  }
+
+  /// 교환 신청. 서버가 있으면 서버(request_redemption)가 포인트를 빼고 기록을 남긴다.
+  /// 서버가 없으면 [exchange] 와 같다.
+  Future<ExchangeResult> request(
+    Product product, {
+    bool nextDay = false,
+  }) async {
+    final repo = ref.read(redemptionRepositoryProvider);
+    if (repo == null || ref.read(walletRepositoryProvider) == null) {
+      final d = exchange(product, nextDay: nextDay);
+      return (delivery: d, error: d == null ? ExchangeError.notEnough : null);
+    }
+    final wallet = ref.read(walletProvider.notifier);
+    if (wallet.exchangeablePoints < product.price) {
+      return (delivery: null, error: ExchangeError.notEnough);
+    }
+    final String id;
+    try {
+      id = await repo.requestByAppId(
+        product.id,
+        RedemptionRepository.newIdempotencyKey(),
+      );
+    } catch (e) {
+      debugPrint('[redemption] 교환 신청 실패: $e');
+      unawaited(wallet.refresh());
+      return (
+        delivery: null,
+        error: '$e'.contains('insufficient_balance')
+            ? ExchangeError.notEnough
+            : ExchangeError.failed,
+      );
+    }
+    final now = ref.read(clockProvider)();
+    final delivery = Delivery(
+      id: id,
+      product: product,
+      requestedAt: now,
+      deliverBy: addBusinessDays(now, deliveryBusinessDays + (nextDay ? 1 : 0)),
+    );
+    if (ref.mounted) {
+      state = CouponState(
+        coupons: state.coupons,
+        deliveries: [delivery, ...state.deliveries],
+        verified: true,
+      );
+    }
+    // 서버 잔액·기록으로 다시 맞춘다
+    unawaited(wallet.refresh());
+    ref.invalidate(remoteRedemptionsProvider);
+    return (delivery: delivery, error: null);
   }
 
   CouponState _sample() => CouponState(

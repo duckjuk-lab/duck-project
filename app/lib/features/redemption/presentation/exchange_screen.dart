@@ -26,7 +26,9 @@ class ExchangeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final product = productById(productId);
-    final points = ref.watch(walletProvider.select((w) => w.points));
+    ref.watch(walletProvider.select((w) => w.points));
+    // 교환에는 서버 잔액만 쓴다 (광고·퀴즈 포인트는 광고 확인 뒤)
+    final points = ref.read(walletProvider.notifier).exchangeablePoints;
     final verified = ref.watch(couponProvider.select((c) => c.verified));
     final after = points - product.price;
     final enough = after >= 0;
@@ -54,10 +56,20 @@ class ExchangeScreen extends ConsumerWidget {
       );
       if (!ok || !context.mounted) return;
       // 본인인증은 인증 연동 때 붙인다. 지금은 바로 교환 신청.
-      final delivery = ref
+      final result = await ref
           .read(couponProvider.notifier)
-          .exchange(product, nextDay: closedToday);
-      if (delivery == null) return;
+          .request(product, nextDay: closedToday);
+      if (!context.mounted) return;
+      final delivery = result.delivery;
+      if (delivery == null) {
+        showToast(
+          context,
+          result.error == ExchangeError.failed
+              ? '교환 신청을 못 했어요. 잠시 뒤 다시 해 주세요'
+              : '교환할 수 있는 포인트가 모자라요',
+        );
+        return;
+      }
       ref.read(goalProvider.notifier).exchanged(product.id);
       rewardHaptic();
       final by = delivery.deliverBy;

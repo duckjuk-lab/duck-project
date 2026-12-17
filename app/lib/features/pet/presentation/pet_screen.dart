@@ -23,6 +23,7 @@ import '../application/affection.dart';
 import '../../../app/router.dart';
 import '../../my/application/our_pet.dart';
 import '../application/decor.dart';
+import '../application/steps.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerStatefulWidget {
@@ -490,7 +491,11 @@ class _RoomState extends ConsumerState<_Room> {
                         ),
                         const SizedBox(width: AppSpace.s8),
                         Text(
-                          hoursAgo < 1 ? '방금 먹음' : '$hoursAgo시간 전에 먹음',
+                          pet.neverFed
+                              ? '아직 안 먹었어요'
+                              : hoursAgo < 1
+                              ? '방금 먹음'
+                              : '$hoursAgo시간 전에 먹음',
                           style: AppText.of(
                             AppFontSize.caption2,
                             weight: W.bold,
@@ -910,6 +915,15 @@ class _Missions extends ConsumerWidget {
           weight: W.bold,
           color: AppColors.sub,
         ),
+      );
+    }
+    if (!m.done && ref.watch(stepsProvider.select((s) => s.canConnect))) {
+      // 걸음 기록을 읽으려면 헬스 커넥트 허락이 필요하다
+      return SmallPrimaryButton(
+        label: '걸음 연결',
+        height: _claimButtonHeight,
+        horizontalPadding: 12,
+        onTap: () => ref.read(stepsProvider.notifier).connect(),
       );
     }
     if (m.done) {

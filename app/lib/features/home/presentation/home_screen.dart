@@ -30,6 +30,7 @@ import '../../rewards/application/roulette.dart';
 import '../../rewards/application/wallet.dart';
 import '../../rewards/presentation/watch_ad.dart';
 import '../../rewards/application/rewarded_ad.dart';
+import '../../pet/application/steps.dart';
 
 /// 홈 (시안 Main)
 class HomeScreen extends StatelessWidget {
@@ -664,8 +665,9 @@ class _TodayFoodCard extends ConsumerWidget {
             emoji: EmojiAsset.personWalking,
             tile: AppColors.tileMint,
             title: '걸음 수',
-            sub:
-                '${formatNumber(stepGoal)}보면 먹이 $stepFood개 · 지금 ${formatNumber(steps)}걸음',
+            sub: ref.watch(stepsProvider.select((s) => s.canConnect))
+                ? '걸음 수를 연결하면 ${formatNumber(stepGoal)}보에 먹이 $stepFood개'
+                : '${formatNumber(stepGoal)}보면 먹이 $stepFood개 · 지금 ${formatNumber(steps)}걸음',
             showDivider: false,
             onTap: () => context.go(AppRoutes.pet),
           ),
