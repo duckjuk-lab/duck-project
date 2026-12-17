@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/design/app_icon.dart';
-import '../../../core/design/emoji.dart';
 import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
@@ -20,6 +19,7 @@ import '../../review/application/review_prompt.dart';
 import '../application/rewarded_ad.dart';
 import 'watch_ad.dart';
 import '../../pet/application/decor_rewards.dart';
+import '../../pet/presentation/cheering_pet.dart';
 
 /// 출석 결과 (시안 Reward)
 class AttendanceRewardScreen extends ConsumerWidget {
@@ -153,10 +153,10 @@ class AttendanceRewardScreen extends ConsumerWidget {
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(AppRadius.cardLg),
                 ),
-                child: Emoji(
-                  pet.species.face,
+                child: CheeringPet(
+                  species: pet.species,
+                  name: pet.name,
                   size: _petEmojiSize,
-                  semanticLabel: pet.name,
                 ),
               ),
             ],
