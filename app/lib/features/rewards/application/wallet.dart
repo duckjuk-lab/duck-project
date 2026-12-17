@@ -335,6 +335,10 @@ class WalletController extends Notifier<WalletState> {
     }
   }
 
+  /// 교환에 쓸 수 있는 포인트: 서버 잔액만 (기기에만 있는 포인트는 광고 검증 뒤에 쓸 수 있다)
+  int get exchangeablePoints =>
+      state.points - _pending.fold(0, (s, e) => s + e.points);
+
   /// 이 기기에만 있는 적립 합계 (모은 포인트에 더한다)
   int get pendingEarned =>
       _pending.where((e) => e.points > 0).fold(0, (s, e) => s + e.points);
