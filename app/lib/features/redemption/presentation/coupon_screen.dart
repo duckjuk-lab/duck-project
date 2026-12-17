@@ -8,6 +8,7 @@ import '../../../core/design/tokens.dart';
 import '../../../core/korean.dart';
 import '../../../core/design/widgets.dart';
 import '../application/catalog.dart';
+import 'gift_share.dart';
 import '../../review/presentation/ask_review.dart';
 import '../../review/application/review_prompt.dart';
 
@@ -41,6 +42,9 @@ class CouponScreen extends ConsumerWidget {
 
     final p = coupon.product;
     final until = coupon.validUntil;
+    final isFirst = ref.watch(
+      couponProvider.select((c) => c.firstCouponId == coupon.id),
+    );
 
     return FlowScaffold(
       title: '기프티콘',
@@ -54,6 +58,10 @@ class CouponScreen extends ConsumerWidget {
         ),
         child: Column(
           children: [
+            if (coupon.giftFrom != null) ...[
+              PetGiftBanner(petName: coupon.giftFrom!),
+              const SizedBox(height: AppSpace.s16),
+            ],
             Opacity(
               opacity: coupon.used ? 0.4 : 1,
               child: EmojiTile(
@@ -147,6 +155,13 @@ class CouponScreen extends ConsumerWidget {
                 leading: AppLeading.normal,
               ),
             ),
+            if (isFirst) ...[
+              const SizedBox(height: AppSpace.s14),
+              TextLink(
+                '첫 기프티콘 인증샷 공유하기',
+                onTap: () => showFirstGiftShare(context, coupon),
+              ),
+            ],
           ],
         ),
       ),

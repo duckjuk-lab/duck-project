@@ -5,6 +5,7 @@ import '../../../core/clock.dart';
 import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../rewards/application/wallet.dart';
+import '../../rewards/application/reward_rules.dart';
 
 /// 교환 상품 (시안 예시). 실제로는 reward_products 테이블에서 온다.
 class Product {
@@ -83,6 +84,17 @@ Product productById(String id) => sampleProducts.firstWhere(
   orElse: () => sampleProducts.first,
 );
 
+/// 펫을 다 키우면 받는 선물 (교환 목록에는 없다)
+const petGiftProduct = Product(
+  id: 'pet-gift',
+  name: '편의점 1,500원권',
+  category: '펫 선물',
+  price: petGiftWon,
+  emoji: EmojiAsset.convenienceStore,
+  tile: AppColors.primaryTint,
+  brand: '제휴 편의점',
+);
+
 /// 홈: 요즘 제일 많이 바꾸는 기프티콘
 final popularGifticons = [
   productById('iced-americano'),
@@ -104,6 +116,7 @@ class Coupon {
     required this.barcode,
     required this.validUntil,
     this.used = false,
+    this.giftFrom,
   });
 
   final String id;
@@ -111,6 +124,9 @@ class Coupon {
   final String barcode;
   final DateTime validUntil;
   final bool used;
+
+  /// 펫을 다 키워서 받은 선물이면 그 펫 이름 ("콩떡이 준 선물", 기획서 3-7)
+  final String? giftFrom;
 
   /// 만료까지 남은 날 (오늘 만료면 0, 지났으면 음수)
   int daysLeft(DateTime now) => DateTime(
@@ -134,6 +150,7 @@ class Coupon {
     barcode: barcode,
     validUntil: validUntil,
     used: true,
+    giftFrom: giftFrom,
   );
 }
 
@@ -197,6 +214,9 @@ class CouponState {
 
   final List<Coupon> coupons;
 
+  /// 처음 받은 기프티콘 (목록은 최근 것이 앞이라 맨 끝). 인증샷은 이것에만 연다.
+  String? get firstCouponId => coupons.isEmpty ? null : coupons.last.id;
+
   /// 발송 준비 중·확인이 더 필요한 교환 신청 (기프티콘함 맨 위)
   final List<Delivery> deliveries;
 
@@ -213,6 +233,14 @@ class CouponController extends Notifier<CouponState> {
         product: productById('iced-americano'),
         barcode: '1234 5678 9012',
         validUntil: DateTime(2027, 12, 8),
+      ),
+      // 시안 예시: 펫을 다 키워서 받은 선물
+      Coupon(
+        id: 'sample-pet-gift',
+        product: petGiftProduct,
+        barcode: '9012 3456 7890',
+        validUntil: DateTime(2027, 11, 30),
+        giftFrom: '콩떡',
       ),
       // 시안 예시: 곧 만료되는 기프티콘 (D-n 배지)
       Coupon(
