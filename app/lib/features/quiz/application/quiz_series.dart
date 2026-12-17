@@ -2,6 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/quiz_series_repository.dart';
+
 /// 퀴즈 시리즈 (기획서 3-9): 주제별 10문제 연재, 하루 1문제, 연속 정답 기록.
 ///
 /// 개발 제안 (논의 필요):
@@ -165,14 +171,18 @@ class SeriesController extends Notifier<SeriesProgress> {
 
   QuizSeries get series => seriesById(id);
 
-  /// 서버 연동 전 예시: 어제까지 2문제를 맞혔다
+  /// 서버에 남은 진행. 서버 없이 볼 때는 예시(어제까지 2문제를 맞혔다).
   @override
   SeriesProgress build() {
-    final now = ref.read(clockProvider)();
-    return SeriesProgress(
-      results: const [true, true],
-      lastAnsweredOn: now.subtract(const Duration(days: 1)),
-    );
+    if (ref.watch(quizSeriesRepositoryProvider) == null) {
+      final now = ref.read(clockProvider)();
+      return SeriesProgress(
+        results: const [true, true],
+        lastAnsweredOn: now.subtract(const Duration(days: 1)),
+      );
+    }
+    return ref.watch(remoteSeriesProgressProvider(id)).value ??
+        const SeriesProgress();
   }
 
   /// 오늘 문제를 풀 수 있는지 (하루 1문제, 다 풀면 끝)
@@ -190,6 +200,16 @@ class SeriesController extends Notifier<SeriesProgress> {
       lastAnsweredOn: now,
       selected: index,
     );
+    final repo = ref.read(quizSeriesRepositoryProvider);
+    if (repo != null) {
+      unawaited(
+        repo.answer(id, correct: correct).catchError((Object e) {
+          // 서버가 거절하면(이미 풀었음 등) 서버 값으로 다시 맞춘다
+          debugPrint('[quiz-series] 서버 저장 실패: $e');
+          ref.invalidate(remoteSeriesProgressProvider(id));
+        }),
+      );
+    }
     return correct;
   }
 }
