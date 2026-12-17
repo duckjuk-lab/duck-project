@@ -509,6 +509,19 @@ void main() {
     expect(find.text('약 17P'), findsOneWidget);
   });
 
+  testWidgets('MY에 나의 기록, 펫 탭 목표 카드에 오늘 먹인 양', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, 'MY');
+    expect(find.bySemanticsLabel('함께한 날 24일'), findsOneWidget);
+    expect(find.bySemanticsLabel('모은 포인트 17,680P'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^받은 기프티콘 \d+개$')), findsOneWidget);
+
+    await _tap(tester, '펫');
+    expect(find.text('오늘 먹인 양'), findsOneWidget);
+    expect(find.text('3개'), findsOneWidget);
+    expect(find.text('어제는 98개'), findsOneWidget);
+  });
+
   testWidgets('홈에서 펫이 먼저 오늘의 한 줄을 건넨다', (tester) async {
     await _pumpApp(tester);
     final container = ProviderScope.containerOf(
