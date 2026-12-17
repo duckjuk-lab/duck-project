@@ -6,12 +6,15 @@ plugins {
 
 android {
     namespace = "com.duckjuk.dukbune"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 이 37 이상으로 빌드하라고 한다 (targetSdk 는 그대로)
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // 밥 시간 알림(flutter_local_notifications) 예약에 필요하다
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -46,4 +49,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

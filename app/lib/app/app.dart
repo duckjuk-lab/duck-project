@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'phone_frame.dart';
 import 'router.dart';
 import 'theme.dart';
+import '../core/notifications/meal_reminders.dart';
 
 /// 앱 화면 크기를 고정할 때 (화면 모음에서 작은 폰으로 그릴 때). null 이면 기기 크기.
 final appViewSizeProvider = Provider<Size?>((ref) => null);
@@ -19,6 +20,8 @@ class DuckApp extends ConsumerWidget {
     final viewSize = ref.watch(appViewSizeProvider);
     final quietUrl = viewSize != null || ref.watch(appQuietUrlProvider);
     final router = ref.watch(routerProvider);
+    // 밥 시간 알림을 지금 상태에 맞게 다시 예약한다
+    ref.watch(mealReminderSyncProvider);
     return MaterialApp.router(
       title: '덕분에',
       theme: buildAppTheme(),

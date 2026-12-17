@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../onboarding/application/onboarding.dart';
 
@@ -20,7 +21,7 @@ enum PushKind {
   benefit('혜택 소식', '새 미션, 제휴 상품 소식 (광고성 정보)'),
 
   // 밥 시간 알림 (기획서 3-5, #17): 끼니마다 따로 켜고 끈다
-  mealBreakfast('아침밥', '아침 7시, 아직 안 먹었으면 알려드려요', meal: true),
+  mealBreakfast('아침밥', '아침 8시, 아직 안 먹었으면 알려드려요', meal: true),
   mealLunch('점심밥', '점심 11시, 아직 안 먹었으면 알려드려요', meal: true),
   mealDinner('저녁밥', '저녁 6시, 아직 안 먹었으면 알려드려요', meal: true);
 
@@ -40,10 +41,60 @@ enum PushKind {
   final bool locked;
 }
 
-/// 알림 설정 (기기 로컬 상태. 서버 연동 시 프로필에 저장)
+/// 알림 설정을 남기는 곳 (이 휴대폰). 저장한 적 없으면 null.
+abstract class NotificationPrefsStore {
+  Set<PushKind>? load();
+  Future<void> save(Set<PushKind> kinds);
+}
+
+class MemoryNotificationPrefsStore implements NotificationPrefsStore {
+  Set<PushKind>? _kinds;
+
+  @override
+  Set<PushKind>? load() => _kinds;
+
+  @override
+  Future<void> save(Set<PushKind> kinds) async => _kinds = kinds;
+}
+
+class PrefsNotificationPrefsStore implements NotificationPrefsStore {
+  PrefsNotificationPrefsStore(this._prefs);
+
+  final SharedPreferences _prefs;
+  static const _key = 'notification_prefs.on';
+
+  @override
+  Set<PushKind>? load() {
+    final names = _prefs.getStringList(_key);
+    if (names == null) return null;
+    return {
+      for (final k in PushKind.values)
+        if (names.contains(k.name)) k,
+    };
+  }
+
+  @override
+  Future<void> save(Set<PushKind> kinds) =>
+      _prefs.setStringList(_key, [for (final k in kinds) k.name]);
+}
+
+/// 앱 시작 때 기기 저장소로 바꾼다. 테스트·둘러보기는 메모리.
+final notificationPrefsStoreProvider = Provider<NotificationPrefsStore>(
+  (ref) => MemoryNotificationPrefsStore(),
+);
+
+/// 알림 설정 (이 휴대폰에 남긴다. 서버 푸시가 붙으면 프로필에도 저장)
 class NotificationPrefs extends Notifier<Set<PushKind>> {
   @override
   Set<PushKind> build() {
+    final saved = ref.read(notificationPrefsStoreProvider).load();
+    if (saved != null) {
+      return {
+        ...saved,
+        for (final k in PushKind.values)
+          if (k.locked) k,
+      };
+    }
     final agreedBenefit = ref
         .read(onboardingProvider)
         .agreed
@@ -68,6 +119,7 @@ class NotificationPrefs extends Notifier<Set<PushKind>> {
     final next = {...state};
     next.contains(kind) ? next.remove(kind) : next.add(kind);
     state = next;
+    ref.read(notificationPrefsStoreProvider).save(next);
   }
 }
 
