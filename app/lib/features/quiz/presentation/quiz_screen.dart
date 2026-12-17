@@ -106,17 +106,17 @@ class QuizScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpace.s22),
             for (var i = 0; i < quiz.options.length; i++) ...[
-              _Option(
+              QuizOption(
                 index: i,
                 label: quiz.options[i],
                 mark: !answered
-                    ? _Mark.none
+                    ? QuizMark.none
                     : i == state.selected
-                    ? (correct ? _Mark.right : _Mark.wrong)
+                    ? (correct ? QuizMark.right : QuizMark.wrong)
                     // 틀린 뒤 정답을 확인하면 정답 보기도 표시한다
                     : showAnswer && i == quiz.answerIndex
-                    ? _Mark.right
-                    : _Mark.none,
+                    ? QuizMark.right
+                    : QuizMark.none,
                 onTap: answered ? null : () => controller.answer(i),
               ),
               if (i < quiz.options.length - 1)
@@ -185,7 +185,7 @@ class QuizScreen extends ConsumerWidget {
   }
 }
 
-enum _Mark { none, right, wrong }
+enum QuizMark { none, right, wrong }
 
 /// "이 퀴즈 유익했어요" 한 번 누르기 (문제 품질 데이터)
 class _HelpfulChip extends StatelessWidget {
@@ -227,8 +227,9 @@ class _HelpfulChip extends StatelessWidget {
 /// 유익했어요 버튼 높이 (누르는 영역은 48로 넓어진다)
 const _helpfulHeight = 36.0;
 
-class _Option extends StatelessWidget {
-  const _Option({
+class QuizOption extends StatelessWidget {
+  const QuizOption({
+    super.key,
     required this.index,
     required this.label,
     required this.mark,
@@ -237,25 +238,25 @@ class _Option extends StatelessWidget {
 
   final int index;
   final String label;
-  final _Mark mark;
+  final QuizMark mark;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final (bg, border, textColor, weight) = switch (mark) {
-      _Mark.none => (
+      QuizMark.none => (
         AppColors.surface,
         Border.all(color: AppColors.border),
         AppColors.ink,
         W.regular,
       ),
-      _Mark.right => (
+      QuizMark.right => (
         AppColors.rightTint,
         Border.all(color: AppColors.success, width: AppStroke.selected),
         AppColors.rightText,
         W.heavy,
       ),
-      _Mark.wrong => (
+      QuizMark.wrong => (
         AppColors.wrongTint,
         Border.all(color: AppColors.wrong, width: AppStroke.selected),
         AppColors.wrongText,
@@ -264,7 +265,7 @@ class _Option extends StatelessWidget {
     };
 
     final badge = switch (mark) {
-      _Mark.none => Container(
+      QuizMark.none => Container(
         width: _markSize,
         height: _markSize,
         alignment: Alignment.center,
@@ -277,8 +278,8 @@ class _Option extends StatelessWidget {
           style: AppText.of(AppFontSize.caption, weight: W.heavy),
         ),
       ),
-      _Mark.right => _circleIcon(AppColors.success, AppIconData.check, 16),
-      _Mark.wrong => _circleIcon(AppColors.wrong, AppIconData.close, 14),
+      QuizMark.right => _circleIcon(AppColors.success, AppIconData.check, 16),
+      QuizMark.wrong => _circleIcon(AppColors.wrong, AppIconData.close, 14),
     };
 
     return Pressable(

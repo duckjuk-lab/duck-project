@@ -212,6 +212,7 @@ final gallerySections = [
     const GalleryEntry('포인트 충전소', AppRoutes.pointStation),
     GalleryEntry('오늘의 퀴즈', AppRoutes.quiz(QuizKind.daily)),
     GalleryEntry('브랜드 퀴즈', AppRoutes.quiz(QuizKind.brand)),
+    GalleryEntry('퀴즈 시리즈', AppRoutes.quizSeries('dog-basics')),
   ]),
   const GallerySection('펫', [
     GalleryEntry('단계 업', AppRoutes.petStageUp),

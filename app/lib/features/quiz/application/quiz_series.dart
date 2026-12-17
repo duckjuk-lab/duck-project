@@ -1,0 +1,200 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/clock.dart';
+
+/// 퀴즈 시리즈 (기획서 3-9): 주제별 10문제 연재, 하루 1문제, 연속 정답 기록.
+///
+/// 개발 제안 (논의 필요):
+/// - 포인트·먹이를 주지 않는다. 보상은 진행도와 연속 정답 기록 (돈 안 드는 보상, 기획서 원칙 2).
+/// - 하루 1문제씩 열린다 (내일 또 올 이유). 오늘의 퀴즈와 따로 센다.
+/// - 건강·의학 문제는 넣지 않는다 (출처 규칙). 행동·품종·몸 구조 상식만.
+class SeriesQuestion {
+  const SeriesQuestion(
+    this.question,
+    this.options,
+    this.answerIndex,
+    this.explanation,
+  );
+
+  final String question;
+  final List<String> options;
+  final int answerIndex;
+
+  /// 60자 안의 해설
+  final String explanation;
+}
+
+class QuizSeries {
+  const QuizSeries({
+    required this.id,
+    required this.title,
+    required this.questions,
+  });
+
+  final String id;
+  final String title;
+  final List<SeriesQuestion> questions;
+}
+
+/// 첫 시리즈: 강아지 상식 10문제 (문구 초안, 검토 필요)
+const dogBasicsSeries = QuizSeries(
+  id: 'dog-basics',
+  title: '강아지 상식',
+  questions: [
+    SeriesQuestion(
+      '강아지 코의 주름 무늬는\n사람의 무엇처럼 개마다 다를까요?',
+      ['지문', '목소리', '머리카락'],
+      0,
+      '코 주름 무늬(비문)는 개마다 달라서 지문처럼 쓸 수 있어요.',
+    ),
+    SeriesQuestion(
+      '강아지가 꼬리를 흔드는 건\n어떤 뜻일까요?',
+      ['언제나 기쁘다는 뜻', '기분에 따라 뜻이 달라요', '추울 때만 흔들어요'],
+      1,
+      '꼬리 높이와 흔드는 모양에 따라 반가움·긴장 등 뜻이 달라요.',
+    ),
+    SeriesQuestion(
+      '강아지 땀샘이 가장 많은 곳은\n어디일까요?',
+      ['등', '귀', '발바닥'],
+      2,
+      '땀은 주로 발바닥으로 나고, 더위는 헥헥거리며 식혀요.',
+    ),
+    SeriesQuestion(
+      '강아지가 사람보다\n훨씬 잘 듣는 소리는?',
+      ['아주 높은 소리', '아주 낮은 소리', '사람과 똑같아요'],
+      0,
+      '강아지는 사람이 못 듣는 높은 소리까지 들을 수 있어요.',
+    ),
+    SeriesQuestion(
+      '갓 태어난 강아지는\n언제쯤 눈을 뜰까요?',
+      ['태어나자마자', '2주쯤 뒤', '두 달쯤 뒤'],
+      1,
+      '눈을 감고 태어나서 보통 열흘에서 2주쯤 지나 눈을 떠요.',
+    ),
+    SeriesQuestion(
+      '진돗개는 어느 나라에서\n온 개일까요?',
+      ['일본', '중국', '한국'],
+      2,
+      '진돗개는 전남 진도에서 온 한국 토종개예요.',
+    ),
+    SeriesQuestion(
+      '앞다리를 낮추고 엉덩이를 드는\n"플레이 바우" 자세의 뜻은?',
+      ['놀자는 신호', '졸리다는 신호', '배고프다는 신호'],
+      0,
+      '같이 놀자고 할 때 하는 대표적인 자세예요.',
+    ),
+    SeriesQuestion(
+      '다 자란 강아지의 이빨은\n보통 몇 개일까요?',
+      ['28개', '32개', '42개'],
+      2,
+      '어른 강아지는 보통 이빨이 42개로 사람(32개)보다 많아요.',
+    ),
+    SeriesQuestion(
+      '강아지 코에 있는 냄새 세포는\n사람과 비교하면?',
+      ['비슷해요', '수십 배 많아요', '더 적어요'],
+      1,
+      '냄새 세포가 사람보다 수십 배 많아 냄새를 아주 잘 맡아요.',
+    ),
+    SeriesQuestion(
+      '시베리안 허스키가\n원래 하던 일은?',
+      ['썰매 끌기', '양 몰기', '집 지키기'],
+      0,
+      '추운 시베리아에서 썰매를 끌던 개예요.',
+    ),
+  ],
+);
+
+/// 지금 있는 시리즈
+const quizSeriesList = [dogBasicsSeries];
+
+QuizSeries seriesById(String id) =>
+    quizSeriesList.firstWhere((s) => s.id == id, orElse: () => dogBasicsSeries);
+
+class SeriesProgress {
+  const SeriesProgress({
+    this.results = const [],
+    this.lastAnsweredOn,
+    this.selected,
+  });
+
+  /// 푼 문제마다 맞혔는지 (순서대로)
+  final List<bool> results;
+
+  /// 마지막으로 푼 날
+  final DateTime? lastAnsweredOn;
+
+  /// 오늘 푼 문제에서 고른 보기 (결과 화면용)
+  final int? selected;
+
+  int get solved => results.length;
+
+  /// 지금 이어지는 연속 정답
+  int get streak {
+    var n = 0;
+    for (final r in results.reversed) {
+      if (!r) break;
+      n++;
+    }
+    return n;
+  }
+
+  /// 가장 길었던 연속 정답
+  int get bestStreak {
+    var best = 0;
+    var n = 0;
+    for (final r in results) {
+      n = r ? n + 1 : 0;
+      if (n > best) best = n;
+    }
+    return best;
+  }
+
+  bool solvedOn(DateTime now) {
+    final d = lastAnsweredOn;
+    return d != null &&
+        d.year == now.year &&
+        d.month == now.month &&
+        d.day == now.day;
+  }
+}
+
+class SeriesController extends Notifier<SeriesProgress> {
+  SeriesController(this.id);
+
+  final String id;
+
+  QuizSeries get series => seriesById(id);
+
+  /// 서버 연동 전 예시: 어제까지 2문제를 맞혔다
+  @override
+  SeriesProgress build() {
+    final now = ref.read(clockProvider)();
+    return SeriesProgress(
+      results: const [true, true],
+      lastAnsweredOn: now.subtract(const Duration(days: 1)),
+    );
+  }
+
+  /// 오늘 문제를 풀 수 있는지 (하루 1문제, 다 풀면 끝)
+  bool canSolve(DateTime now) =>
+      state.solved < series.questions.length && !state.solvedOn(now);
+
+  /// 오늘 문제 답하기. 맞혔으면 true.
+  bool answer(int index) {
+    final now = ref.read(clockProvider)();
+    if (!canSolve(now)) return false;
+    final q = series.questions[state.solved];
+    final correct = index == q.answerIndex;
+    state = SeriesProgress(
+      results: [...state.results, correct],
+      lastAnsweredOn: now,
+      selected: index,
+    );
+    return correct;
+  }
+}
+
+final quizSeriesProvider =
+    NotifierProvider.family<SeriesController, SeriesProgress, String>(
+      SeriesController.new,
+    );

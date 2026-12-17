@@ -522,6 +522,22 @@ void main() {
     expect(find.text('어제는 98개'), findsOneWidget);
   });
 
+  testWidgets('혜택 탭에서 퀴즈 시리즈를 하루 한 문제씩 푼다', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, '혜택');
+    expect(find.text('강아지 상식 3/10'), findsOneWidget);
+    await _tap(tester, '강아지 상식 3/10');
+
+    expect(find.text('3번째 문제 · 연속 정답 2개'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('3번 발바닥'));
+    await tester.pumpAndSettle();
+    expect(find.text('정답이에요!'), findsOneWidget);
+    expect(find.text('내일 4번째 문제가 열려요'), findsOneWidget);
+
+    await _tap(tester, '확인');
+    expect(find.text('내일 다음 문제 · 연속 정답 3개'), findsOneWidget);
+  });
+
   testWidgets('홈에서 펫이 먼저 오늘의 한 줄을 건넨다', (tester) async {
     await _pumpApp(tester);
     final container = ProviderScope.containerOf(
