@@ -25,11 +25,31 @@ import '../../my/application/our_pet.dart';
 import '../application/decor.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
-class PetScreen extends ConsumerWidget {
+class PetScreen extends ConsumerStatefulWidget {
   const PetScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PetScreen> createState() => _PetScreenState();
+}
+
+class _PetScreenState extends ConsumerState<PetScreen> {
+  /// `걸음 보상` 버튼을 누르면 이 제목까지 내려간다
+  final _stepsKey = GlobalKey();
+
+  void _showSteps() {
+    final target = _stepsKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : AppDuration.sheetIn,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final pet = ref.watch(petProvider);
     return ColoredBox(
@@ -72,7 +92,7 @@ class PetScreen extends ConsumerWidget {
                         const SizedBox(height: AppSpace.s12),
                         const _AffectionRow(),
                         const SizedBox(height: AppSpace.s12),
-                        const _ActionButtons(),
+                        _ActionButtons(onSteps: _showSteps),
                       ],
                     ),
                   ),
@@ -101,6 +121,7 @@ class PetScreen extends ConsumerWidget {
                         // 걸음 수는 권한이 없는 사람도 있어 오늘 할 일과 따로 둔다
                         Text(
                           '걸음 보상',
+                          key: _stepsKey,
                           style: AppText.of(
                             AppFontSize.title2,
                             weight: W.heavy,
@@ -602,7 +623,10 @@ class _AffectionRow extends ConsumerWidget {
 const _hearts = 5;
 
 class _ActionButtons extends ConsumerWidget {
-  const _ActionButtons();
+  const _ActionButtons({required this.onSteps});
+
+  /// 걸음 보상 칸으로 내려간다
+  final VoidCallback onSteps;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -619,7 +643,7 @@ class _ActionButtons extends ConsumerWidget {
         Expanded(
           flex: 10,
           child: Pressable(
-            onTap: onTap ?? () => showComingSoon(context),
+            onTap: onTap,
             height: _actionHeight,
             radius: AppRadius.buttonLg,
             color: AppColors.surface,
@@ -689,7 +713,7 @@ class _ActionButtons extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: AppSpace.s10),
-        whiteButton(EmojiAsset.personWalking, '걸음 보상'),
+        whiteButton(EmojiAsset.personWalking, '걸음 보상', onTap: onSteps),
         const SizedBox(width: AppSpace.s10),
         whiteButton(
           EmojiAsset.tShirt,

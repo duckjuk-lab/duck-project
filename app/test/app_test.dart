@@ -469,6 +469,17 @@ void main() {
     expect(find.bySemanticsLabel('뼈다귀 장난감'), findsOneWidget);
   });
 
+  testWidgets('펫 탭 걸음 보상 버튼은 걸음 보상 칸으로 내려간다', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('펫'));
+    await tester.pumpAndSettle();
+    final heading = find.text('걸음 보상').last;
+    expect(tester.getTopLeft(heading).dy, greaterThan(844));
+    await tester.tap(find.text('걸음 보상').first);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(heading).dy, lessThan(844 / 2));
+  });
+
   testWidgets('먹이가 없으면 모으는 방법을 알려준다', (tester) async {
     await _pumpApp(tester);
 
