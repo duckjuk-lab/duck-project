@@ -349,7 +349,9 @@ void main() {
     // 곧 만료되는 기프티콘이 있으면 MY 에서 바로 보인다
     expect(find.text('곧 만료 1개'), findsOneWidget);
     await _tap(tester, '기프티콘함');
-    expect(find.text('사용 가능 2'), findsOneWidget);
+    expect(find.text('사용 가능 3'), findsOneWidget);
+    // 펫을 다 키워서 받은 기프티콘은 펫 이름을 붙여 보여 준다
+    expect(find.text('콩떡이 준 선물'), findsOneWidget);
     // 곧 만료되는 기프티콘이 맨 위에 배지와 함께
     expect(find.text('D-3'), findsOneWidget);
     await _tap(tester, '사용 완료');
