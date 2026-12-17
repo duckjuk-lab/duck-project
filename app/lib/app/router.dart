@@ -70,6 +70,9 @@ abstract final class AppRoutes {
   static const coupons = '/coupons';
   static const points = '/points';
   static const products = '/products';
+
+  /// 지금 바꿀 수 있는 상품만 보는 목록
+  static const affordableProducts = '/products?filter=affordable';
   static const inbox = '/inbox';
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
@@ -262,7 +265,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.products,
-        builder: (context, state) => const ProductsScreen(),
+        builder: (context, state) => ProductsScreen(
+          affordableOnly: state.uri.queryParameters['filter'] == 'affordable',
+        ),
       ),
       GoRoute(
         path: AppRoutes.inbox,

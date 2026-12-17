@@ -90,6 +90,11 @@ class _LowWallet extends WalletController {
   WalletState build() => super.build().copyWith(points: 1000);
 }
 
+class _MidWallet extends WalletController {
+  @override
+  WalletState build() => super.build().copyWith(points: 5000);
+}
+
 /// 온보딩까지 마친 사용자
 const _onboarded = SessionState(loggedIn: true, onboarded: true);
 
@@ -470,6 +475,38 @@ void main() {
 
     await _tap(tester, '펫보험 무료 견적 받기');
     expect(find.text('참여하고 4,200P 받기'), findsOneWidget);
+  });
+
+  testWidgets('소멸 전에 바꾸기는 지금 바꿀 수 있는 상품만 보여 준다', (tester) async {
+    await _pumpApp(
+      tester,
+      overrides: [walletProvider.overrideWith(_MidWallet.new)],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DuckApp)),
+    );
+    unawaited(container.read(routerProvider).push(AppRoutes.points));
+    await tester.pumpAndSettle();
+    // 이번 달 적립·사용 합계 (12월 9일 기준 샘플 내역: 적립 3,009P, 사용 5,200P)
+    expect(find.text('12월 적립 +3,009P · 사용 −5,200P'), findsOneWidget);
+
+    await _tap(tester, '소멸 전에 바꾸기');
+    // 5,000P: 아메리카노(4,700)·편의점 3천원권(3,000)·5천원권(5,000)만
+    expect(find.text('아이스 아메리카노 T'), findsOneWidget);
+    expect(find.text('편의점 5천원권'), findsOneWidget);
+    expect(find.text('카페 라떼 T'), findsNothing);
+    expect(find.text('모바일 상품권 1만원'), findsNothing);
+
+    await _tap(tester, '전체');
+    expect(find.text('카페 라떼 T'), findsOneWidget);
+  });
+
+  testWidgets('혜택 탭 맨 위에 오늘 받은 포인트와 더 받을 수 있는 포인트', (tester) async {
+    await _pumpApp(tester);
+    await _tap(tester, '혜택');
+    // 샘플: 오늘 5P. 남은 것: 퀴즈 2개(2P) + 광고 7번 × 기대값 2P = 16P (출석은 아직 → +1P)
+    expect(find.text('5P'), findsWidgets);
+    expect(find.text('약 17P'), findsOneWidget);
   });
 
   testWidgets('홈에서 펫이 먼저 오늘의 한 줄을 건넨다', (tester) async {

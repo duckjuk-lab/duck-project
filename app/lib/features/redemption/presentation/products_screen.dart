@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../core/design/emoji.dart';
+import '../../../core/design/feedback.dart';
 import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
@@ -11,6 +13,9 @@ import '../application/catalog.dart';
 
 enum _Category {
   all('전체', ''),
+
+  /// 지금 포인트로 바로 바꿀 수 있는 것만 (확정안 3-8)
+  affordable('바꿀 수 있어요', ''),
   cafe('카페', '카페'),
   store('편의점', '편의점'),
   giftCard('상품권', '상품권');
@@ -22,20 +27,26 @@ enum _Category {
 
 /// 포인트로 바꿀 수 있는 상품 전체
 class ProductsScreen extends ConsumerStatefulWidget {
-  const ProductsScreen({super.key});
+  const ProductsScreen({super.key, this.affordableOnly = false});
+
+  /// "지금 바꿀 수 있어요" 필터를 켠 채로 연다 (소멸 전에 바꾸기)
+  final bool affordableOnly;
 
   @override
   ConsumerState<ProductsScreen> createState() => _ProductsScreenState();
 }
 
 class _ProductsScreenState extends ConsumerState<ProductsScreen> {
-  var _category = _Category.all;
+  late var _category = widget.affordableOnly
+      ? _Category.affordable
+      : _Category.all;
 
   @override
   Widget build(BuildContext context) {
     final points = ref.watch(walletProvider.select((w) => w.points));
     final products = sampleProducts
         .where((p) => p.category.contains(_category.keyword))
+        .where((p) => _category != _Category.affordable || p.price <= points)
         .toList();
 
     return FlowScaffold(
@@ -76,33 +87,46 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             onSelected: (c) => setState(() => _category = c),
           ),
           const SizedBox(height: AppSpace.s20),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: LayoutBuilder(
-              builder: (context, c) {
-                const gap = 12.0;
-                final w = (c.maxWidth - gap) / 2;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: 24,
-                  children: [
-                    for (final p in products)
-                      _ProductCard(
-                        product: p,
-                        width: w,
-                        shortBy: p.price - points,
-                      ),
-                  ],
-                );
-              },
+          if (products.isEmpty)
+            EmptyState(
+              emoji: EmojiAsset.moneyBag,
+              title: '아직 바로 바꿀 수 있는 상품이 없어요',
+              message: '가장 싼 상품까지 ${formatPoint(_cheapest - points)} 남았어요',
+              actionLabel: '포인트 모으러 가기',
+              onAction: () => context.go(AppRoutes.benefit),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  const gap = 12.0;
+                  final w = (c.maxWidth - gap) / 2;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: 24,
+                    children: [
+                      for (final p in products)
+                        _ProductCard(
+                          product: p,
+                          width: w,
+                          shortBy: p.price - points,
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
           const SizedBox(height: AppSpace.s40),
         ],
       ),
     );
   }
 }
+
+/// 가장 싼 상품 가격
+int get _cheapest =>
+    sampleProducts.map((p) => p.price).reduce((a, b) => a < b ? a : b);
 
 class _ProductCard extends StatelessWidget {
   const _ProductCard({

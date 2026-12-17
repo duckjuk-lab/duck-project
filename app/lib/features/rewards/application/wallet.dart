@@ -26,6 +26,17 @@ abstract final class PointTitle {
   static const exchange = '교환';
 }
 
+/// [now] 가 속한 달의 (적립 합계, 사용 합계). 사용은 양수로.
+(int, int) monthTotals(Iterable<PointEntry> entries, DateTime now) {
+  var earned = 0;
+  var spent = 0;
+  for (final e in entries) {
+    if (e.at.year != now.year || e.at.month != now.month) continue;
+    e.points > 0 ? earned += e.points : spent -= e.points;
+  }
+  return (earned, spent);
+}
+
 /// 포인트 내역 한 줄
 class PointEntry {
   const PointEntry({
@@ -56,6 +67,8 @@ class WalletState {
     required this.foodToday,
     this.expiringPoints = 0,
     this.expiringOn,
+    this.monthEarned = 0,
+    this.monthSpent = 0,
   });
 
   /// 서버 연동 전 첫 화면에 쓰는 빈 지갑
@@ -75,6 +88,12 @@ class WalletState {
   final int expiringPoints;
   final DateTime? expiringOn;
 
+  /// 이번 달 적립 합계 (확정안 3-4)
+  final int monthEarned;
+
+  /// 이번 달 사용 합계 (양수)
+  final int monthSpent;
+
   /// "OOP는 O월 O일에 사라져요" 안내를 보일지
   bool get hasExpiring => expiringPoints > 0 && expiringOn != null;
 
@@ -87,8 +106,12 @@ class WalletState {
     int? pointsToday,
     int? food,
     int? foodToday,
+    int? monthEarned,
+    int? monthSpent,
   }) {
     return WalletState(
+      monthEarned: monthEarned ?? this.monthEarned,
+      monthSpent: monthSpent ?? this.monthSpent,
       points: points ?? this.points,
       pointsToday: pointsToday ?? this.pointsToday,
       food: food ?? this.food,
@@ -128,6 +151,8 @@ class WalletController extends Notifier<WalletState> {
         food: snap.food,
         foodToday: snap.foodToday,
         history: snap.history,
+        monthEarned: snap.monthEarned,
+        monthSpent: snap.monthSpent,
       );
     } catch (e) {
       debugPrint('[wallet] 지갑을 읽지 못했어요: $e');
@@ -139,57 +164,66 @@ class WalletController extends Notifier<WalletState> {
     final today = DateTime(now.year, now.month, now.day, 9, 12);
     DateTime daysAgo(int d, int h, int m) =>
         DateTime(now.year, now.month, now.day - d, h, m);
+    final history = _sampleHistory(today, daysAgo);
+    final (earned, spent) = monthTotals(history, now);
     return WalletState(
+      monthEarned: earned,
+      monthSpent: spent,
+      history: history,
       points: 12480,
       pointsToday: 5,
       food: 12,
       foodToday: 6,
       expiringPoints: 320,
       expiringOn: DateTime(2027, 1, 31),
-      // 보상 규칙(reward_rules.dart)에 맞춘 샘플 내역 (오늘 +5P)
-      history: [
-        PointEntry(
-          at: today.add(const Duration(minutes: 40)),
-          title: PointTitle.adBonus,
-          points: 3,
-        ),
-        PointEntry(
-          at: today.add(const Duration(minutes: 22)),
-          title: PointTitle.quiz,
-          detail: '오늘의 퀴즈',
-          points: quizPoints,
-        ),
-        PointEntry(
-          at: today,
-          title: PointTitle.attendance,
-          points: attendancePoints,
-        ),
-        PointEntry(at: daysAgo(1, 21, 4), title: PointTitle.adBonus, points: 2),
-        PointEntry(
-          at: daysAgo(1, 8, 30),
-          title: PointTitle.attendance,
-          points: attendancePoints,
-        ),
-        PointEntry(
-          at: daysAgo(2, 19, 45),
-          title: PointTitle.exchange,
-          detail: '카페 라떼 T',
-          points: -5200,
-        ),
-        PointEntry(
-          at: daysAgo(2, 12, 10),
-          title: PointTitle.station,
-          detail: '펫보험 무료 견적 받기',
-          points: 3000,
-        ),
-        PointEntry(
-          at: daysAgo(2, 8, 2),
-          title: PointTitle.attendance,
-          points: attendancePoints,
-        ),
-      ],
     );
   }
+
+  // 보상 규칙(reward_rules.dart)에 맞춘 샘플 내역 (오늘 +5P)
+  List<PointEntry> _sampleHistory(
+    DateTime today,
+    DateTime Function(int, int, int) daysAgo,
+  ) => [
+    PointEntry(
+      at: today.add(const Duration(minutes: 40)),
+      title: PointTitle.adBonus,
+      points: 3,
+    ),
+    PointEntry(
+      at: today.add(const Duration(minutes: 22)),
+      title: PointTitle.quiz,
+      detail: '오늘의 퀴즈',
+      points: quizPoints,
+    ),
+    PointEntry(
+      at: today,
+      title: PointTitle.attendance,
+      points: attendancePoints,
+    ),
+    PointEntry(at: daysAgo(1, 21, 4), title: PointTitle.adBonus, points: 2),
+    PointEntry(
+      at: daysAgo(1, 8, 30),
+      title: PointTitle.attendance,
+      points: attendancePoints,
+    ),
+    PointEntry(
+      at: daysAgo(2, 19, 45),
+      title: PointTitle.exchange,
+      detail: '카페 라떼 T',
+      points: -5200,
+    ),
+    PointEntry(
+      at: daysAgo(2, 12, 10),
+      title: PointTitle.station,
+      detail: '펫보험 무료 견적 받기',
+      points: 3000,
+    ),
+    PointEntry(
+      at: daysAgo(2, 8, 2),
+      title: PointTitle.attendance,
+      points: attendancePoints,
+    ),
+  ];
 
   void earn({int points = 0, int food = 0, String? title, String? detail}) {
     state = state.copyWith(
@@ -197,6 +231,7 @@ class WalletController extends Notifier<WalletState> {
       pointsToday: state.pointsToday + points,
       food: state.food + food,
       foodToday: state.foodToday + food,
+      monthEarned: state.monthEarned + points,
       history: points == 0
           ? null
           : [_entry(title ?? '적립', points, detail), ...state.history],
@@ -208,6 +243,7 @@ class WalletController extends Notifier<WalletState> {
     if (state.points < amount) return false;
     state = state.copyWith(
       points: state.points - amount,
+      monthSpent: state.monthSpent + amount,
       history: [_entry(title, -amount, detail), ...state.history],
     );
     return true;
