@@ -23,7 +23,6 @@ import '../application/affection.dart';
 import '../../../app/router.dart';
 import '../../my/application/our_pet.dart';
 
-
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
   const PetScreen({super.key});
