@@ -36,8 +36,11 @@ import '../features/benefit/presentation/point_station_screen.dart';
 import '../features/settings/presentation/notices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/withdraw_screen.dart';
+import '../features/my/presentation/our_pet_screen.dart';
 import '../features/support/presentation/support_screen.dart';
 import 'shell.dart';
+import '../features/my/presentation/badges_screen.dart';
+import '../features/pet/presentation/pet_dex_screen.dart';
 
 abstract final class AppRoutes {
   // 온보딩
@@ -61,6 +64,8 @@ abstract final class AppRoutes {
   static const roulette = '/reward/roulette';
   static const rewardOdds = '/reward/odds';
   static const petGrown = '/reward/pet-grown';
+  static const dex = '/my/dex';
+  static const nextPet = '/next-pet';
   static const petStageUp = '/reward/pet-stage-up';
   static const interstitialAd = '/ad/interstitial';
   static const pointStation = '/point-station';
@@ -82,6 +87,8 @@ abstract final class AppRoutes {
   static const settings = '/settings';
   static const notificationSettings = '/settings/notifications';
   static const withdraw = '/settings/withdraw';
+  static const badges = '/my/badges';
+  static const ourPet = '/my/our-pet';
   static const notices = '/notices';
   static const support = '/support';
   static const supportAsk = '/support/ask';
@@ -222,6 +229,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             _rewardPage(state, const InterstitialAdScreen()),
       ),
       GoRoute(
+        path: AppRoutes.dex,
+        builder: (context, state) => const PetDexScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.nextPet,
+        builder: (context, state) => const NextPetScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.petGrown,
         pageBuilder: (context, state) =>
             _rewardPage(state, const PetGrownScreen()),
@@ -287,6 +302,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.badges,
+        builder: (context, state) => const BadgesScreen(),
+        path: AppRoutes.ourPet,
+        builder: (context, state) => const OurPetScreen(),
       ),
       GoRoute(
         path: AppRoutes.withdraw,

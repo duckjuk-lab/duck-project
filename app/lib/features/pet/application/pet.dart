@@ -314,6 +314,19 @@ class PetController extends Notifier<PetState> {
     );
   }
 
+  /// 새 친구를 처음부터 키운다 (도감 졸업 뒤, [PetDexController.startNext] 가 부른다)
+  void startOver(PetSpecies species) {
+    final now = ref.read(clockProvider)();
+    state = PetState(
+      name: species.petName,
+      species: species,
+      totalFed: 0,
+      lastFedAt: now,
+      fedToday: 0,
+      adoptedAt: now,
+    );
+  }
+
   void adopt({required PetSpecies species, required String name}) {
     state = state.copyWith(
       species: species,

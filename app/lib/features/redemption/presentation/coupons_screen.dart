@@ -10,6 +10,7 @@ import '../../../core/design/flow_scaffold.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../application/catalog.dart';
+import 'gift_share.dart';
 
 enum _CouponTab {
   usable('사용 가능'),
@@ -119,10 +120,17 @@ class _CouponsScreenState extends ConsumerState<CouponsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    c.product.brand,
+                                    c.giftFrom == null
+                                        ? c.product.brand
+                                        : petGiftLabel(c.giftFrom!),
                                     style: AppText.of(
                                       AppFontSize.label,
-                                      color: AppColors.sub,
+                                      weight: c.giftFrom == null
+                                          ? W.regular
+                                          : W.bold,
+                                      color: c.giftFrom == null
+                                          ? AppColors.sub
+                                          : AppColors.primary,
                                     ),
                                   ),
                                   const SizedBox(height: AppSpace.s2),

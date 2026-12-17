@@ -103,10 +103,7 @@ class PetGrownScreen extends ConsumerWidget {
               onPressed: () => context.go(AppRoutes.coupons),
             ),
             const SizedBox(height: AppSpace.s4),
-            TextLink(
-              '${pet.name}에게 돌아가기',
-              onTap: () => context.go(AppRoutes.pet),
-            ),
+            TextLink('다음 친구 데려오기', onTap: () => context.go(AppRoutes.nextPet)),
           ],
         ),
       ),

@@ -8,7 +8,7 @@ import '../../../core/clock.dart';
 /// - 놀아주기(펫 방의 "놀아주기")로만 오른다. 한 번에 1, 하루 [affectionDailyPlays]번까지.
 /// - 먹이·포인트를 주지 않는다. 레벨이 오르면 칭호가 바뀐다 (새 동작·대사는 그림·문구가 생기면 붙인다).
 /// - 레벨 기준은 매일 5번 놀면 20일에 최고 레벨 (다 키우는 약 2~3주와 비슷하게).
-/// - 펫을 새로 데려와도 애정도는 그 펫 것이다 (다 키운 펫은 도감과 함께 정한다).
+/// - 애정도는 그 펫 것이다. 다 키우면 칭호는 도감에 남고, 새 친구는 처음부터 쌓는다.
 
 /// 하루에 놀아 줄 수 있는 횟수
 const affectionDailyPlays = 5;
@@ -76,6 +76,15 @@ class AffectionController extends Notifier<AffectionState> {
     playsToday: 2,
     playedOn: ref.read(clockProvider)(),
   );
+
+  /// 새 친구를 데려오면 처음부터 (오늘 놀아 준 횟수는 그대로)
+  void reset() {
+    state = AffectionState(
+      points: 0,
+      playsToday: state.playsToday,
+      playedOn: state.playedOn,
+    );
+  }
 
   /// 놀아 주기. 오늘 횟수를 다 썼으면 null, 아니면 레벨이 올랐는지.
   bool? play() {
