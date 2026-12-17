@@ -17,6 +17,7 @@ import 'pet_art.dart';
 import 'feed_action.dart';
 import 'pet_news.dart';
 import '../../today/presentation/today_tasks_view.dart';
+import '../application/affection.dart';
 
 /// 펫 탭 (시안 Pet): 방, 먹이 주기, 오늘 미션, 꾸미기
 class PetScreen extends ConsumerWidget {
@@ -63,6 +64,8 @@ class PetScreen extends ConsumerWidget {
                         const _MealRow(),
                         const SizedBox(height: AppSpace.s12),
                         const _Room(),
+                        const SizedBox(height: AppSpace.s12),
+                        const _AffectionRow(),
                         const SizedBox(height: AppSpace.s12),
                         const _ActionButtons(),
                       ],
@@ -497,6 +500,88 @@ class _RoomState extends ConsumerState<_Room> {
     );
   }
 }
+
+/// 애정도: 먹이 성장(주황 막대)과 구분되는 분홍 하트 5칸 + 레벨 칭호 + 놀아주기
+class _AffectionRow extends ConsumerWidget {
+  const _AffectionRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(affectionProvider);
+    final now = ref.watch(clockProvider)();
+    final name = ref.watch(petProvider.select((p) => p.name));
+    final left = a.playsLeft(now);
+    // 다음 레벨까지를 하트 5칸으로
+    final filled = (a.progress * _hearts).floor().clamp(0, _hearts);
+
+    void play() {
+      final up = ref.read(affectionProvider.notifier).play();
+      if (up == null) return;
+      final s = ref.read(affectionProvider);
+      showToast(
+        context,
+        up ? '$name와 ${s.title} 사이가 됐어요' : '$name가 좋아해요 · 애정도 +1',
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.s16,
+        AppSpace.s10,
+        AppSpace.s10,
+        AppSpace.s10,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.affectionTint,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              label:
+                  '애정도 ${a.level}레벨 ${a.title}, '
+                  '${a.maxLevel ? '최고 레벨' : '다음 레벨까지 ${a.toNext}'}',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '애정도 Lv.${a.level} ${a.title}',
+                    style: AppText.of(AppFontSize.label, weight: W.heavy),
+                  ),
+                  const SizedBox(height: AppSpace.s4),
+                  Row(
+                    children: [
+                      for (var i = 0; i < _hearts; i++) ...[
+                        AppIcon(
+                          AppIconData.heart,
+                          size: AppIconSize.md,
+                          color: AppColors.affection,
+                          filled: i < filled,
+                        ),
+                        if (i < _hearts - 1) const SizedBox(width: AppSpace.s2),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SmallPrimaryButton(
+            label: left > 0 ? '놀아주기 $left/$affectionDailyPlays' : '내일 또 놀아요',
+            onTap: left > 0
+                ? play
+                : () => showToast(context, '오늘은 충분히 놀았어요. 내일 또 놀아요'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 애정도 하트 칸 수
+const _hearts = 5;
 
 class _ActionButtons extends ConsumerWidget {
   const _ActionButtons();
