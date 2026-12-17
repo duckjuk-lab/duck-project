@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import 'reward_rules.dart';
 import 'wallet.dart';
+import '../../../core/storage/day_store.dart';
+import '../data/wallet_repository.dart';
 
 export 'reward_rules.dart';
 
@@ -33,9 +35,22 @@ class AdState {
 }
 
 class AdController extends Notifier<AdState> {
+  /// 오늘 본 횟수와 다음에 볼 수 있는 때 (같은 날 다시 켜도 이어진다)
+  static const _key = 'ads';
+
   @override
   AdState build() {
     final now = ref.read(clockProvider)();
+    // 서버 회원은 0번부터. 시안 예시(3번 봄, 4분 남음)는 둘러보기·테스트용
+    if (ref.read(walletRepositoryProvider) != null) {
+      final saved = ref.read(dayStoreProvider).read(_key, now)?.split('|');
+      return AdState(
+        watchedToday: int.tryParse(saved?.first ?? '') ?? 0,
+        nextAvailableAt: saved == null || saved.length < 2
+            ? null
+            : DateTime.tryParse(saved[1]),
+      );
+    }
     return AdState(
       watchedToday: 3,
       nextAvailableAt: now.add(const Duration(minutes: 4, seconds: 12)),
@@ -57,6 +72,13 @@ class AdController extends Notifier<AdState> {
       nextAvailableAt: now.add(adCooldown),
       lastBonus: bonus,
     );
+    ref
+        .read(dayStoreProvider)
+        .write(
+          _key,
+          '${state.watchedToday}|${state.nextAvailableAt!.toIso8601String()}',
+          now,
+        );
     ref
         .read(walletProvider.notifier)
         .earn(

@@ -335,6 +335,10 @@ class WalletController extends Notifier<WalletState> {
     }
   }
 
+  /// 이 기기에만 있는 적립 합계 (모은 포인트에 더한다)
+  int get pendingEarned =>
+      _pending.where((e) => e.points > 0).fold(0, (s, e) => s + e.points);
+
   List<PointEntry> _readPending() {
     final raw = ref.read(localStoreProvider).read(pendingPointsKey);
     if (raw == null) return const [];

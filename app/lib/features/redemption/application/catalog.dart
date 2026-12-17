@@ -6,6 +6,7 @@ import '../../../core/design/emoji.dart';
 import '../../../core/design/tokens.dart';
 import '../../rewards/application/wallet.dart';
 import '../../rewards/application/reward_rules.dart';
+import '../../rewards/data/wallet_repository.dart';
 
 /// 교환 상품 (시안 예시). 실제로는 reward_products 테이블에서 온다.
 class Product {
@@ -226,7 +227,15 @@ class CouponState {
 
 class CouponController extends Notifier<CouponState> {
   @override
-  CouponState build() => CouponState(
+  CouponState build() {
+    // 서버 회원에게는 시안 예시를 보이지 않는다 (교환 서버 연동 전이라 빈 기프티콘함)
+    if (ref.read(walletRepositoryProvider) != null) {
+      return const CouponState(coupons: [], verified: false);
+    }
+    return _sample();
+  }
+
+  CouponState _sample() => CouponState(
     coupons: [
       Coupon(
         id: 'sample-1',

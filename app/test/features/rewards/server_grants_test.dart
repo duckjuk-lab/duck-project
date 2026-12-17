@@ -3,6 +3,8 @@ import 'package:duck_app/core/session/session.dart';
 import 'package:duck_app/core/storage/day_store.dart';
 import 'package:duck_app/core/storage/local_store.dart';
 import 'package:duck_app/features/pet/application/pet.dart';
+import 'package:duck_app/features/redemption/application/catalog.dart';
+import 'package:duck_app/features/rewards/application/ads.dart';
 import 'package:duck_app/features/rewards/application/wallet.dart';
 import 'package:duck_app/features/rewards/data/wallet_repository.dart';
 import 'package:fake_async/fake_async.dart';
@@ -139,5 +141,36 @@ void main() {
     expect(pet.totalFed, 1);
     expect(pet.fedOn(now), 1);
     expect(again.read(claimedMissionsProvider), {'steps-5000'});
+  });
+
+  test('서버 회원에게는 시안 예시 기프티콘·광고 횟수를 보이지 않는다', () {
+    final c = make(_FakeWalletRepo(), MemoryLocalStore(), MemoryDayStore());
+    final coupons = c.read(couponProvider);
+    expect(coupons.coupons, isEmpty);
+    expect(coupons.deliveries, isEmpty);
+    final ads = c.read(adProvider);
+    expect(ads.watchedToday, 0);
+    expect(ads.remaining(now), Duration.zero);
+  });
+
+  test('오늘 본 광고 횟수는 다시 켜도 남는다', () {
+    final repo = _FakeWalletRepo();
+    final local = MemoryLocalStore();
+    final day = MemoryDayStore();
+    final first = make(repo, local, day);
+    first.read(adProvider.notifier).completeWatch();
+
+    final again = make(repo, local, day);
+    expect(again.read(adProvider).watchedToday, 1);
+    expect(again.read(adProvider).remaining(now), adCooldown);
+  });
+
+  test('기기에만 있는 적립도 모은 포인트에 센다', () {
+    final c = make(_FakeWalletRepo(), MemoryLocalStore(), MemoryDayStore());
+    c.read(walletProvider);
+    final wallet = c.read(walletProvider.notifier)
+      ..earn(points: 3, title: PointTitle.adBonus)
+      ..earn(points: 1, title: PointTitle.attendance, onServer: true);
+    expect(wallet.pendingEarned, 3);
   });
 }
