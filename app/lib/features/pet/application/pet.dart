@@ -13,6 +13,11 @@ import '../../rewards/application/reward_rules.dart';
 import '../../rewards/application/wallet.dart';
 import '../../rewards/data/wallet_repository.dart';
 
+import 'dart:async';
+
+import '../../../core/session/session.dart';
+import '../data/pet_repository.dart';
+
 enum PetSpecies {
   // petName: 사용자가 짓지 않는 고정 이름 (확정안 #3). 조사는 josa() 로 붙인다 (콩떡이, 인절미가)
   dog('강아지', EmojiAsset.dogFace, EmojiAsset.dog, petName: '콩떡', cry: '멍!'),
@@ -319,7 +324,8 @@ class PetState {
   }
 }
 
-/// 펫 상태를 남기는 기기 저장소 키 (펫 성장 서버가 생기기 전까지)
+/// 펫 상태를 남기는 기기 저장소 키.
+/// 서버 회원은 먹인 수·데려온 날·동물을 서버(`game_pets`)에서도 읽어 맞춘다.
 const petStoreKey = 'pet';
 
 class PetController extends Notifier<PetState> {
@@ -332,6 +338,68 @@ class PetController extends Notifier<PetState> {
 
   @override
   PetState build() {
+    // 로그인하면 서버 펫으로 맞춘다 (휴대폰을 바꿔도 이어진다)
+    ref.listen(sessionProvider.select((s) => s.loggedIn), (_, loggedIn) {
+      if (loggedIn) unawaited(sync());
+    }, fireImmediately: true);
+    return _initial();
+  }
+
+  /// 서버 펫과 맞춘다. 같은 펫이면 더 많이 먹인 쪽(아직 못 보낸 먹이가 있을 수 있다),
+  /// 다른 펫이면(새 휴대폰, 다른 기기에서 졸업) 서버를 따른다.
+  Future<void> sync() async {
+    final repo = ref.read(petRepositoryProvider);
+    if (repo == null) return;
+    final RemotePet? remote;
+    try {
+      remote = await repo.load();
+    } catch (e) {
+      debugPrint('[pet] 서버 펫을 읽지 못했어요: $e');
+      return;
+    }
+    if (remote == null || !ref.mounted) return;
+    final species = PetSpecies.values.asNameMap()[remote.species];
+    if (species == null) return;
+    final local = state;
+    final adopted = local.adoptedAt;
+    final samePet =
+        local.species == species &&
+        adopted != null &&
+        _sameDay(adopted, remote.adoptedAt);
+    if (samePet) {
+      if (remote.totalFed > local.totalFed) {
+        state = local.copyWith(
+          totalFed: remote.totalFed,
+          lastFedAt: remote.lastFedAt,
+        );
+      }
+      return;
+    }
+    final lastFedAt = remote.lastFedAt ?? remote.adoptedAt;
+    state = PetState(
+      name: species.petName,
+      species: species,
+      totalFed: remote.totalFed,
+      lastFedAt: lastFedAt,
+      // 오늘 먹인 수·끼니는 이 기기 기록이라 새로 센다
+      fedToday: 0,
+      adoptedAt: remote.adoptedAt,
+      mealsToday: const {},
+    );
+  }
+
+  /// 서버에 보내고 실패는 남기기만 한다 (다음에 켤 때 [sync] 로 맞춘다)
+  void _send(Future<void> Function(PetRepository repo) call, String what) {
+    final repo = ref.read(petRepositoryProvider);
+    if (repo == null) return;
+    unawaited(
+      call(repo).catchError((Object e) {
+        debugPrint('[pet] $what 서버에 남기지 못했어요: $e');
+      }),
+    );
+  }
+
+  PetState _initial() {
     final now = ref.read(clockProvider)();
     final saved = ref.read(localStoreProvider).read(petStoreKey);
     if (saved != null) {
@@ -387,6 +455,7 @@ class PetController extends Notifier<PetState> {
 
   /// 온보딩 첫 먹이: 지갑 먹이를 쓰지 않고 한 번 준다 (첫 성공 경험)
   void welcomeFeed() {
+    _send((r) => r.welcomeFeed(), '첫 먹이');
     final now = ref.read(clockProvider)();
     state = state.copyWith(
       totalFed: state.totalFed + 1,
@@ -410,6 +479,7 @@ class PetController extends Notifier<PetState> {
   }
 
   void adopt({required PetSpecies species, required String name}) {
+    _send((r) => r.choose(species.name), '고른 동물');
     state = state.copyWith(
       species: species,
       name: name,
