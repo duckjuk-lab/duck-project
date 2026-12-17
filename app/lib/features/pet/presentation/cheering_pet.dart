@@ -9,7 +9,7 @@ import '../../../core/korean.dart';
 import '../application/pet.dart';
 
 /// 보상 받는 순간 펫이 함께 기뻐한다 (기획서 3-11 공통, #21).
-/// 통통 세 번 뛰고 하트 세 개가 떠오른다. 그림이 생기면 기뻐하는 그림으로 바꾼다.
+/// 통통 세 번 뛰고 하트 세 개가 떠올랐다 사라진다. 그림이 생기면 기뻐하는 그림으로 바꾼다.
 /// 움직임 줄이기를 켠 사람에게는 가만히 있는 얼굴과 하트만 보인다.
 class CheeringPet extends StatefulWidget {
   const CheeringPet({
@@ -50,12 +50,12 @@ class _CheeringPetState extends State<CheeringPet>
   @override
   Widget build(BuildContext context) {
     final s = widget.size;
+    // 펫은 제 크기만 차지하고, 하트는 그 위로 떠올랐다 사라진다 (자리를 밀지 않는다)
     return Semantics(
       label: '${josa(widget.name, '가', '이')} 기뻐해요',
       image: true,
-      child: SizedBox(
-        width: s * 1.6,
-        height: s * 1.5,
+      child: SizedBox.square(
+        dimension: s,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {
@@ -64,16 +64,17 @@ class _CheeringPetState extends State<CheeringPet>
             final jumpT = math.min(1.0, t / 0.6);
             final hop = jumpT >= 1 ? 0.0 : math.sin(math.pi * (jumpT * 3 % 1));
             return Stack(
+              clipBehavior: Clip.none,
               alignment: Alignment.bottomCenter,
               children: [
-                for (var i = 0; i < 3; i++) _heart(i, t, s),
                 Transform.translate(
-                  offset: Offset(0, -hop * s * 0.22),
+                  offset: Offset(0, -hop * s * 0.18),
                   child: Transform.scale(
                     scaleY: 1 - 0.06 * hop,
                     child: Emoji(widget.species.face, size: s),
                   ),
                 ),
+                for (var i = 0; i < 3; i++) _heart(i, t, s),
               ],
             );
           },
@@ -82,20 +83,20 @@ class _CheeringPetState extends State<CheeringPet>
     );
   }
 
-  /// 하트 하나: 조금씩 늦게 떠올라 사라진다. 다 끝나면 작게 남는다.
+  /// 하트 하나: 조금씩 늦게 펫 위로 떠올라 사라진다
   Widget _heart(int i, double t, double s) {
+    final h = math.max(_heartMin, s * 0.28);
     final start = 0.15 + i * 0.15;
     final local = ((t - start) / 0.55).clamp(0.0, 1.0);
-    final x = (i - 1) * s * 0.55;
-    final done = t >= 1;
+    final visible = local > 0 && local < 1;
     return Positioned(
-      bottom: s * (0.6 + 0.5 * Curves.easeOut.transform(local)),
-      left: s * 0.8 + x - _heartSize / 2,
+      bottom: s * (0.55 + 0.5 * Curves.easeOut.transform(local)),
+      left: s / 2 + (i - 1) * s * 0.4 - h / 2,
       child: Opacity(
-        opacity: done ? (i == 1 ? 1 : 0) : (local == 0 ? 0 : 1 - local * 0.7),
-        child: const AppIcon(
+        opacity: visible ? 1 - local * 0.8 : 0,
+        child: AppIcon(
           AppIconData.heart,
-          size: _heartSize,
+          size: h,
           color: AppColors.affection,
           filled: true,
         ),
@@ -105,5 +106,5 @@ class _CheeringPetState extends State<CheeringPet>
 }
 
 const _defaultSize = 72.0;
-const _heartSize = 20.0;
+const _heartMin = 14.0;
 const _cheerDuration = Duration(milliseconds: 1600);

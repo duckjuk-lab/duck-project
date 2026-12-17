@@ -18,20 +18,22 @@ void main() {
         ),
       );
 
-  testWidgets('통통 뛰고 나면 하트 하나가 남는다', (tester) async {
+  testWidgets('뛰는 동안 하트가 떠오르고, 끝나면 펫만 남는다', (tester) async {
     await pump(tester);
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('인절미가 기뻐해요'), findsOneWidget);
-    final visible = tester
+    int visibleHearts() => tester
         .widgetList<Opacity>(
           find.ancestor(
             of: find.byType(AppIcon),
             matching: find.byType(Opacity),
           ),
         )
-        .where((o) => o.opacity > 0);
-    expect(visible.length, 1);
+        .where((o) => o.opacity > 0)
+        .length;
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(visibleHearts(), greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('인절미가 기뻐해요'), findsOneWidget);
+    expect(visibleHearts(), 0);
   });
 
   testWidgets('움직임 줄이기면 바로 끝난 모습', (tester) async {
