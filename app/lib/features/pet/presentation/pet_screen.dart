@@ -361,6 +361,7 @@ class _RoomState extends ConsumerState<_Room> {
                       child: Bounce(
                         trigger: _reaction,
                         child: _Dressed(
+                          species: pet.species,
                           child: PetArt(pet, size: _petEmojiSize, body: true),
                         ),
                       ),
@@ -614,30 +615,31 @@ class _ActionButtons extends ConsumerWidget {
 
     void feed() => feedPet(context, ref);
 
-    Widget whiteButton(EmojiAsset emoji, String label) => Expanded(
-      flex: 10,
-      child: Pressable(
-        onTap: () => showComingSoon(context),
-        height: _actionHeight,
-        radius: AppRadius.buttonLg,
-        color: AppColors.surface,
-        padding: const EdgeInsets.all(AppSpace.s8),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Emoji(emoji, size: _actionEmojiSize),
-              const SizedBox(height: AppSpace.s8),
-              Text(
-                label,
-                style: AppText.of(AppFontSize.bodyLarge, weight: W.bold),
+    Widget whiteButton(EmojiAsset emoji, String label, {VoidCallback? onTap}) =>
+        Expanded(
+          flex: 10,
+          child: Pressable(
+            onTap: onTap ?? () => showComingSoon(context),
+            height: _actionHeight,
+            radius: AppRadius.buttonLg,
+            color: AppColors.surface,
+            padding: const EdgeInsets.all(AppSpace.s8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Emoji(emoji, size: _actionEmojiSize),
+                  const SizedBox(height: AppSpace.s8),
+                  Text(
+                    label,
+                    style: AppText.of(AppFontSize.bodyLarge, weight: W.bold),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        );
 
     return Row(
       children: [
@@ -689,7 +691,11 @@ class _ActionButtons extends ConsumerWidget {
         const SizedBox(width: AppSpace.s10),
         whiteButton(EmojiAsset.personWalking, '걸음 보상'),
         const SizedBox(width: AppSpace.s10),
-        whiteButton(EmojiAsset.tShirt, '꾸미기'),
+        whiteButton(
+          EmojiAsset.tShirt,
+          '꾸미기',
+          onTap: () => context.push(AppRoutes.decor),
+        ),
       ],
     );
   }
@@ -984,11 +990,24 @@ class _DecorList extends ConsumerWidget {
   }
 }
 
-/// 걸친 머리·옷 아이템을 펫 위에 얹는다 (그림이 생기면 펫 그림에 맞춰 바꾼다)
+/// 걸친 머리·옷 아이템을 펫 그림 위에 얹는다.
+/// 종마다 머리·몸 자리가 달라(강아지는 옆모습) 자리를 따로 둔다. 그림이 생기면 그림에 맞춰 바꾼다.
 class _Dressed extends ConsumerWidget {
-  const _Dressed({required this.child});
+  const _Dressed({required this.species, required this.child});
 
+  final PetSpecies species;
   final Widget child;
+
+  static const _head = {
+    PetSpecies.dog: Alignment(-0.5, -0.55),
+    PetSpecies.cat: Alignment(0, -1),
+    PetSpecies.duck: Alignment(-0.25, -1),
+  };
+  static const _body = {
+    PetSpecies.dog: Alignment(-0.3, -0.05),
+    PetSpecies.cat: Alignment(0, 1.1),
+    PetSpecies.duck: Alignment(-0.3, 0.1),
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -998,21 +1017,31 @@ class _Dressed extends ConsumerWidget {
     if (head == null && outfit == null) return child;
     return Stack(
       clipBehavior: Clip.none,
-      alignment: Alignment.center,
       children: [
         child,
-        if (head != null)
-          Positioned(
-            top: -_hatLift,
-            child: Emoji(head.emoji, size: _hatSize, semanticLabel: head.title),
-          ),
         if (outfit != null)
-          Positioned(
-            bottom: _outfitBottom,
-            child: Emoji(
-              outfit.emoji,
-              size: _outfitSize,
-              semanticLabel: outfit.title,
+          Positioned.fill(
+            child: Align(
+              alignment: _body[species]!,
+              child: Emoji(
+                outfit.emoji,
+                size: _outfitSize,
+                semanticLabel: outfit.title,
+              ),
+            ),
+          ),
+        if (head != null)
+          Positioned.fill(
+            child: Align(
+              alignment: _head[species]!,
+              child: Transform.translate(
+                offset: const Offset(0, -_hatLift),
+                child: Emoji(
+                  head.emoji,
+                  size: _hatSize,
+                  semanticLabel: head.title,
+                ),
+              ),
             ),
           ),
       ],
@@ -1036,12 +1065,11 @@ class _RoomItem extends ConsumerWidget {
 
 /// 꾸미기 아이템 크기·자리 (펫 그림 176 기준)
 const _hatSize = 64.0;
-const _hatLift = 18.0;
+const _hatLift = 22.0;
 const _outfitSize = 56.0;
-const _outfitBottom = 6.0;
 const _roomItemSize = 60.0;
 const _roomItemLeft = 20.0;
-const _roomItemBottom = 34.0;
+const _roomItemBottom = 84.0;
 
 /// 펫 방 그림 (위치는 방 크기 기준)
 const _roomHeight = 360.0;
