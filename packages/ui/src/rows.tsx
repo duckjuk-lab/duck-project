@@ -37,11 +37,14 @@ export function TitleSub({
 
 /** 아래 구분선이 있는 목록 행 */
 export function DividedRow({ children, onPress, showDivider = true, accessibilityLabel }: { children: ReactNode; onPress?: () => void; showDivider?: boolean; accessibilityLabel?: string }) {
+  const style = { paddingVertical: space.s14, borderBottomWidth: showDivider ? 1 : 0, borderBottomColor: colors.line };
+  // 누를 수 없는 줄은 버튼으로 감싸지 않는다. 웹은 꺼진 <button> 안의 버튼(줄 끝 '열기' 등)도 눌리지 않는다
+  if (!onPress) return <View style={style}>{children}</View>;
   return (
     <Tap
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
-      style={{ paddingVertical: space.s14, borderBottomWidth: showDivider ? 1 : 0, borderBottomColor: colors.line }}
+      style={style}
     >
       {children}
     </Tap>
