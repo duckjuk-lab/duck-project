@@ -1,10 +1,14 @@
 import { ActivityIndicator, View } from 'react-native';
 import { colors, PrimaryCta, space, Text } from '@dukbune/ui';
 import { useOnboarded } from './app/server';
+import { MainTabs } from './app/tabs';
+import { BenefitScreen } from './benefit/BenefitScreen';
 import { HomeScreen } from './home/HomeScreen';
+import { MyScreen } from './my/MyScreen';
+import { PetScreen } from './pet/PetScreen';
 import { TermsScreen } from './onboarding/TermsScreen';
 
-/** 처음 화면 ('/'): 필수 약관 동의가 서버에 있으면 홈, 없으면 온보딩 첫 단계(약관) */
+/** 처음 화면 ('/'): 필수 약관 동의가 서버에 있으면 탭(홈·혜택·펫·MY), 없으면 온보딩 첫 단계(약관) */
 export function RootScreen() {
   const onboarded = useOnboarded();
   if (onboarded.isPending) {
@@ -25,5 +29,12 @@ export function RootScreen() {
       </View>
     );
   }
-  return onboarded.data ? <HomeScreen /> : <TermsScreen />;
+  return onboarded.data ? <MainTabs screens={tabScreens} /> : <TermsScreen />;
+}
+
+const tabScreens = {
+  home: () => <HomeScreen />,
+  benefit: () => <BenefitScreen />,
+  pet: () => <PetScreen />,
+  my: () => <MyScreen />,
 }
