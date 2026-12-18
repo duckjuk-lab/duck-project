@@ -16,6 +16,8 @@ import {
   type FoodKind,
   type AffectionRecord,
   type InboxItem,
+  type InquiryKind,
+  type WithdrawReason,
   type QuizKind,
   type QuizQuestion,
   type QuizVerdict,
@@ -105,6 +107,13 @@ export function walletFromRows(input: {
     feedTimesToday,
     fedToday,
   };
+}
+
+export interface Notice {
+  kind: string;
+  title: string;
+  body: string;
+  publishedAt: Date;
 }
 
 export interface GamePet {
@@ -363,8 +372,17 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
     },
 
     notices: {
-      async list() {
-        return unwrap(await client.from('notices').select('kind, title, body, published_at').order('published_at', { ascending: false }).limit(50));
+      async list(): Promise<Notice[]> {
+        const rows = unwrap(await client.from('notices').select('kind, title, body, published_at').order('published_at', { ascending: false }).limit(50));
+        return rows.map((r) => ({ kind: r.kind, title: r.title, body: r.body, publishedAt: new Date(r.published_at) }));
+      },
+    },
+
+    support: {
+      /** 1:1 문의. 답변은 알림함으로 간다. 하루 10번 넘으면 서버가 too_many_inquiries 로 막는다 */
+      async send(kind: InquiryKind, body: string): Promise<void> {
+        const user = unwrap(await client.from('users').select('id').single());
+        unwrap(await client.from('support_inquiries').insert({ user_id: user.id, kind, body: body.trim() }));
       },
     },
 
@@ -389,7 +407,8 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
     profile: {
       setBirthYear: (year: number) => rpc('set_birth_year', { p_year: year }),
       setRealPet: (kind: string, name?: string) => rpc('set_real_pet', { p_kind: kind, p_name: name }),
-      withdraw: (reason?: string) => rpc('withdraw', { p_reason: reason }),
+      /** 탈퇴. 포인트·기프티콘·펫이 모두 사라진다 (되돌릴 수 없다) */
+      withdraw: (reason?: WithdrawReason) => rpc('withdraw', { p_reason: reason }),
     },
   };
 }

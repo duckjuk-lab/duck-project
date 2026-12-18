@@ -59,4 +59,20 @@ describe('가짜 API', () => {
     expect((await api.pet.affection()).points).toBe(5);
     await expect(api.pet.play()).rejects.toMatchObject({ message: 'no_plays_left', code: 'P0001' });
   });
+
+  it('문의는 하루 10번, 내용은 5자 이상', async () => {
+    const api = createMockApi();
+    await expect(api.support.send('etc', '짧아')).rejects.toMatchObject({ message: 'invalid_body' });
+    for (let i = 0; i < 10; i++) await api.support.send('points', '포인트가 안 들어와요');
+    await expect(api.support.send('points', '포인트가 안 들어와요')).rejects.toMatchObject({ message: 'too_many_inquiries' });
+  });
+
+  it('탈퇴하면 포인트·펫·동의가 사라진다', async () => {
+    const api = createMockApi({ onboarded: true });
+    await api.attendance.checkIn();
+    await api.profile.withdraw('etc');
+    expect((await api.wallet.snapshot()).points).toBe(0);
+    expect(await api.pet.current()).toBeNull();
+    expect(await api.consents.hasRequired()).toBe(false);
+  });
 });
