@@ -1,0 +1,64 @@
+import type { ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Icon, type IconName } from './Icon';
+import { Tap } from './Tap';
+import { Text } from './Text';
+import { colors, radius, size, space } from './tokens';
+
+export type FlowLeading = 'back' | 'close' | 'none';
+
+/** 헤더의 아이콘 버튼 (터치 영역 48) */
+export function HeaderIconButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ width: size.iconButton, height: size.iconButton, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size="xl" />
+    </Tap>
+  );
+}
+
+export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }: { title?: string; leading?: FlowLeading; onLeading?: () => void; trailing?: ReactNode }) {
+  return (
+    <View style={{ height: size.header, justifyContent: 'center', alignItems: 'center' }}>
+      {title ? (
+        <Text size="title5" weight="heavy" accessibilityRole="header">
+          {title}
+        </Text>
+      ) : null}
+      {leading !== 'none' && onLeading ? (
+        <View style={{ position: 'absolute', left: space.s8 }}>
+          <HeaderIconButton icon={leading} label={leading === 'back' ? '뒤로' : '닫기'} onPress={onLeading} />
+        </View>
+      ) : null}
+      {trailing ? <View style={{ position: 'absolute', right: space.s12 }}>{trailing}</View> : null}
+    </View>
+  );
+}
+
+export interface FlowScaffoldProps {
+  children: ReactNode;
+  title?: string;
+  leading?: FlowLeading;
+  onLeading?: () => void;
+  /** 기본 헤더 대신 쓸 머리 (온보딩 단계 표시 등) */
+  header?: ReactNode;
+  /** 화면 아래 고정 버튼 영역 */
+  bottom?: ReactNode;
+}
+
+/**
+ * 탭 바깥의 전체 화면 (온보딩, 보상 결과, 교환).
+ * 위: 뒤로/닫기 + 제목, 가운데: 스크롤 본문, 아래: 고정 버튼 영역.
+ * 토스 미니앱은 위쪽 내비게이션 바를 토스가 그리므로 아래쪽 안전 영역만 띄운다.
+ */
+export function FlowScaffold({ children, title, leading = 'back', onLeading, header, bottom }: FlowScaffoldProps) {
+  return (
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.surface }}>
+      {header ?? <FlowHeader title={title} leading={leading} onLeading={onLeading} />}
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+      {bottom ? <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s16 }}>{bottom}</View> : null}
+    </SafeAreaView>
+  );
+}
