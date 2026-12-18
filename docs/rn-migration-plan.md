@@ -144,7 +144,8 @@ duck-project/
 - [x] 연결 끊기 콜백: Edge Function `toss-unlink`(Basic 인증, GET·POST) → 그 회원의 로그인 세션만 지운다(`end_toss_sessions`). 포인트·펫은 남긴다
 - [x] 앱 시작 시 세션이 없으면 토스 로그인부터(`TossSessionGate`). `apps/toss/src/config.ts` 가 비어 있으면 지금처럼 가짜 API·가짜 플랫폼
 - [x] 테스트: 어댑터·세션 확인 렌더 테스트 10개, Edge Function 순수 로직 Vitest 6개(`pnpm test:functions`), pgTAP `toss_login.test.sql`(Docker 필요, 아직 안 돌림)
-- [ ] 계정 생긴 뒤 확인: Supabase Edge Runtime 이 `Deno.createHttpClient({ cert, key })` mTLS 를 받는지, `generateLink`→`verifyOtp` 로 세션이 나오는지, 콜백 Basic 인증 헤더 모양, `expiresIn` 숫자/문자
+- [x] 로컬 서버 검증 (2026-12-18): Supabase CLI 3.7.0 으로 올려 로컬 Edge Runtime 을 다시 켰다. 가짜 토스 서버(`scripts/toss-local`)로 `toss-login`·`toss-unlink` 를 실제 로컬 스택에서 15개 확인 — `generateLink`→`verifyOtp` 로 세션이 나오고, 그 세션으로 지갑 읽기·`choose_pet`·`welcome_feed` 가 되며, 다시 로그인해도 같은 회원, 연결 끊기 뒤 refresh 실패, 끊은 뒤 다시 로그인하면 같은 회원으로 이어진다. DB 테스트 전체(19개 파일, 196개) 통과
+- [ ] 계정 생긴 뒤 확인: Supabase Edge Runtime 이 `Deno.createHttpClient({ cert, key })` mTLS 를 받는지, 콜백 Basic 인증 헤더 모양, `expiresIn` 숫자/문자
 - [ ] 콘솔에서 받을 것: mTLS 인증서(`TOSS_MTLS_CERT`·`TOSS_MTLS_KEY`), 연결 끊기 콜백 주소·Basic 인증(`TOSS_UNLINK_BASIC_AUTH`), 광고 그룹 id(`ad_placements` 에 넣기), 앱 이름(`granite.config.ts` appName·공유 링크)
 - [ ] analytics 어댑터(토스 콘솔 이벤트)는 콘솔 연결 뒤
 
