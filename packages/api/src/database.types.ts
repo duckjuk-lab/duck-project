@@ -23,6 +23,7 @@ export type Database = {
           created_at: string
           id: number
           reason: string | null
+          service: string | null
           target_id: string | null
           target_table: string | null
         }
@@ -35,6 +36,7 @@ export type Database = {
           created_at?: string
           id?: never
           reason?: string | null
+          service?: string | null
           target_id?: string | null
           target_table?: string | null
         }
@@ -46,8 +48,34 @@ export type Database = {
           created_at?: string
           id?: never
           reason?: string | null
+          service?: string | null
           target_id?: string | null
           target_table?: string | null
+        }
+        Relationships: []
+      }
+      admin_members: {
+        Row: {
+          created_at: string
+          email: string
+          role: string
+          services: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          role: string
+          services?: string[]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          role?: string
+          services?: string[]
+          user_id?: string
         }
         Relationships: []
       }
@@ -1051,6 +1079,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_points: {
+        Args: {
+          p_delta: number
+          p_idempotency_key: string
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: Database["public"]["Tables"]["wallet_ledger"]["Row"]
+      }
+      admin_find_users: {
+        Args: { p_query: string }
+        Returns: {
+          created_at: string
+          email: string | null
+          status: string
+          user_id: string
+        }[]
+      }
       answer_series_question: {
         Args: { p_correct: boolean; p_series: string }
         Returns: boolean[]
