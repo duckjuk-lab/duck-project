@@ -36,6 +36,10 @@ const emojis = {
   window: '🪟',
   'wrapped-gift': '🎁',
   bell: '🔔',
+  'speech-balloon': '💬',
+  loudspeaker: '📢',
+  'waving-hand': '👋',
+  envelope: '✉️',
 } as const;
 
 export type EmojiName = keyof typeof emojis;

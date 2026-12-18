@@ -104,3 +104,79 @@ export function selectedStyle(selected: boolean) {
     ? { backgroundColor: colors.primaryTint, borderWidth: stroke.selected, borderColor: colors.primary }
     : { backgroundColor: colors.bg, borderWidth: stroke.selected, borderColor: 'transparent' };
 }
+
+/** 이모지 타일 + 제목·부제 + 오른쪽(기본 화살표) 한 줄. 홈·혜택 목록 */
+export function MissionRow({
+  emoji,
+  tile,
+  title,
+  sub,
+  onPress,
+  trailing,
+  showDivider = true,
+  testID,
+}: {
+  emoji: EmojiName;
+  tile: ColorName;
+  title: string;
+  sub: string;
+  onPress?: () => void;
+  trailing?: ReactNode;
+  showDivider?: boolean;
+  testID?: string;
+}) {
+  return (
+    <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={`${title}, ${sub}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }} testID={testID}>
+        <EmojiTile emoji={emoji} color={tile} />
+        <View style={{ flex: 1, marginLeft: space.s14 }}>
+          <TitleSub title={title} sub={sub} />
+        </View>
+        {trailing ?? (onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null)}
+      </View>
+    </DividedRow>
+  );
+}
+
+/** 가로로 늘어선 고르기 칩 (전체/적립/사용, 알림함 탭) */
+export function ChipTabs<T extends string>({ items, value, onChange }: { items: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s8, flexWrap: 'wrap' }} accessibilityRole="tablist">
+      {items.map((it) => {
+        const on = it.id === value;
+        return (
+          <Tap
+            key={it.id}
+            onPress={() => onChange(it.id)}
+            selected={on}
+            accessibilityRole="tab"
+            accessibilityLabel={it.label}
+            style={{ height: size.chip, paddingHorizontal: space.s14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.bg }}
+          >
+            <Text size="label" weight="bold" color={on ? 'onFill' : 'sub'}>
+              {it.label}
+            </Text>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 목록이 비었을 때 */
+export function EmptyState({ emoji, title, message, action }: { emoji: EmojiName; title: string; message?: string; action?: ReactNode }) {
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: space.s48, paddingHorizontal: space.s20 }}>
+      <Emoji name={emoji} size={56} />
+      <Text size="title5" weight="heavy" align="center" style={{ marginTop: space.s16 }}>
+        {title}
+      </Text>
+      {message ? (
+        <Text color="sub" align="center" leading="normal" keepAll style={{ marginTop: space.s8 }}>
+          {message}
+        </Text>
+      ) : null}
+      {action ? <View style={{ marginTop: space.s20, alignSelf: 'stretch' }}>{action}</View> : null}
+    </View>
+  );
+}

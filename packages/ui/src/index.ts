@@ -10,3 +10,4 @@ export * from './FlowScaffold';
 export * from './rows';
 export * from './Stamp';
 export * from './Sheet';
+export * from './TabBar';
