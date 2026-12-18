@@ -31,14 +31,17 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
   const stackRef = useRef(stack);
   stackRef.current = stack;
 
+  // 예시 데이터는 한 번만 만든다 (개발 모드는 effect 를 두 번 돌려 출석이 이미 됐다고 끊긴다)
+  const setupRun = useRef<Promise<unknown> | null>(null);
   useEffect(() => {
     if (!scenario.setup) return;
     let alive = true;
-    void scenario.setup(api).finally(() => alive && setReady(true));
+    setupRun.current ??= scenario.setup(api, platform).catch(() => undefined);
+    void setupRun.current.finally(() => alive && setReady(true));
     return () => {
       alive = false;
     };
-  }, [api, scenario]);
+  }, [api, platform, scenario]);
 
   useEffect(() => {
     const top = stack[stack.length - 1];

@@ -19,3 +19,4 @@ export * from './quiz';
 export * from './affection';
 export * from './support';
 export * from './licenses';
+export * from './petNews';

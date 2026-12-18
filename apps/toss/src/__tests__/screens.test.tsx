@@ -104,7 +104,7 @@ describe('홈', () => {
     setup(<RootScreen />, createMockApi({ clock: () => now, onboarded: true }));
     await screen.findByTestId('home');
     expect(screen.getAllByLabelText('출석하면 먹이 5개, 오늘도 와 줘서 고마워요').length).toBeGreaterThan(0);
-    fireEvent.press(await screen.findByText('출석하기'));
+    fireEvent.press(await screen.findByLabelText('출석하기'));
     await screen.findByText('1일째 출석했어요');
     await waitFor(() => expect(screen.getByTestId('home-points')).toHaveTextContent('1P'));
   });

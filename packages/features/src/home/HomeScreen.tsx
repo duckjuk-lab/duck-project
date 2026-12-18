@@ -10,6 +10,7 @@ import {
   isEmojiName,
   MascotBubble,
   MissionRow,
+  PetNewsBubble,
   radius,
   RingProgress,
   size,
@@ -25,6 +26,8 @@ import { useTabs } from '../app/tabs';
 import { useQuiz } from '../app/quiz';
 import { adMissMessage, useAdAvailable, useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
+import { usePetNews, useToday } from '../app/today';
+import { TodayCard } from './TodayCard';
 import { mascotBubble } from './bubble';
 import { useFeedBatch } from './useFeedBatch';
 
@@ -36,8 +39,8 @@ const giftEmojiSize = 30;
 
 /**
  * 홈 (시안 Main). Flutter: features/home/presentation/home_screen.dart
- * 1차 미니앱 범위: 더기 말풍선 · 펫 카드 · 포인트 카드 · 오늘 간식 카드.
- * 아직 안 옮긴 것: 알림함 종, 펫 오늘 소식, 오늘 할 일 상자, 룰렛, 목표 상품·인기 기프티콘(교환 플래그 뒤).
+ * 1차 미니앱 범위: 더기 말풍선 · 펫 카드 · 포인트 카드 · 펫 오늘 소식 · 오늘 할 일(미션 상자·오늘 상자) · 오늘 간식 카드.
+ * 아직 안 옮긴 것: 룰렛, 목표 상품·인기 기프티콘(교환 플래그 뒤), 미션을 한 순간 뜨는 "상자가 도착했어요" 시트.
  */
 export function HomeScreen() {
   const clock = useClock();
@@ -56,6 +59,8 @@ export function HomeScreen() {
   const food = wallet.data?.food ?? 0;
   const feeder = useFeedBatch(food);
   const [notice, setNotice] = useState<string | null>(null);
+  const today = useToday();
+  const petNews = usePetNews(today);
   // 좁은 기기(카드 폭 170 미만)에서는 펫 그림이 글자를 덮지 않게 줄인다
   const [narrow, setNarrow] = useState(false);
 
@@ -156,6 +161,12 @@ export function HomeScreen() {
           </Tap>
         </View>
 
+        {petNews ? (
+          <Tap onPress={() => (tabs ? tabs.select('pet') : nav.push(routes.pet))} accessibilityLabel={`${info.petName}의 오늘 소식: ${petNews}`} style={{ marginTop: space.s12 }}>
+            <PetNewsBubble face={info.face} line={petNews} petName={info.petName} />
+          </Tap>
+        ) : null}
+
         {attendFlow.error ? (
           <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
             {attendFlow.error}
@@ -168,6 +179,8 @@ export function HomeScreen() {
             </Text>
           </View>
         ) : null}
+
+        <TodayCard today={today} onNotice={setNotice} />
 
         {/* 오늘 간식 카드 */}
         <View style={{ marginTop: space.s12, backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.s20, paddingTop: space.s20, paddingBottom: space.s6 }}>
