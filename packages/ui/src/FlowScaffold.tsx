@@ -14,6 +14,8 @@ export type FlowLeading = 'back' | 'close' | 'none';
  */
 const HostNavigationContext = createContext(false);
 export const HostNavigationProvider = HostNavigationContext.Provider;
+/** 앱을 띄운 곳이 뒤로가기를 그리는지. 자체 뒤로 버튼을 그리는 곳은 이 값을 보고 숨긴다 */
+export const useHostNavigation = () => useContext(HostNavigationContext);
 
 /** 헤더의 아이콘 버튼 (터치 영역 48) */
 export function HeaderIconButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -25,7 +27,7 @@ export function HeaderIconButton({ icon, label, onPress }: { icon: IconName; lab
 }
 
 export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }: { title?: string; leading?: FlowLeading; onLeading?: () => void; trailing?: ReactNode }) {
-  const hostHasBack = useContext(HostNavigationContext);
+  const hostHasBack = useHostNavigation();
   return (
     <View style={{ height: size.header, justifyContent: 'center', alignItems: 'center' }}>
       {title ? (
