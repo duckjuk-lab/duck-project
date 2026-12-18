@@ -29,6 +29,33 @@ describe('오늘의 퀴즈', () => {
     expect(moves).toEqual(['back']);
   });
 
+  it('맞히면 광고 보너스(먹이)를 한 번 권하고, 받으면 버튼이 사라진다', async () => {
+    const { api } = renderApp(<QuizScreen />);
+    fireEvent.press(await screen.findByTestId('quiz-option-1'));
+    fireEvent.press(await screen.findByTestId('quiz-bonus'));
+    await screen.findByText('먹이 10개를 더 받았어요');
+    expect((await api.wallet.snapshot()).food).toBe(15);
+    expect((await api.wallet.snapshot()).points).toBe(1);
+    await screen.findByTestId('quiz-close');
+    expect(screen.queryByTestId('quiz-bonus')).toBeNull();
+  });
+
+  it('광고를 낼 수 없으면 보너스를 권하지 않는다', async () => {
+    const platform = createMockPlatform({ channel: 'toss' });
+    platform.ads.isAvailable = async () => false;
+    renderApp(<QuizScreen />, { platform });
+    fireEvent.press(await screen.findByTestId('quiz-option-1'));
+    await screen.findByTestId('quiz-close');
+    expect(screen.queryByTestId('quiz-bonus')).toBeNull();
+  });
+
+  it('정답을 본 뒤 유익했어요를 한 번 남긴다', async () => {
+    renderApp(<QuizScreen />);
+    fireEvent.press(await screen.findByTestId('quiz-option-1'));
+    fireEvent.press(await screen.findByTestId('quiz-helpful'));
+    await screen.findByText('유익했다고 남겼어요');
+  });
+
   it('서버에서 이미 끝난 날이면 기기 기록이 없어도 끝났다고 보여 준다', async () => {
     const api = createMockApi({ clock: () => now });
     await api.quiz.submit('daily', 1);

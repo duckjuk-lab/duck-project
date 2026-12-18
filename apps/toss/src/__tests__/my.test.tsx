@@ -9,6 +9,8 @@ import {
   MainTabs,
   MyScreen,
   NoticesScreen,
+  NotificationSettingsScreen,
+  LicensesScreen,
   PointsScreen,
   RootScreen,
   SettingsScreen,
@@ -63,6 +65,28 @@ describe('포인트 내역', () => {
     expect(screen.getByLabelText('출석 +1P, 오후 12:00')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('사용'));
     await screen.findByText('아직 쓴 포인트가 없어요');
+  });
+});
+
+describe('곧 사라질 포인트', () => {
+  it('1년이 다 되어 가는 포인트가 있으면 맨 위에 알린다', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const api = createMockApi({
+      clock: () => now,
+      onboarded: true,
+      seedLedger: [{ currency: 'point', delta: 320, source: 'mission', created_at: new Date(now.getTime() - 340 * day).toISOString() }],
+    });
+    renderApp(<PointsScreen />, { api });
+    await screen.findByTestId('points-expiring');
+    expect(screen.getByText(/^320P가 \d+월 \d+일부터 사라져요$/)).toBeTruthy();
+  });
+
+  it('없으면 알리지 않는다', async () => {
+    const api = member();
+    await api.attendance.checkIn();
+    renderApp(<PointsScreen />, { api });
+    await screen.findByTestId('points-balance');
+    expect(screen.queryByTestId('points-expiring')).toBeNull();
   });
 });
 
@@ -122,6 +146,36 @@ describe('MY·설정', () => {
     expect(screen.queryByText('로그아웃')).toBeNull();
   });
 
+  it('앱 버전과 오픈소스 라이선스가 있다. 토스에서는 알림 설정이 없다', async () => {
+    const { moves } = renderApp(<SettingsScreen />, { api: member(), platform: createMockPlatform({ channel: 'toss', appVersion: '0.1.0' }) });
+    expect(await screen.findByLabelText('앱 버전, 0.1.0')).toBeTruthy();
+    expect(screen.queryByTestId('settings-notifications')).toBeNull();
+    fireEvent.press(screen.getByText('오픈소스 라이선스'));
+    expect(moves).toEqual(['push /licenses']);
+  });
+
+  it('라이선스는 채널에 들어간 라이브러리만 보인다', async () => {
+    renderApp(<LicensesScreen />, { platform: createMockPlatform({ channel: 'app' }) });
+    await screen.findByText('React Native');
+    expect(screen.queryByText('Apps in Toss Framework')).toBeNull();
+  });
+
+  it('단독 앱은 알림 설정이 있고, 끌 수 없는 알림은 항상 켜짐이다', async () => {
+    const platform = createMockPlatform({ channel: 'app' });
+    const { moves } = renderApp(<SettingsScreen />, { api: member(), platform });
+    fireEvent.press(await screen.findByTestId('settings-notifications'));
+    expect(moves).toEqual(['push /notification-settings']);
+  });
+
+  it('알림을 끄면 기기에 남는다', async () => {
+    const platform = createMockPlatform({ channel: 'app' });
+    renderApp(<NotificationSettingsScreen />, { platform });
+    expect((await screen.findAllByText('항상 켜짐')).length).toBe(3);
+    fireEvent(await screen.findByTestId('push-mealBreakfast'), 'valueChange', false);
+    await waitFor(async () => expect(JSON.parse((await platform.storage.getItem('pushPrefs')) ?? '[]')).not.toContain('mealBreakfast'));
+    expect(JSON.parse((await platform.storage.getItem('pushPrefs')) ?? '[]')).toContain('giftArrived');
+  });
+
   it('탈퇴는 확인을 거쳐 서버에서 지우고 처음 화면으로 간다', async () => {
     const api = member();
     await api.attendance.checkIn();
@@ -151,6 +205,18 @@ describe('공지·고객센터', () => {
     await screen.findByLabelText('펫을 다 키우면 어떻게 돼요?');
     await waitFor(() => expect(screen.queryByLabelText('기프티콘은 언제 와요?')).toBeNull());
     expect(screen.queryByLabelText('충전소 미션을 했는데 포인트가 안 들어와요')).toBeNull();
+  });
+
+  it('카카오톡 채널은 단독 앱에만 보인다', async () => {
+    renderApp(<SupportScreen />, { api: member() });
+    await screen.findByTestId('support-inquiry');
+    expect(screen.queryByTestId('support-kakao')).toBeNull();
+  });
+
+  it('단독 앱에서 카카오톡 채널을 누르면 곧 연다고 알린다', async () => {
+    renderApp(<SupportScreen />, { api: member(), platform: createMockPlatform({ channel: 'app' }) });
+    fireEvent.press(await screen.findByTestId('support-kakao'));
+    await screen.findByText('카카오톡 채널은 곧 열어요. 지금은 1:1 문의를 이용해 주세요');
   });
 
   it('1:1 문의는 5자 이상이어야 보내진다', async () => {

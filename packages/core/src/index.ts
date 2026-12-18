@@ -18,3 +18,4 @@ export * from './requestId';
 export * from './quiz';
 export * from './affection';
 export * from './support';
+export * from './licenses';

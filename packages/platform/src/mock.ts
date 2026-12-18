@@ -14,12 +14,14 @@ export function createMockPlatform(overrides: Partial<Platform> & { channel?: Ch
     storeReview: channel === 'app',
     hostNavigationBar: channel === 'toss',
     floatingTabBar: channel === 'toss',
+    externalLinks: channel === 'app',
     signInMethods: channel === 'toss' ? ['toss'] : ['kakao', 'google', 'apple'],
     ...overrides.capabilities,
   };
   let adCount = 0;
 
   return {
+    appVersion: '0.0.0',
     auth: {
       async signIn() {},
       async signOut() {},

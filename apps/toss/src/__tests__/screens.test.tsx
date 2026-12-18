@@ -28,6 +28,13 @@ describe('온보딩', () => {
     expect(moves).toEqual(['push /onboarding/guardian']);
   });
 
+  it('약관 옆 보기를 누르면 약관 및 정책으로 간다 (동의는 그대로)', async () => {
+    const { moves } = setup(<RootScreen />);
+    fireEvent.press(await screen.findByLabelText('서비스 이용약관 보기'));
+    expect(moves).toEqual(['push /terms']);
+    expect(screen.queryByLabelText('만 14세 이상이에요 보기')).toBeNull();
+  });
+
   it('만 14세 미만일 수 있는 해를 고르면 안내하고 막는다', async () => {
     const { moves } = setup(<RootScreen />);
     await screen.findByText('필수 항목 모두 동의');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { clockLabel, dayHeading, formatNumber, type PointEntry } from '@dukbune/core';
+import { clockLabel, dayHeading, expiringPoints, formatNumber, type PointEntry } from '@dukbune/core';
 import { ChipTabs, colors, EmptyState, FlowScaffold, PrimaryCta, radius, space, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { useNavigator } from '../app/navigation';
@@ -17,7 +17,7 @@ const filters: readonly { id: Filter; label: string }[] = [
 /**
  * 포인트 내역. Flutter: rewards/presentation/points_screen.dart
  * 잔액·내역은 서버 원장(wallet_ledger) 그대로. 최근 200건까지 보여 준다.
- * 빠진 것: 곧 사라질 포인트 안내(서버에 소멸 예정 계산이 생기면), 교환소 이동(교환 플래그 뒤)
+ * 곧 사라질 포인트는 내역으로 앱이 계산한다 (expiringPoints). 빠진 것: '소멸 전에 바꾸기'(교환 플래그 뒤)
  */
 export function PointsScreen() {
   const nav = useNavigator();
@@ -26,6 +26,7 @@ export function PointsScreen() {
   const now = clock();
   const wallet = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
+  const expiring = wallet.data ? expiringPoints({ balance: wallet.data.points, history: wallet.data.history, now }) : null;
   const entries = (wallet.data?.history ?? []).filter((e) => (filter === 'all' ? true : filter === 'earned' ? e.points > 0 : e.points < 0));
 
   // 날짜별로 묶는다 (내역은 최근 것이 앞)
@@ -59,6 +60,16 @@ export function PointsScreen() {
             포인트는 모은 날부터 1년 동안 쓸 수 있어요
           </Text>
         </View>
+        {expiring ? (
+          <View style={{ marginHorizontal: space.s20, marginBottom: space.s16, padding: space.s16, borderRadius: radius.card, backgroundColor: colors.wrongTint }} testID="points-expiring" accessibilityLiveRegion="polite">
+            <Text weight="bold" color="danger">
+              {`${formatNumber(expiring.points)}P가 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일부터 사라져요`}
+            </Text>
+            <Text size="caption" color="sub" style={{ marginTop: space.s4 }}>
+              오래 모은 포인트부터 써요. 사라지기 전에 써 주세요
+            </Text>
+          </View>
+        ) : null}
         <View style={{ height: space.s8, backgroundColor: colors.bg }} />
         <View style={{ paddingHorizontal: space.s20, paddingTop: space.s16 }}>
           <ChipTabs items={filters} value={filter} onChange={setFilter} />

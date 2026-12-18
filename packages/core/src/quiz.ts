@@ -37,6 +37,10 @@ export interface QuizDayState {
   explanation: string | null;
   /** 서버가 이미 오늘 끝났다고 했는데 기기 기록이 없을 때 */
   doneElsewhere: boolean;
+  /** "이 퀴즈 유익했어요"를 눌렀는지 (문제 품질 데이터, 한 번만) */
+  helpful: boolean;
+  /** 맞힌 뒤 광고 보너스를 받았는지 (하루 한 번 권한다) */
+  bonusTaken: boolean;
 }
 
 export const emptyQuizDay: QuizDayState = {
@@ -47,6 +51,8 @@ export const emptyQuizDay: QuizDayState = {
   answerIndex: null,
   explanation: null,
   doneElsewhere: false,
+  helpful: false,
+  bonusTaken: false,
 };
 
 export function quizAnswered(s: QuizDayState): boolean {
@@ -70,6 +76,16 @@ export function canRetryQuiz(s: QuizDayState): boolean {
 
 export function applyVerdict(s: QuizDayState, choice: number, v: QuizVerdict): QuizDayState {
   return { ...s, selected: choice, rewarded: v.correct, answerIndex: v.answerIndex ?? s.answerIndex, explanation: v.explanation ?? s.explanation };
+}
+
+/** 맞힌 뒤 광고 보너스를 권할지: 맞혔고 아직 안 받았을 때만 (광고 자리가 켜져 있는지는 화면이 본다) */
+export function offersQuizBonus(s: QuizDayState): boolean {
+  return s.rewarded && !s.bonusTaken && !s.doneElsewhere;
+}
+
+/** 유익했어요는 정답·풀이를 본 뒤 한 번만 누른다 */
+export function canMarkHelpful(s: QuizDayState): boolean {
+  return quizShowsAnswer(s) && !s.helpful;
 }
 
 export function retryQuiz(s: QuizDayState): QuizDayState {
