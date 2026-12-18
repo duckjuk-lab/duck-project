@@ -23,7 +23,7 @@ import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useTabs } from '../app/tabs';
 import { useQuiz } from '../app/quiz';
-import { useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
+import { adMissMessage, useAdAvailable, useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
 import { mascotBubble } from './bubble';
 import { useFeedBatch } from './useFeedBatch';
@@ -52,6 +52,7 @@ export function HomeScreen() {
   const quizFinished = quizDone(quiz.state);
   const watchAd = useWatchAd(homePlacement);
   const adsWatched = useAdUsed(homePlacement);
+  const adsAvailable = useAdAvailable(homePlacement);
   const food = wallet.data?.food ?? 0;
   const feeder = useFeedBatch(food);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,14 +62,14 @@ export function HomeScreen() {
   const attend = attendFlow.start;
   const showAd = () =>
     watchAd.mutate(undefined, {
-      onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : '광고를 끝까지 보면 먹이를 받아요'),
+      onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : adMissMessage(r.reason)),
       onError: () => setNotice('지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요'),
     });
   const feed = () => {
-    if (!feeder.feedOnce()) setNotice(`먹이가 없어요. 광고 하나 보면 먹이 ${adFood}개가 생겨요`);
+    if (!feeder.feedOnce()) setNotice(adsAvailable ? `먹이가 없어요. 광고 하나 보면 먹이 ${adFood}개가 생겨요` : '먹이가 없어요. 출석하고 퀴즈를 맞히면 생겨요');
   };
 
-  const bubble = mascotBubble({ attendedToday: attendance.state.attendedToday, adsWatched, adCap: adDailyLimit, quizDone: quizFinished });
+  const bubble = mascotBubble({ attendedToday: attendance.state.attendedToday, adsWatched, adCap: adDailyLimit, quizDone: quizFinished, adsAvailable });
   const onBubble = { attend, watchAd: showAd, quiz: () => nav.push(routes.quiz), feed }[bubble.action];
 
   const now = clock();
@@ -170,6 +171,7 @@ export function HomeScreen() {
 
         {/* 오늘 간식 카드 */}
         <View style={{ marginTop: space.s12, backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.s20, paddingTop: space.s20, paddingBottom: space.s6 }}>
+          {adsAvailable ? (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <RingProgress value={adsWatched / adDailyLimit}>
               <Icon name="bowl" color="primary" />
@@ -185,6 +187,7 @@ export function HomeScreen() {
               />
             </View>
           </View>
+          ) : null}
           <View style={{ height: space.s8 }} />
           <MissionRow
             emoji="spiral-calendar"
@@ -194,7 +197,7 @@ export function HomeScreen() {
             trailing={attendance.state.attendedToday || !attendFlow.ready ? undefined : <SmallPrimaryButton label="출석하기" onPress={attend} />}
             onPress={attendance.state.attendedToday ? () => nav.push(routes.attendance) : attend}
           />
-          {adDone ? null : (
+          {adDone || !adsAvailable ? null : (
             <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 받기`} onPress={watchAd.isPending ? undefined : showAd} testID="home-watch-ad" />
           )}
           <MissionRow

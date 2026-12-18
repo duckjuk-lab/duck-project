@@ -109,7 +109,7 @@ export function WithdrawScreen() {
             withdraw.mutate();
           }}
         />
-        <SubtleButton label="취소" onPress={() => setAsking(false)} />
+        <SubtleButton label="닫기" onPress={() => setAsking(false)} />
       </Sheet>
     </FlowScaffold>
   );

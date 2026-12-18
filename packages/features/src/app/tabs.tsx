@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { usePlatform } from '@dukbune/platform';
 import { colors, TabBar } from '@dukbune/ui';
 
 export type TabId = 'home' | 'benefit' | 'pet' | 'my';
@@ -25,6 +26,7 @@ export function useTabs() {
 export function MainTabs({ screens, initial = 'home' }: { screens: Record<TabId, () => ReactNode>; initial?: TabId }) {
   const [current, setCurrent] = useState<TabId>(initial);
   const [opened, setOpened] = useState<ReadonlySet<TabId>>(new Set([initial]));
+  const { capabilities } = usePlatform();
   const select = (id: TabId) => {
     setCurrent(id);
     setOpened((o) => (o.has(id) ? o : new Set([...o, id])));
@@ -39,7 +41,7 @@ export function MainTabs({ screens, initial = 'home' }: { screens: Record<TabId,
             </View>
           ) : null,
         )}
-        <TabBar tabs={tabs} value={current} onChange={select} />
+        <TabBar tabs={tabs} value={current} onChange={select} floating={capabilities.floatingTabBar} />
       </View>
     </TabsContext.Provider>
   );

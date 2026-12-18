@@ -46,7 +46,7 @@ export function SettingsScreen() {
         </Text>
         <View style={{ height: space.s24 }} />
         <PrimaryCta label="로그아웃" onPress={() => void logout()} />
-        <SubtleButton label="취소" onPress={() => setAskLogout(false)} />
+        <SubtleButton label="닫기" onPress={() => setAskLogout(false)} />
       </Sheet>
     </FlowScaffold>
   );

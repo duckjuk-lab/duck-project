@@ -8,6 +8,8 @@ export interface BubbleInput {
   adsWatched: number;
   adCap: number;
   quizDone: boolean;
+  /** 광고를 낼 수 없으면(토스 500명 전 등) 광고를 권하지 않는다 */
+  adsAvailable?: boolean;
 }
 
 /**
@@ -17,6 +19,10 @@ export interface BubbleInput {
  */
 export function mascotBubble(input: BubbleInput): { message: string; action: BubbleAction } {
   if (!input.attendedToday) return { message: `출석하면 먹이 ${attendanceFood}개, 오늘도 와 줘서 고마워요`, action: 'attend' };
+  if (input.adsAvailable === false) {
+    if (!input.quizDone) return { message: '오늘의 퀴즈를 맞히면 먹이를 받아요', action: 'quiz' };
+    return { message: '먹이를 줘 볼까요?', action: 'feed' };
+  }
   if (input.adsWatched >= input.adCap) {
     if (!input.quizDone) return { message: '간식은 다 받았어요. 퀴즈도 풀어 볼까요?', action: 'quiz' };
     return { message: '간식은 다 받았어요. 먹이를 줘 볼까요?', action: 'feed' };

@@ -14,7 +14,7 @@ import {
 import { AttendanceStamp, colors, MissionRow, radius, SmallPrimaryButton, space, Text } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
-import { snackAdPlacement, useAdUsed, useAttendance, useWallet, useWatchAd } from '../app/server';
+import { adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useAttendance, useWallet, useWatchAd } from '../app/server';
 import { useAttendanceFlow } from './useAttendanceFlow';
 
 /**
@@ -30,6 +30,7 @@ export function BenefitScreen() {
   const quiz = useQuiz('daily');
   const watchAd = useWatchAd(snackAdPlacement);
   const adsWatched = useAdUsed(snackAdPlacement);
+  const adsAvailable = useAdAvailable(snackAdPlacement);
   const [notice, setNotice] = useState<string | null>(null);
   const { state } = attendance;
   const inCycle = state.streak === 0 ? 0 : ((state.streak - 1) % attendanceCycle) + 1;
@@ -39,7 +40,7 @@ export function BenefitScreen() {
 
   const showAd = () =>
     watchAd.mutate(undefined, {
-      onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : '광고를 끝까지 보면 먹이를 받아요'),
+      onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : adMissMessage(r.reason)),
       onError: () => setNotice('지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요'),
     });
 
@@ -102,17 +103,19 @@ export function BenefitScreen() {
           오늘 받기
         </Text>
         <Text size="label" color="sub" style={{ marginTop: space.s4 }}>
-          광고·퀴즈·출석으로 매일 조금씩
+          {adsAvailable ? '광고·퀴즈·출석으로 매일 조금씩' : '퀴즈·출석으로 매일 조금씩'}
         </Text>
         <View style={{ marginTop: space.s8 }}>
-          <MissionRow
-            emoji="television"
-            tile="tileSky"
-            title={`광고 보고 먹이 ${adFood}개`}
-            sub={adDone ? '오늘은 다 봤어요' : `오늘 ${adDailyLimit}번 중 ${adsWatched}번 봤어요`}
-            onPress={adDone || watchAd.isPending ? undefined : showAd}
-            testID="benefit-watch-ad"
-          />
+          {adsAvailable ? (
+            <MissionRow
+              emoji="television"
+              tile="tileSky"
+              title={`광고 보고 먹이 ${adFood}개`}
+              sub={adDone ? '오늘은 다 봤어요' : `오늘 ${adDailyLimit}번 중 ${adsWatched}번 봤어요`}
+              onPress={adDone || watchAd.isPending ? undefined : showAd}
+              testID="benefit-watch-ad"
+            />
+          ) : null}
           <MissionRow
             emoji="red-question-mark"
             tile="tileYellow"
