@@ -30,11 +30,11 @@ async function readSuccess<T>(res: Response, what: string): Promise<T> {
   throw new TossApiError(`${what} 실패: ${code}`, code, res.status);
 }
 
-export function createTossApi(fetchFn: FetchFn) {
+export function createTossApi(fetchFn: FetchFn, base: string = tossApiBase) {
   return {
     /** 인가 코드(10분·1회용) → 액세스 토큰 (1시간) */
     async generateToken(authorizationCode: string, referrer: TossReferrer): Promise<string> {
-      const res = await fetchFn(`${tossApiBase}/api-partner/v1/apps-in-toss/user/oauth2/generate-token`, {
+      const res = await fetchFn(`${base}/api-partner/v1/apps-in-toss/user/oauth2/generate-token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ authorizationCode, referrer }),
@@ -46,7 +46,7 @@ export function createTossApi(fetchFn: FetchFn) {
 
     /** 로그인한 토스 사용자 키. 미니앱마다 다르고, 연결을 끊었다 다시 이어도 같다 (암호화되지 않은 값) */
     async userKey(accessToken: string): Promise<string> {
-      const res = await fetchFn(`${tossApiBase}/api-partner/v1/apps-in-toss/user/oauth2/login-me`, {
+      const res = await fetchFn(`${base}/api-partner/v1/apps-in-toss/user/oauth2/login-me`, {
         method: 'GET',
         headers: { Authorization: `Bearer ${accessToken}` },
       });

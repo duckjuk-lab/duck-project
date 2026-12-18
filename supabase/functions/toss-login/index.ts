@@ -2,16 +2,21 @@
 //   TOSS_MTLS_CERT, TOSS_MTLS_KEY — 앱인토스 콘솔 > 개발 > mTLS 인증서 (PEM 원문)
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY — Supabase 가 넣어 준다
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createTossApi } from '../_shared/toss.ts';
+import { createTossApi, tossApiBase } from '../_shared/toss.ts';
 import { handleTossLogin } from './handler.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 const anon = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 
-// 토스 파트너 API 는 mTLS 로만 받는다
-const tossClient = Deno.createHttpClient({ cert: Deno.env.get('TOSS_MTLS_CERT')!, key: Deno.env.get('TOSS_MTLS_KEY')! });
-const toss = createTossApi((input, init) => fetch(input, { ...init, client: tossClient } as RequestInit));
+// 토스 파트너 API 는 mTLS 로만 받는다.
+// 로컬 검증에서는 TOSS_API_BASE 로 가짜 토스 서버를 가리키고 인증서 없이 부른다 (실제 토스 주소는 인증서 없이는 쓰지 않는다)
+const tossBase = Deno.env.get('TOSS_API_BASE') ?? tossApiBase;
+const cert = Deno.env.get('TOSS_MTLS_CERT');
+const key = Deno.env.get('TOSS_MTLS_KEY');
+if ((!cert || !key) && tossBase === tossApiBase) throw new Error('TOSS_MTLS_CERT·TOSS_MTLS_KEY 가 없어요');
+const tossClient = cert && key ? Deno.createHttpClient({ cert, key }) : null;
+const toss = createTossApi((input, init) => fetch(input, tossClient ? ({ ...init, client: tossClient } as RequestInit) : init), tossBase);
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return Response.json({ error: 'method_not_allowed' }, { status: 405 });

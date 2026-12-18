@@ -10,7 +10,7 @@
 | `redeem` | `reserved` 교환 건을 공급사에 요청(고유 요청 ID) → `settle_redemption` 으로 성공/실패/불명 확정 |
 
 토스 함수 비밀값: `TOSS_MTLS_CERT`, `TOSS_MTLS_KEY`(콘솔 > 개발 > mTLS 인증서, PEM 원문), `TOSS_UNLINK_BASIC_AUTH`(콘솔 콜백 설정의 Basic 값). 두 함수는 토스가 부르므로 `verify_jwt = false`(config.jsonc) 이고, 각자 인가 코드·Basic 인증을 직접 확인한다.
-순수 로직(`*/handler.ts`, `_shared/toss.ts`)은 `pnpm test:functions` 로 Node 에서 테스트한다. Deno 실행부(`index.ts`)는 로컬 edge runtime 을 꺼 둔 상태라 샌드박스에서 확인한다.
+순수 로직(`*/handler.ts`, `_shared/toss.ts`)은 `pnpm test:functions` 로 Node 에서 테스트한다. Deno 실행부(`index.ts`)까지는 가짜 토스 서버를 두고 로컬 스택에서 확인한다(`scripts/toss-local/README.md`). mTLS 인증서만은 샌드박스에서 확인한다.
 
 규칙
 
