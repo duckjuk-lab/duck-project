@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOpenTodayBox, decodeOpenedBoxes, earnedBoxes, goalPercentAfter, missionBoxStorageKey, openedBoxes, todayTasks, unopenedBoxes, type BoxSource, type Meal } from './index';
+import { boxArrivalStorageKey, boxToAnnounce, canOpenTodayBox, decodeOpenedBoxes, earnedBoxes, goalPercentAfter, missionBoxStorageKey, openedBoxes, todayTasks, unopenedBoxes, type BoxSource, type Meal } from './index';
 
 describe('미션 상자·오늘 할 일', () => {
   const progress = { attendedToday: true, mealsToday: new Set<Meal>(['dinner', 'breakfast']), quizDone: true };
@@ -49,5 +49,14 @@ describe('광고 없을 때·연 상자 맞추기', () => {
     expect([...decodeOpenedBoxes('["quiz","nope"]')]).toEqual(['quiz']);
     expect(decodeOpenedBoxes('{bad').size).toBe(0);
     expect(missionBoxStorageKey(new Date(2026, 11, 9))).toBe('missionBoxes:2026-12-09');
+  });
+});
+
+describe('상자 도착 알림', () => {
+  it('안 연 상자 중 아직 알리지 않은 마지막 것을 한 번만', () => {
+    expect(boxToAnnounce(['attendance', 'lunch'], new Set<BoxSource>())).toBe('lunch');
+    expect(boxToAnnounce(['attendance', 'lunch'], new Set<BoxSource>(['lunch']))).toBe('attendance');
+    expect(boxToAnnounce(['attendance'], new Set<BoxSource>(['attendance']))).toBeNull();
+    expect(boxArrivalStorageKey(new Date(2026, 11, 9))).toBe('boxArrivals:2026-12-09');
   });
 });

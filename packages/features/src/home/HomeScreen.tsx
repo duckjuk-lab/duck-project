@@ -40,7 +40,7 @@ const giftEmojiSize = 30;
 /**
  * 홈 (시안 Main). Flutter: features/home/presentation/home_screen.dart
  * 1차 미니앱 범위: 더기 말풍선 · 펫 카드 · 포인트 카드 · 펫 오늘 소식 · 오늘 할 일(미션 상자·오늘 상자) · 오늘 간식 카드.
- * 아직 안 옮긴 것: 룰렛, 목표 상품·인기 기프티콘(교환 플래그 뒤), 미션을 한 순간 뜨는 "상자가 도착했어요" 시트.
+ * 아직 안 옮긴 것: 룰렛, 목표 상품·인기 기프티콘(교환 플래그 뒤).
  */
 export function HomeScreen() {
   const clock = useClock();
