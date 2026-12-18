@@ -23,9 +23,10 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/.granite/**',
+      '**/.next/**',
+      '**/next-env.d.ts',
       '**/router.gen.ts',
       'app/**',
-      'admin/**',
       'supabase/**',
       'tool/**',
       '.deploy/**',
@@ -53,6 +54,13 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    // 운영 CMS (Next.js): 브라우저와 서버 코드가 함께 있다
+    files: ['apps/admin/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
     },
   },
   {
