@@ -1,0 +1,310 @@
+/**
+ * 서버 호출 모음. Flutter: app/lib/features/(기능)/data/(이름)_repository.dart
+ * 화면은 이 함수들만 부른다 (supabase-js 를 화면에서 직접 쓰지 않는다).
+ * 쓰기(지급·차감·교환)는 전부 서버 RPC 이고, 테이블 직접 쓰기는 RLS 로 막혀 있다.
+ */
+import {
+  attendanceRecordFromRow,
+  pointTitles,
+  rouletteOddsFromRows,
+  type AttendanceRecord,
+  type FoodKind,
+  type InboxItem,
+  type InboxKind,
+  type PointEntry,
+  type RouletteOdd,
+  type RouletteOddsState,
+} from '@dukbune/core';
+import type { ApiClient } from './client';
+import { unwrap } from './errors';
+import type { Json } from './database.types';
+
+/** 원장 source 를 내역에 보일 이름으로 */
+export function ledgerTitle(source: string): string {
+  switch (source) {
+    case 'mission':
+      return '미션 보상';
+    case 'redemption':
+      return pointTitles.exchange;
+    case 'redemption_refund':
+      return `${pointTitles.exchange} 취소`;
+    case 'provider':
+      return '광고·제휴 적립';
+    case 'admin':
+      return '운영 지급';
+    case 'attendance':
+      return pointTitles.attendance;
+    case 'attendance_box':
+      return pointTitles.attendanceBox;
+    default:
+      return '포인트 변동';
+  }
+}
+
+export interface WalletSnapshot {
+  points: number;
+  pointsToday: number;
+  food: number;
+  foodToday: number;
+  /** 포인트 내역 (최근 것이 앞) */
+  history: PointEntry[];
+  monthEarned: number;
+  monthSpent: number;
+}
+
+export function walletFromRows(input: {
+  wallets: readonly { currency: string; balance: number }[];
+  ledger: readonly { currency: string; delta: number; source: string; created_at: string }[];
+  month: readonly { delta: number }[];
+  now: Date;
+}): WalletSnapshot {
+  const balance = (currency: string) => input.wallets.filter((w) => w.currency === currency).reduce((s, w) => s + w.balance, 0);
+  const today = new Date(input.now.getFullYear(), input.now.getMonth(), input.now.getDate());
+  let pointsToday = 0;
+  let foodToday = 0;
+  const history: PointEntry[] = [];
+  for (const row of input.ledger) {
+    const at = new Date(row.created_at);
+    const isToday = at >= today;
+    if (row.currency === 'point') {
+      history.push({ at, title: ledgerTitle(row.source), points: row.delta });
+      if (isToday && row.delta > 0) pointsToday += row.delta;
+    } else if (row.currency === 'care') {
+      if (isToday && row.delta > 0) foodToday += row.delta;
+    }
+  }
+  history.sort((a, b) => b.at.getTime() - a.at.getTime());
+  return {
+    points: balance('point'),
+    pointsToday,
+    food: balance('care'),
+    foodToday,
+    history,
+    monthEarned: input.month.filter((r) => r.delta > 0).reduce((s, r) => s + r.delta, 0),
+    monthSpent: input.month.filter((r) => r.delta < 0).reduce((s, r) => s - r.delta, 0),
+  };
+}
+
+export interface GamePet {
+  species: string;
+  totalFed: number;
+  adoptedAt: Date;
+  lastFedAt: Date | null;
+}
+
+export interface RedemptionRecord {
+  id: string;
+  /** 앱 상품 id. 운영 테스트 상품처럼 앱 상품이 아니면 목록에서 뺀다 */
+  appId: string;
+  /** reserved · requested · unknown: 발송 준비 중 / succeeded: 발급 / failed: 포인트 돌려줌 */
+  status: string;
+  createdAt: Date;
+  providerRef: string | null;
+}
+
+const inboxKinds: readonly InboxKind[] = ['pet', 'reward', 'exchange', 'notice'];
+
+export type Channel = 'toss' | 'app';
+
+/** 광고 자리 설정 (서버 ad_placements) */
+export interface AdPlacement {
+  placement: string;
+  /** 띄울 광고 회사 순서. 앞 회사가 실패하면 다음 회사 */
+  providers: string[];
+  adUnitIds: Record<string, string>;
+  dailyCap: number;
+  rewardFood: number;
+  /** 광고사 서버 확인 뒤에만 주는 포인트 */
+  rewardPoints: number;
+}
+
+interface AdPlacementRow {
+  placement: string;
+  providers: string[];
+  ad_unit_ids: Record<string, string> | null;
+  daily_cap: number;
+  reward_food: number;
+  reward_points: number;
+}
+
+export interface AdClaimResult {
+  food: number;
+  /** 광고사 확인 뒤 받을 포인트 */
+  pointsPending: number;
+  /** 오늘 이 자리에서 쓴 횟수 */
+  used: number;
+  cap: number;
+}
+
+/** 기능 스위치 줄을 채널 기준으로 고른다: 채널 줄이 있으면 그 값, 없으면 'all' 줄 */
+export function resolveFlags(rows: readonly { key: string; channel?: string; enabled: boolean }[], channel: Channel): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const r of rows) if ((r.channel ?? 'all') === 'all') out[r.key] = r.enabled;
+  for (const r of rows) if (r.channel === channel) out[r.key] = r.enabled;
+  return out;
+}
+
+/** 내역은 최근 이만큼만 읽는다 (데이터 전송량 절약) */
+export const walletHistoryLimit = 100;
+const walletMonthLimit = 2000;
+const redemptionHistoryLimit = 50;
+
+export function createApi(client: ApiClient, clock: () => Date = () => new Date()) {
+  const rpc = async <T = unknown>(name: string, args?: Record<string, unknown>): Promise<T> =>
+    // 이름·인자는 generated 타입으로 각 함수에서 좁힌다
+    unwrap(await client.rpc(name as never, args as never)) as T;
+
+  return {
+    attendance: {
+      async status(): Promise<AttendanceRecord> {
+        const row = unwrap(await client.from('attendance_status').select('streak, last_day, last_protected_on, month_days').maybeSingle());
+        return attendanceRecordFromRow(row ?? {});
+      },
+      /** 출석. protect: 광고 보고 어제 끊긴 연속을 잇는다. 포인트·먹이는 서버가 함께 준다 */
+      async checkIn(protect = false): Promise<AttendanceRecord> {
+        const rows = await rpc<{ streak: number; last_day: string; last_protected_on: string; month_days: number }[]>('check_in', { p_protect: protect });
+        return attendanceRecordFromRow(rows[0] ?? {});
+      },
+    },
+
+    wallet: {
+      async snapshot(): Promise<WalletSnapshot> {
+        const now = clock();
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const [wallets, ledger, month] = await Promise.all([
+          client.from('wallets').select('currency, balance'),
+          client.from('wallet_ledger').select('currency, delta, source, created_at').order('created_at', { ascending: false }).limit(walletHistoryLimit),
+          client.from('wallet_ledger').select('delta').eq('currency', 'point').gte('created_at', monthStart).limit(walletMonthLimit),
+        ]);
+        return walletFromRows({ wallets: unwrap(wallets), ledger: unwrap(ledger), month: unwrap(month), now });
+      },
+      /** 지금까지 모은 포인트 (MY 기록) */
+      myEarnedPoints: () => rpc<number>('my_earned_points'),
+    },
+
+    pet: {
+      async current(): Promise<GamePet | null> {
+        const row = unwrap(await client.from('game_pets').select('species, total_fed, adopted_at, last_fed_at').maybeSingle());
+        return row
+          ? { species: row.species, totalFed: row.total_fed, adoptedAt: new Date(row.adopted_at), lastFedAt: row.last_fed_at ? new Date(row.last_fed_at) : null }
+          : null;
+      },
+      choose: (species: string) => rpc('choose_pet', { p_species: species }),
+      /** 온보딩 첫 먹이 */
+      welcomeFeed: () => rpc('welcome_feed'),
+      /** 먹이 주기. requestId 는 누를 때 한 번 만들고 재시도에도 같은 값을 보낸다. 남은 먹이를 돌려준다 */
+      feed: (count: number, requestId: string) => rpc<number>('feed_pet', { p_count: count, p_request: requestId }),
+      play: async () => (await rpc<{ played_on: string; plays_today: number; points: number }[]>('play_with_pet'))[0] ?? null,
+      startNext: (species: string, affectionTitle?: string) => rpc('start_next_pet', { p_species: species, p_affection_title: affectionTitle }),
+    },
+
+    quiz: {
+      today: (kind: string) => rpc<Json>('today_quiz', { p_kind: kind }),
+      submit: (kind: string, choice: number) => rpc<Json>('submit_quiz', { p_kind: kind, p_choice: choice }),
+      reveal: (kind: string) => rpc<Json>('reveal_quiz', { p_kind: kind }),
+    },
+
+    rewards: {
+      /** 하루 한도 안에서 먹이를 받는다. 받은 개수를 돌려준다 */
+      claimFood: (kind: FoodKind) => rpc<number>('claim_food', { p_kind: kind }),
+      claimMission: (missionId: string) => rpc<Json>('claim_mission', { p_mission_id: missionId }),
+      openTodayBox: () => rpc<string>('open_today_box'),
+      async rouletteOdds(): Promise<RouletteOddsState> {
+        const rows = unwrap(await client.from('roulette_odds_schedule').select('effective_from, odds').order('effective_from', { ascending: false }).limit(10));
+        return rouletteOddsFromRows(
+          rows.map((r) => ({ effective_from: r.effective_from, odds: r.odds as unknown as RouletteOdd[] })),
+          clock(),
+        );
+      },
+      recentRouletteWins: (minPoints?: number) => rpc<{ points: number; won_at: string }[]>('recent_roulette_wins', { p_min_points: minPoints }),
+    },
+
+    ads: {
+      /** 이 채널의 켜진 광고 자리. 앱이 켜질 때 한 번 받아 둔다 (20261226000001_ad_placements.sql) */
+      async placements(channel: Channel): Promise<AdPlacement[]> {
+        const rows = unwrap(
+          await client
+            .from('ad_placements' as never)
+            .select('placement, providers, ad_unit_ids, daily_cap, reward_food, reward_points')
+            .eq('channel', channel),
+        ) as unknown as AdPlacementRow[];
+        return rows.map((r) => ({
+          placement: r.placement,
+          providers: r.providers,
+          adUnitIds: r.ad_unit_ids ?? {},
+          dailyCap: r.daily_cap,
+          rewardFood: r.reward_food,
+          rewardPoints: r.reward_points,
+        }));
+      },
+      /**
+       * 광고를 끝까지 봤다고 알린다. 하루 횟수는 서버가 센다 (넘으면 limit_reached).
+       * requestId 는 광고를 띄우기 전에 한 번 만들고 재시도에도 같은 값을 보낸다.
+       */
+      async claim(input: { channel: Channel; placement: string; requestId: string; provider?: string; token?: string }): Promise<AdClaimResult> {
+        const r = await rpc<{ food: number; points_pending: number; used: number; cap: number }>('claim_ad_reward', {
+          p_channel: input.channel,
+          p_placement: input.placement,
+          p_request: input.requestId,
+          p_provider: input.provider,
+          p_token: input.token,
+        });
+        return { food: r.food, pointsPending: r.points_pending, used: r.used, cap: r.cap };
+      },
+    },
+
+    flags: {
+      /** 이 채널에서 켜진 기능 (채널 줄이 있으면 그 값, 없으면 'all' 줄) */
+      async forChannel(channel: Channel): Promise<Record<string, boolean>> {
+        const rows = unwrap(await client.from('feature_flags').select('*')) as unknown as { key: string; channel?: string; enabled: boolean }[];
+        return resolveFlags(rows, channel);
+      },
+    },
+
+    redemption: {
+      /** 교환 신청. idempotencyKey 는 버튼을 누를 때 한 번 만들고 재시도에도 같은 값을 보낸다 */
+      async request(productId: string, idempotencyKey: string): Promise<string> {
+        const result = await rpc<{ redemption_id: string }>('request_redemption', { p_product_id: productId, p_idempotency_key: idempotencyKey });
+        return result.redemption_id;
+      },
+      async productIdByAppId(appId: string): Promise<string | null> {
+        const row = unwrap(await client.from('reward_products').select('id').eq('app_id', appId).maybeSingle());
+        return row?.id ?? null;
+      },
+      async history(): Promise<RedemptionRecord[]> {
+        const rows = unwrap(
+          await client.from('redemptions').select('id, status, provider_ref, created_at, reward_products(app_id)').order('created_at', { ascending: false }).limit(redemptionHistoryLimit),
+        );
+        return rows.flatMap((r) => {
+          const appId = (r.reward_products as { app_id: string | null } | null)?.app_id;
+          return appId ? [{ id: r.id, appId, status: r.status, createdAt: new Date(r.created_at), providerRef: r.provider_ref }] : [];
+        });
+      },
+    },
+
+    inbox: {
+      async list(): Promise<InboxItem[]> {
+        const rows = unwrap(await client.from('inbox_items').select('kind, title, body, route, created_at').order('created_at', { ascending: false }).limit(100));
+        return rows.flatMap((r) =>
+          inboxKinds.includes(r.kind as InboxKind)
+            ? [{ kind: r.kind as InboxKind, title: r.title, body: r.body, at: new Date(r.created_at), route: r.route ?? undefined }]
+            : [],
+        );
+      },
+    },
+
+    notices: {
+      async list() {
+        return unwrap(await client.from('notices').select('kind, title, body, published_at').order('published_at', { ascending: false }).limit(50));
+      },
+    },
+
+    profile: {
+      setBirthYear: (year: number) => rpc('set_birth_year', { p_year: year }),
+      setRealPet: (kind: string, name?: string) => rpc('set_real_pet', { p_kind: kind, p_name: name }),
+      withdraw: (reason?: string) => rpc('withdraw', { p_reason: reason }),
+    },
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;

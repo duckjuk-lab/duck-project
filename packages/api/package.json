@@ -1,0 +1,18 @@
+{
+  "name": "@dukbune/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests",
+    "gen:types": "supabase gen types typescript --local --schema public > src/database.types.ts",
+    "gen:types:dev": "supabase gen types typescript --linked --schema public > src/database.types.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "@dukbune/core": "workspace:*"
+  }
+}
