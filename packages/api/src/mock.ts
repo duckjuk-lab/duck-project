@@ -78,6 +78,8 @@ const rejection = (reason: string) => new ApiError(reason, 'P0001');
 const mockPlacements: AdPlacement[] = [
   { placement: 'home_mission', providers: ['toss'], adUnitIds: {}, dailyCap: 10, rewardFood: 10, rewardPoints: 0 },
   { placement: 'roulette_extra', providers: ['toss'], adUnitIds: {}, dailyCap: 1, rewardFood: 0, rewardPoints: 0 },
+  // 20261229000001_mission_box_placement.sql
+  { placement: 'mission_box', providers: ['toss'], adUnitIds: {}, dailyCap: 5, rewardFood: 10, rewardPoints: 0 },
 ];
 
 export function createMockApi({ clock = () => new Date(), onboarded = false, latency = 0, seedLedger = [] }: MockApiOptions = {}): Api {
@@ -200,7 +202,17 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
     },
 
     rewards: {
-      claimFood: notInMock('rewards.claimFood'),
+      /** 서버 claim_food 와 같은 표: 종류마다 먹이 수와 하루 횟수. 남은 먹이를 돌려준다 */
+      claimFood(kind) {
+        const table: Record<string, [number, number]> = { quiz: [5, 2], today_box: [5, 1], steps: [3, 1], ad: [10, 10], mission_box: [10, 5] };
+        const row = table[kind];
+        if (!row) return Promise.reject(rejection('invalid_kind'));
+        const today = startOfDay(clock());
+        const used = ledger.filter((r) => r.source === `food:${kind}` && new Date(r.created_at) >= today).length;
+        if (used >= row[1]) return Promise.reject(rejection('limit_reached'));
+        post('care', row[0], `food:${kind}`);
+        return wait(balance('care'));
+      },
       claimMission: notInMock('rewards.claimMission'),
       openTodayBox: notInMock('rewards.openTodayBox'),
       rouletteOdds: () => wait({ odds: defaultRouletteOdds, upcoming: null }),
@@ -219,7 +231,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
         const used = prev && isSameDay(prev.day, today) ? prev.used : 0;
         if (used >= config.dailyCap) throw rejection('limit_reached');
         adUsed.set(placement, { day: today, used: used + 1 });
-        if (config.rewardFood > 0) post('care', config.rewardFood, 'ad');
+        if (config.rewardFood > 0) post('care', config.rewardFood, `ad:${placement}`);
         const result: AdClaimResult = { food: config.rewardFood, pointsPending: config.rewardPoints, used: used + 1, cap: config.dailyCap };
         adClaims.set(requestId, result);
         return wait(result);

@@ -66,6 +66,8 @@ export interface WalletSnapshot {
   feedTimesToday: Date[];
   /** 오늘 먹인 먹이 수 */
   fedToday: number;
+  /** 오늘 상자(오늘 할 일 4칸을 다 하면 여는 상자)를 열었는지. 서버 claim_food('today_box') 기록으로 본다 */
+  todayBoxOpened: boolean;
 }
 
 export function walletFromRows(input: {
@@ -79,6 +81,7 @@ export function walletFromRows(input: {
   let pointsToday = 0;
   let foodToday = 0;
   let fedToday = 0;
+  let todayBoxOpened = false;
   const feedTimesToday: Date[] = [];
   const history: PointEntry[] = [];
   for (const row of input.ledger) {
@@ -89,6 +92,7 @@ export function walletFromRows(input: {
       if (isToday && row.delta > 0) pointsToday += row.delta;
     } else if (row.currency === 'care') {
       if (isToday && row.delta > 0) foodToday += row.delta;
+      if (isToday && row.source === 'food:today_box') todayBoxOpened = true;
       if (isToday && row.delta < 0 && row.source === 'feed') {
         fedToday -= row.delta;
         feedTimesToday.push(at);
@@ -106,6 +110,7 @@ export function walletFromRows(input: {
     monthSpent: input.month.filter((r) => r.delta < 0).reduce((s, r) => s - r.delta, 0),
     feedTimesToday,
     fedToday,
+    todayBoxOpened,
   };
 }
 
