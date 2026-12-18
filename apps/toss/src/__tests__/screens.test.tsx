@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createMockApi, type Api } from '@dukbune/api';
+import { createMockPlatform } from '@dukbune/platform';
 import { FirstFeedScreen, FirstPointScreen, GuardianScreen, HomeScreen, PetPickScreen, RootScreen, useOnboarding } from '@dukbune/features';
 import { renderApp } from '../testing/renderApp';
 
@@ -117,8 +118,20 @@ describe('홈', () => {
     setup(<HomeScreen />, createMockApi({ clock: () => now, onboarded: true }));
     await screen.findByTestId('home');
     await waitFor(() => expect(screen.getByLabelText('먹이 주기, 먹이 0개 있어요')).toBeTruthy());
+    await screen.findByTestId('home-watch-ad');
     fireEvent.press(screen.getByTestId('home-feed'));
     expect(screen.getByText('먹이가 없어요. 광고 하나 보면 먹이 10개가 생겨요')).toBeTruthy();
+  });
+
+  it('광고를 낼 수 없으면(토스 에러 1005) 광고 버튼과 광고 안내를 숨긴다', async () => {
+    const platform = createMockPlatform({ channel: 'toss' });
+    platform.ads.isAvailable = async () => false;
+    renderApp(<HomeScreen />, { api: createMockApi({ clock: () => now, onboarded: true }), clock: () => now, platform });
+    await screen.findByTestId('home');
+    await waitFor(() => expect(screen.getByLabelText('먹이 주기, 먹이 0개 있어요')).toBeTruthy());
+    expect(screen.queryByTestId('home-watch-ad')).toBeNull();
+    fireEvent.press(screen.getByTestId('home-feed'));
+    expect(screen.getByText('먹이가 없어요. 출석하고 퀴즈를 맞히면 생겨요')).toBeTruthy();
   });
 
   it('토스에서는 걸음 수 미션을 숨긴다', async () => {

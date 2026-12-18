@@ -66,7 +66,7 @@ export function useFeed() {
   });
 }
 
-export type WatchAdOutcome = { kind: 'rewarded'; food: number; pointsPending: number; used: number; cap: number } | { kind: 'not_rewarded' };
+export type WatchAdOutcome = { kind: 'rewarded'; food: number; pointsPending: number; used: number; cap: number } | { kind: 'not_rewarded'; reason?: 'not_loaded' | 'closed_early' | 'unavailable' };
 
 /**
  * 보상형 광고: 플랫폼이 광고를 띄우고, 끝까지 봤을 때만 서버에 보상을 요청한다.
@@ -83,7 +83,7 @@ export function useWatchAd(placement: string) {
     mutationFn: async (): Promise<WatchAdOutcome> => {
       const requestId = newRequestId();
       const shown = await platform.ads.showRewarded(placement);
-      if (!shown.rewarded) return { kind: 'not_rewarded' };
+      if (!shown.rewarded) return { kind: 'not_rewarded', reason: shown.reason };
       const r = await api.ads.claim({ channel: platform.channel, placement, requestId, token: shown.token });
       return { kind: 'rewarded', ...r };
     },
@@ -92,8 +92,24 @@ export function useWatchAd(placement: string) {
         qc.setQueryData<Record<string, number>>(queryKeys.adUsed(platform.channel), (prev) => ({ ...prev, [placement]: r.used }));
         void qc.invalidateQueries({ queryKey: queryKeys.wallet });
       }
+      if (r.kind === 'not_rewarded' && r.reason === 'unavailable') qc.setQueryData(queryKeys.adAvailable(platform.channel, placement), false);
     },
   });
+}
+
+/**
+ * 이 광고 자리를 보여 줘도 되는지. false 면 광고 버튼을 숨긴다 (토스: 자연 유입 500명 전 에러 1005).
+ * 확인하는 동안은 숨겨 둔다 (보여 줬다 사라지지 않게).
+ */
+export function useAdAvailable(placement: string): boolean {
+  const platform = usePlatform();
+  const { data } = useQuery({ queryKey: queryKeys.adAvailable(platform.channel, placement), queryFn: () => platform.ads.isAvailable(placement).catch(() => true), staleTime: Infinity });
+  return data === true;
+}
+
+/** 광고를 못 받았을 때 안내 */
+export function adMissMessage(reason: 'not_loaded' | 'closed_early' | 'unavailable' | undefined): string {
+  return reason === 'closed_early' ? '광고를 끝까지 보면 먹이를 받아요' : '지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요';
 }
 
 /** 오늘 광고 자리마다 본 횟수 (서버가 센 값) */

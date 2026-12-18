@@ -3,6 +3,7 @@ import { canRetryQuiz, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type
 import { usePlatform } from '@dukbune/platform';
 import { colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
+import { useAdAvailable } from '../app/server';
 import { useQuiz } from '../app/quiz';
 
 const optionHeight = 58;
@@ -19,6 +20,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const nav = useNavigator();
   const platform = usePlatform();
   const quiz = useQuiz(kind);
+  const adsAvailable = useAdAvailable(retryPlacement);
   const { state } = quiz;
   const q = quiz.question.data;
   const title = kind === 'daily' ? '오늘의 퀴즈' : '브랜드 퀴즈';
@@ -52,11 +54,13 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
 
   const bottom = state.doneElsewhere || showAnswer ? (
     <PrimaryCta label="확인" testID="quiz-close" onPress={close} />
-  ) : answered && canRetryQuiz(state) ? (
+  ) : answered && canRetryQuiz(state) && adsAvailable ? (
     <View>
       <PrimaryCta label="광고 보고 다시 풀기" testID="quiz-retry" onPress={() => void retry()} />
       <SubtleButton label="정답 볼게요" onPress={() => quiz.reveal.mutate()} />
     </View>
+  ) : answered && canRetryQuiz(state) ? (
+    <PrimaryCta label="정답 볼게요" onPress={() => quiz.reveal.mutate()} />
   ) : undefined;
 
   return (
@@ -97,7 +101,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
           <View style={{ marginTop: space.s20, padding: space.s20, borderRadius: radius.card, backgroundColor: correct ? colors.primaryTint : colors.bg }} accessibilityLiveRegion="polite">
             <TitleSub
               title={correct ? `정답이에요, ${quizPoints}P와 먹이 ${quizFood}개!` : showAnswer && state.answerIndex !== null ? `정답은 ${state.answerIndex + 1}번 ${q.options[state.answerIndex] ?? ''}` : '아쉽게 틀렸어요'}
-              sub={showAnswer ? (state.explanation ?? '') : '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.'}
+              sub={showAnswer ? (state.explanation ?? '') : adsAvailable ? '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.' : '정답과 풀이를 볼 수 있어요.'}
               titleSize="title5"
               titleWeight="heavy"
               subSize="label"

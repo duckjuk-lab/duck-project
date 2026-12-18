@@ -10,4 +10,8 @@ describe('더기 말풍선', () => {
     expect(mascotBubble({ attendedToday: true, adsWatched: 10, adCap: 10, quizDone: false }).action).toBe('quiz');
     expect(mascotBubble({ attendedToday: true, adsWatched: 10, adCap: 10, quizDone: true }).action).toBe('feed');
   });
+  it('광고를 낼 수 없으면 광고를 권하지 않는다', () => {
+    expect(mascotBubble({ attendedToday: true, adsWatched: 0, adCap: 10, quizDone: false, adsAvailable: false })).toEqual({ message: '오늘의 퀴즈를 맞히면 먹이를 받아요', action: 'quiz' });
+    expect(mascotBubble({ attendedToday: true, adsWatched: 0, adCap: 10, quizDone: true, adsAvailable: false }).action).toBe('feed');
+  });
 });

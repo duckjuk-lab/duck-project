@@ -12,6 +12,8 @@ export function createMockPlatform(overrides: Partial<Platform> & { channel?: Ch
     steps: channel === 'app',
     localNotifications: channel === 'app',
     storeReview: channel === 'app',
+    hostNavigationBar: channel === 'toss',
+    floatingTabBar: channel === 'toss',
     signInMethods: channel === 'toss' ? ['toss'] : ['kakao', 'google', 'apple'],
     ...overrides.capabilities,
   };
@@ -26,6 +28,9 @@ export function createMockPlatform(overrides: Partial<Platform> & { channel?: Ch
       async showRewarded(placement) {
         adCount += 1;
         return { rewarded: true, token: `mock:${placement}:${adCount}` };
+      },
+      async isAvailable() {
+        return true;
       },
     },
     offerwall: {

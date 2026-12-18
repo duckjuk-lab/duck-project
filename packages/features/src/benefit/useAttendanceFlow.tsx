@@ -5,7 +5,7 @@ import { usePlatform } from '@dukbune/platform';
 import { Emoji, PrimaryCta, Sheet, space, SubtleButton, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
-import { useAttendance, useCheckIn } from '../app/server';
+import { useAdAvailable, useAttendance, useCheckIn } from '../app/server';
 
 /** 연속 지키기 광고 자리 */
 const protectPlacement = 'streak_protect';
@@ -14,6 +14,7 @@ const protectPlacement = 'streak_protect';
  * 출석하기 (홈·펫 화면이 함께 쓴다). Flutter: rewards/presentation/attend_flow.dart
  * 어제 쉬어서 연속이 끊겼으면 먼저 "연속을 지킬까요?"를 묻는다 (기획서 3-2).
  * 지키기는 광고를 끝까지 봤을 때만 서버에 protect 로 보낸다. 서버가 지킬 수 있는지 다시 확인한다.
+ * 광고를 낼 수 없는 동안은 묻지 않는다.
  */
 export function useAttendanceFlow() {
   const nav = useNavigator();
@@ -22,6 +23,7 @@ export function useAttendanceFlow() {
   const attendance = useAttendance();
   const { state } = attendance;
   const checkIn = useCheckIn();
+  const adsAvailable = useAdAvailable(protectPlacement);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +37,8 @@ export function useAttendanceFlow() {
     // 서버 기록을 받기 전에는 끊긴 연속을 몰라 지키기를 묻지 못하므로 기다린다
     if (!attendance.isSuccess || state.attendedToday || checkIn.isPending) return;
     setError(null);
-    if (state.brokenStreak === 0) send(false);
+    // 광고를 낼 수 없으면(토스 500명 전 등) 지키기를 묻지 않고 새로 시작한다
+    if (state.brokenStreak === 0 || !adsAvailable) send(false);
     else setAsking(true);
   };
 

@@ -11,12 +11,15 @@ import { TossSessionGate } from '../session';
 
 type ShowEvent = Parameters<Parameters<TossAdSdk['show']>[0]['onEvent']>[0];
 
-function fakeSdk(opts: { load?: 'loaded' | 'error' | 'never'; show?: ShowEvent['type'][]; supported?: boolean }): TossAdSdk & { shown: string[] } {
+function fakeSdk(opts: { load?: 'loaded' | 'error' | 'blocked' | 'never'; show?: ShowEvent['type'][]; supported?: boolean }): TossAdSdk & { shown: string[]; loads: string[] } {
   const shown: string[] = [];
+  const loads: string[] = [];
   const supported = () => opts.supported ?? true;
   const load = Object.assign(
     (p: Parameters<TossAdSdk['load']>[0]) => {
+      loads.push(p.options.adGroupId);
       if (opts.load === 'error') p.onError(new Error('no fill'));
+      else if (opts.load === 'blocked') p.onError({ code: 1005, message: '광고 제한 지면' });
       else if (opts.load !== 'never') p.onEvent({ type: 'loaded' });
       return () => undefined;
     },
@@ -30,7 +33,7 @@ function fakeSdk(opts: { load?: 'loaded' | 'error' | 'never'; show?: ShowEvent['
     },
     { isSupported: supported },
   );
-  return { load, show, shown };
+  return { load, show, shown, loads };
 }
 
 const groups = async (placement: string) => (placement === 'home_mission' ? 'ait-ad-1' : null);
@@ -56,6 +59,25 @@ describe('토스 보상형 광고', () => {
     const sdk = fakeSdk({ supported: false });
     expect(await createTossAds({ sdk, adGroupIdFor: groups }).showRewarded('home_mission')).toEqual({ rewarded: false, reason: 'unavailable' });
     expect(await createTossAds({ sdk: fakeSdk({}), adGroupIdFor: groups }).showRewarded('quiz_retry')).toEqual({ rewarded: false, reason: 'unavailable' });
+  });
+
+  it('에러 1005(광고 제한 지면)면 광고를 낼 수 없다고 알리고 다시 부르지 않는다', async () => {
+    const sdk = fakeSdk({ load: 'blocked', show: ['userEarnedReward', 'dismissed'] });
+    const ads = createTossAds({ sdk, adGroupIdFor: groups });
+    expect(await ads.isAvailable('home_mission')).toBe(false);
+    expect(await ads.showRewarded('home_mission')).toEqual({ rewarded: false, reason: 'unavailable' });
+    expect(sdk.loads).toEqual(['ait-ad-1']);
+    expect(sdk.shown).toEqual([]);
+  });
+
+  it('미리 불러 두면 띄울 때 다시 불러오지 않고, 다른 오류는 광고 버튼을 숨기지 않는다', async () => {
+    const sdk = fakeSdk({ show: ['userEarnedReward', 'dismissed'] });
+    const ads = createTossAds({ sdk, adGroupIdFor: groups });
+    expect(await ads.isAvailable('home_mission')).toBe(true);
+    expect(await ads.showRewarded('home_mission')).toEqual({ rewarded: true });
+    expect(sdk.loads).toEqual(['ait-ad-1']);
+    expect(await createTossAds({ sdk: fakeSdk({ load: 'error' }), adGroupIdFor: groups }).isAvailable('home_mission')).toBe(true);
+    expect(await createTossAds({ sdk: fakeSdk({}), adGroupIdFor: groups }).isAvailable('quiz_retry')).toBe(false);
   });
 
   it('광고 그룹 id 는 서버 설정을 한 번 받아 쓰고, 실패하면 다시 받는다', async () => {
@@ -123,23 +145,49 @@ describe('세션 확인', () => {
     expect(screen.getByText('앱 화면')).toBeTruthy();
   });
 
-  it('세션이 없으면 토스 로그인부터 하고, 거절하면 다시 시도할 수 있다', async () => {
-    const { client } = fakeClient({ session: false });
-    let attempts = 0;
+  const loginPlatform = (failFirst: boolean) => {
+    const calls = { n: 0 };
     const platform = createMockPlatform({
       channel: 'toss',
       auth: {
         signIn: async () => {
-          attempts += 1;
-          if (attempts === 1) throw new TossLoginError('x', 'cancelled');
+          calls.n += 1;
+          if (failFirst && calls.n === 1) throw new TossLoginError('x', 'cancelled');
         },
         signOut: async () => undefined,
       },
     });
+    return { platform, calls };
+  };
+
+  it('세션이 없으면 로그인을 바로 띄우지 않고 서비스 소개부터 보여 준다 (토스 검수)', async () => {
+    const { client } = fakeClient({ session: false });
+    const { platform, calls } = loginPlatform(false);
     render(<PlatformProvider platform={platform}><TossSessionGate client={client}>{child}</TossSessionGate></PlatformProvider>);
-    await screen.findByText('덕분에를 쓰려면 토스 로그인이 필요해요');
-    fireEvent.press(screen.getByTestId('toss-login-retry'));
+    await screen.findByTestId('toss-intro');
+    expect(screen.getByText('덕분에')).toBeTruthy();
+    expect(calls.n).toBe(0);
+    fireEvent.press(screen.getByTestId('toss-login-start'));
     await screen.findByText('앱 화면');
-    await waitFor(() => expect(attempts).toBe(2));
+    expect(calls.n).toBe(1);
+  });
+
+  it('로그인을 거절하면 안내를 보이고 다시 누를 수 있다', async () => {
+    const { client } = fakeClient({ session: false });
+    const { platform, calls } = loginPlatform(true);
+    render(<PlatformProvider platform={platform}><TossSessionGate client={client}>{child}</TossSessionGate></PlatformProvider>);
+    fireEvent.press(await screen.findByTestId('toss-login-start'));
+    await screen.findByText('덕분에를 쓰려면 토스 로그인이 필요해요');
+    fireEvent.press(screen.getByTestId('toss-login-start'));
+    await screen.findByText('앱 화면');
+    await waitFor(() => expect(calls.n).toBe(2));
+  });
+
+  it('세션이 있으면 소개 없이 바로 화면을 그린다', async () => {
+    const { client } = fakeClient({ session: true });
+    const { platform, calls } = loginPlatform(false);
+    render(<PlatformProvider platform={platform}><TossSessionGate client={client}>{child}</TossSessionGate></PlatformProvider>);
+    await screen.findByText('앱 화면');
+    expect(calls.n).toBe(0);
   });
 });

@@ -13,6 +13,10 @@ export interface Capabilities {
   localNotifications: boolean;
   /** 스토어 리뷰 요청 */
   storeReview: boolean;
+  /** 앱을 띄운 곳이 내비게이션 바(뒤로가기·닫기)를 그린다 (토스). 그러면 화면은 자체 뒤로 버튼을 숨긴다 */
+  hostNavigationBar: boolean;
+  /** 하단 탭바를 띄운(플로팅) 형태로 그린다 (토스 검수 기준) */
+  floatingTabBar: boolean;
   /** 로그인 화면에 보여 줄 수단 */
   signInMethods: readonly SignInMethod[];
 }
@@ -37,6 +41,11 @@ export interface RewardedAdResult {
 export interface AdService {
   /** placement: 화면 속 광고 자리 (예: 'roulette_extra'). 어느 회사 광고인지는 서버 설정이 정한다 */
   showRewarded(placement: string): Promise<RewardedAdResult>;
+  /**
+   * 이 자리에 광고를 낼 수 있는지 (미리 불러 두기도 한다). false 면 화면은 광고 버튼을 숨긴다.
+   * 예: 토스는 자연 유입 500명 전이면 광고가 막혀 있다 (SDK 에러 1005). 잠깐의 네트워크 실패는 true 로 둔다.
+   */
+  isAvailable(placement: string): Promise<boolean>;
 }
 
 export interface OfferwallService {
