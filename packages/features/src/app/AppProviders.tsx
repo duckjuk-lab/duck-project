@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Api } from '@dukbune/api';
+import { usePlatform } from '@dukbune/platform';
+import { HostNavigationProvider } from '@dukbune/ui';
 import { ApiProvider, ClockProvider } from './api';
 import { NavigatorProvider, type UseNavigator } from './navigation';
 
@@ -25,14 +27,17 @@ export interface AppProvidersProps {
   children: ReactNode;
 }
 
-/** 앱(토스·단독)이 화면 바깥에 한 번 두르는 공통 틀 */
+/** 앱(토스·단독)이 화면 바깥에 한 번 두르는 공통 틀. PlatformProvider 안에 둔다 */
 export function AppProviders({ api, useNavigator, clock, queryClient, children }: AppProvidersProps) {
   const [client] = useState(() => queryClient ?? createQueryClient());
+  const { capabilities } = usePlatform();
   return (
     <QueryClientProvider client={client}>
       <ApiProvider value={api}>
         <ClockProvider value={clock ?? (() => new Date())}>
-          <NavigatorProvider value={useNavigator}>{children}</NavigatorProvider>
+          <NavigatorProvider value={useNavigator}>
+            <HostNavigationProvider value={capabilities.hostNavigationBar}>{children}</HostNavigationProvider>
+          </NavigatorProvider>
         </ClockProvider>
       </ApiProvider>
     </QueryClientProvider>

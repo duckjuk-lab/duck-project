@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
@@ -7,6 +7,13 @@ import { Text } from './Text';
 import { colors, radius, size, space } from './tokens';
 
 export type FlowLeading = 'back' | 'close' | 'none';
+
+/**
+ * 앱을 띄운 곳(토스)이 내비게이션 바의 뒤로가기를 그리면 true.
+ * 토스 검수: 토스 내비 바의 뒤로가기와 앱 자체 뒤로가기를 같이 보이면 안 된다 → 헤더의 뒤로·닫기 버튼을 숨긴다.
+ */
+const HostNavigationContext = createContext(false);
+export const HostNavigationProvider = HostNavigationContext.Provider;
 
 /** 헤더의 아이콘 버튼 (터치 영역 48) */
 export function HeaderIconButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -18,6 +25,7 @@ export function HeaderIconButton({ icon, label, onPress }: { icon: IconName; lab
 }
 
 export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }: { title?: string; leading?: FlowLeading; onLeading?: () => void; trailing?: ReactNode }) {
+  const hostHasBack = useContext(HostNavigationContext);
   return (
     <View style={{ height: size.header, justifyContent: 'center', alignItems: 'center' }}>
       {title ? (
@@ -25,7 +33,7 @@ export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }
           {title}
         </Text>
       ) : null}
-      {leading !== 'none' && onLeading ? (
+      {leading !== 'none' && onLeading && !hostHasBack ? (
         <View style={{ position: 'absolute', left: space.s8 }}>
           <HeaderIconButton icon={leading} label={leading === 'back' ? '뒤로' : '닫기'} onPress={onLeading} />
         </View>

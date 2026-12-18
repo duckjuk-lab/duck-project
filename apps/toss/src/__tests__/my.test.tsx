@@ -1,10 +1,12 @@
 import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createMockApi } from '@dukbune/api';
+import { createMockPlatform } from '@dukbune/platform';
 import {
   BenefitScreen,
   InboxScreen,
   InquiryScreen,
+  MainTabs,
   MyScreen,
   NoticesScreen,
   PointsScreen,
@@ -72,6 +74,31 @@ describe('알림함', () => {
     fireEvent.press(screen.getByLabelText('공지'));
     expect(screen.queryByText('콩떡이가 배고파요')).toBeNull();
     expect(screen.getByText('덕분에를 시작했어요')).toBeTruthy();
+  });
+});
+
+describe('플로팅 탭바', () => {
+  it('토스에서는 탭바를 띄운(플로팅) 형태로, 단독 앱은 아래에 붙여 그린다', async () => {
+    renderApp(<MainTabs screens={{ home: () => null, benefit: () => null, pet: () => null, my: () => null }} />);
+    expect(await screen.findByTestId('tabbar-floating')).toBeTruthy();
+  });
+  it('단독 앱은 붙은 탭바', async () => {
+    renderApp(<MainTabs screens={{ home: () => null, benefit: () => null, pet: () => null, my: () => null }} />, { platform: createMockPlatform({ channel: 'app' }) });
+    expect(await screen.findByTestId('tab-home')).toBeTruthy();
+    expect(screen.queryByTestId('tabbar-floating')).toBeNull();
+  });
+});
+
+describe('뒤로 버튼', () => {
+  it('토스에서는 토스 내비 바의 뒤로가기만 쓰고 화면 자체 뒤로 버튼을 숨긴다', async () => {
+    renderApp(<SettingsScreen />, { api: member() });
+    await screen.findByText('설정');
+    expect(screen.queryByLabelText('뒤로')).toBeNull();
+  });
+  it('단독 앱에서는 화면 뒤로 버튼을 그린다', async () => {
+    renderApp(<SettingsScreen />, { api: member(), platform: createMockPlatform({ channel: 'app' }) });
+    await screen.findByText('설정');
+    expect(screen.getByLabelText('뒤로')).toBeTruthy();
   });
 });
 
