@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+
+/* 토스 느낌의 자체 디자인: 흰 바탕, 진한 회색 글자, 파란 강조색 하나, 그림자 대신 옅은 회색 면 */
+@theme {
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+
+  --color-bg: #ffffff;
+  --color-surface: #f4f5f7; /* 옅은 회색 면 */
+  --color-surface-strong: #e9ebee;
+  --color-line: #e5e8eb;
+  --color-ink: #191f28; /* 본문 */
+  --color-ink-2: #4e5968; /* 보조 */
+  --color-ink-3: #8b95a1; /* 흐린 글자 */
+  --color-accent: #3182f6; /* 강조색 하나 */
+  --color-accent-soft: #e8f3ff;
+  --color-danger: #f04452;
+  --color-danger-soft: #ffeeee;
+  --color-up: #f04452; /* 증가 (토스 관례: 빨강) */
+  --color-down: #3182f6; /* 감소 */
+  --color-ok: #03b26c;
+  --color-ok-soft: #e5f8ef;
+  --color-warn: #fe9800;
+  --color-warn-soft: #fff4e5;
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+}
+
+html {
+  color: var(--color-ink);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum';
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
