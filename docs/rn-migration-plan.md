@@ -148,6 +148,9 @@ duck-project/
 - [ ] 계정 생긴 뒤 확인: Supabase Edge Runtime 이 `Deno.createHttpClient({ cert, key })` mTLS 를 받는지, 콜백 Basic 인증 헤더 모양, `expiresIn` 숫자/문자
 - [ ] 콘솔에서 받을 것: mTLS 인증서(`TOSS_MTLS_CERT`·`TOSS_MTLS_KEY`), 연결 끊기 콜백 주소·Basic 인증(`TOSS_UNLINK_BASIC_AUTH`), 광고 그룹 id(`ad_placements` 에 넣기), 앱 이름(`granite.config.ts` appName·공유 링크)
 - [ ] analytics 어댑터(토스 콘솔 이벤트)는 콘솔 연결 뒤
+- [x] 토스 검수 점검표 (2026-12-18): `docs/toss-review-checklist.md`. 출시를 막는 것 6개(진입 즉시 로그인, 뒤로가기 중복, '포인트' 명칭, 연결 끊기 뒤 데이터, '취소' 버튼, 탭바 형태)와 12/26 광고 정책(자연 유입 500명 전엔 광고 없음, 1005 면 광고 버튼 숨김)
+- [x] 점검표에서 결정 없이 고칠 수 있는 5개 고침 (2026-12-18): 로그인 전 서비스 소개, 토스에서 자체 뒤로 버튼 숨김, '취소'→'닫기', 플로팅 탭바, 1005 면 광고 버튼·광고 권유 숨김
+- [ ] 남은 결정: 토스 채널 재화 이름('포인트' 금지), 연결 끊기 뒤 데이터 삭제 여부, 광고 없는 첫 500명의 먹이, 룰렛을 토스에서 뺄지
 
 ### 7~8주차 — 미니앱 검수·출시
 - [ ] 샌드박스 테스트: 광고 보상이 서버 지급(`wallet_ledger`)까지 가는지가 출시 조건
