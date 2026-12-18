@@ -8,3 +8,5 @@ export * from './progress';
 export * from './Mascot';
 export * from './FlowScaffold';
 export * from './rows';
+export * from './Stamp';
+export * from './Sheet';
