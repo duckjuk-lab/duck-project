@@ -286,17 +286,20 @@ export type Database = {
       }
       feature_flags: {
         Row: {
+          channel: string
           enabled: boolean
           key: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          channel?: string
           enabled: boolean
           key: string
           updated_at?: string
         }
         Update: {
+          channel?: string
           enabled?: boolean
           key?: string
           updated_at?: string
