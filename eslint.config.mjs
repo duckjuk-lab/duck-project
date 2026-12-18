@@ -27,6 +27,8 @@ export default tseslint.config(
       '**/next-env.d.ts',
       '**/router.gen.ts',
       'app/**',
+      // 다른 세션의 worktree·빌드 결과 (gitignore 지만 ESLint 는 gitignore 를 읽지 않는다)
+      '.claude/**',
       'supabase/**',
       'tool/**',
       '.deploy/**',

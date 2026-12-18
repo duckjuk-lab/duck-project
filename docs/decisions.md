@@ -35,11 +35,11 @@
 
 ## 로컬 Supabase 임시 조치 (2026-12-04, CLI 3.5.0)
 
-`supabase/config.jsonc` 에서 아래 두 서비스를 로컬에서만 끄고 있다. 원격 프로젝트에는 영향 없음.
+`supabase/config.jsonc` 에서 아래 서비스를 로컬에서만 끄고 있다(있었다). 원격 프로젝트에는 영향 없음.
 
 | 서비스 | 증상 | 되돌릴 시점 |
 | --- | --- | --- |
 | `storage` | storage-api v1.103.0 이미지의 `/app/package.json` 이 빈 파일 → `Invalid package config` 로 기동 실패 | 펫 사진 업로드(S3) 전 |
-| `edge_runtime` | edge-runtime v1.80.0 이미지가 Apple Silicon 에서 segfault(exit 139). v1.79.0 은 정상 | Edge Function 작업(S4) 전 |
+| `edge_runtime` | edge-runtime v1.80.0 이미지가 Apple Silicon 에서 segfault(exit 139). v1.79.0 은 정상 | **되돌림 (2026-12-18)**: CLI 3.7.0 의 edge-runtime v1.82.0 은 정상. 다시 켬 |
 
 `brew upgrade supabase` 후 `"enabled": true` 로 바꾸고 `supabase start` 가 되는지 확인한다.
