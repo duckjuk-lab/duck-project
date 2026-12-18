@@ -15,3 +15,5 @@ export * from './korean';
 export * from './species';
 export * from './onboarding';
 export * from './requestId';
+export * from './quiz';
+export * from './affection';
