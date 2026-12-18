@@ -13,7 +13,9 @@
     "@dukbune/api": "workspace:*",
     "@dukbune/core": "workspace:*",
     "@dukbune/platform": "workspace:*",
-    "@dukbune/ui": "workspace:*"
+    "@dukbune/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.8",
+    "zustand": "^5.1.0"
   },
   "peerDependencies": {
     "react": "*",
