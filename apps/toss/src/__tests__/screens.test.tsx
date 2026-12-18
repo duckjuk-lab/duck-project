@@ -1,28 +1,13 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createMockApi, type Api } from '@dukbune/api';
-import { AppProviders, createQueryClient, FirstFeedScreen, FirstPointScreen, GuardianScreen, HomeScreen, PetPickScreen, RootScreen, useOnboarding, type AppRoute, type Navigator } from '@dukbune/features';
-import { createMockPlatform, PlatformProvider } from '@dukbune/platform';
+import { FirstFeedScreen, FirstPointScreen, GuardianScreen, HomeScreen, PetPickScreen, RootScreen, useOnboarding } from '@dukbune/features';
+import { renderApp } from '../testing/renderApp';
 
 const now = new Date(2026, 11, 18, 12);
 
 function setup(ui: React.ReactElement, api: Api = createMockApi({ clock: () => now })) {
-  const moves: string[] = [];
-  const nav: Navigator = {
-    push: (r: AppRoute) => moves.push(`push ${r}`),
-    reset: (r: AppRoute) => moves.push(`reset ${r}`),
-    back: () => moves.push('back'),
-    canGoBack: () => true,
-  };
-  const useNav = () => nav;
-  render(
-    <PlatformProvider platform={createMockPlatform({ channel: 'toss' })}>
-      <AppProviders api={api} useNavigator={useNav} clock={() => now} queryClient={createQueryClient()}>
-        {ui}
-      </AppProviders>
-    </PlatformProvider>,
-  );
-  return { moves, api };
+  return renderApp(ui, { api, clock: () => now });
 }
 
 beforeEach(() => act(() => useOnboarding.getState().reset()));
@@ -111,7 +96,7 @@ describe('홈', () => {
     setup(<RootScreen />, createMockApi({ clock: () => now, onboarded: true }));
     await screen.findByTestId('home');
     expect(screen.getAllByLabelText('출석하면 먹이 5개, 오늘도 와 줘서 고마워요').length).toBeGreaterThan(0);
-    fireEvent.press(screen.getByText('출석하기'));
+    fireEvent.press(await screen.findByText('출석하기'));
     await screen.findByText('1일째 출석했어요');
     await waitFor(() => expect(screen.getByTestId('home-points')).toHaveTextContent('1P'));
   });
