@@ -10,8 +10,10 @@ export const queryKeys = {
   rouletteOdds: ['roulette', 'odds'] as const,
   rouletteWins: ['roulette', 'wins'] as const,
   adPlacements: (channel: string) => ['ads', 'placements', channel] as const,
+  adUsed: (channel: string) => ['ads', 'used', channel] as const,
   flags: (channel: string) => ['flags', channel] as const,
   redemptions: ['redemptions'] as const,
   inbox: ['inbox'] as const,
   notices: ['notices'] as const,
+  consents: ['consents'] as const,
 };

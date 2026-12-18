@@ -5,6 +5,10 @@
  */
 import {
   attendanceRecordFromRow,
+  consentType,
+  hasAllRequiredConsents,
+  termsItems,
+  termsVersion,
   pointTitles,
   rouletteOddsFromRows,
   type AttendanceRecord,
@@ -14,6 +18,7 @@ import {
   type PointEntry,
   type RouletteOdd,
   type RouletteOddsState,
+  type TermsItem,
 } from '@dukbune/core';
 import type { ApiClient } from './client';
 import { unwrap } from './errors';
@@ -144,6 +149,18 @@ export function resolveFlags(rows: readonly { key: string; channel?: string; ena
   return out;
 }
 
+/** 서버 하루 기준(Asia/Seoul) 날짜 'YYYY-MM-DD' */
+export function seoulDay(at: Date): string {
+  const kstOffsetMs = 9 * 60 * 60 * 1000;
+  return new Date(at.getTime() + kstOffsetMs).toISOString().slice(0, 10);
+}
+
+function countBy(keys: readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of keys) out[k] = (out[k] ?? 0) + 1;
+  return out;
+}
+
 /** 내역은 최근 이만큼만 읽는다 (데이터 전송량 절약) */
 export const walletHistoryLimit = 100;
 const walletMonthLimit = 2000;
@@ -251,6 +268,17 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
         });
         return { food: r.food, pointsPending: r.points_pending, used: r.used, cap: r.cap };
       },
+      /** 오늘(한국 날짜) 자리마다 본 횟수. 서버가 세는 ad_rewards 를 그대로 읽는다 */
+      async usedToday(channel: Channel): Promise<Record<string, number>> {
+        const rows = unwrap(
+          await client
+            .from('ad_rewards' as never)
+            .select('placement')
+            .eq('channel', channel)
+            .eq('reward_day', seoulDay(clock())),
+        ) as unknown as { placement: string }[];
+        return countBy(rows.map((r) => r.placement));
+      },
     },
 
     flags: {
@@ -296,6 +324,24 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
     notices: {
       async list() {
         return unwrap(await client.from('notices').select('kind, title, body, published_at').order('published_at', { ascending: false }).limit(50));
+      },
+    },
+
+    consents: {
+      /** 약관 동의 기록. 선택 항목도 동의하지 않았다는 기록을 남긴다 */
+      async save(agreed: ReadonlySet<TermsItem>): Promise<void> {
+        // RLS 가 자기 회원 행만 보여 주므로 한 줄만 나온다
+        const user = unwrap(await client.from('users').select('id').single());
+        unwrap(
+          await client.from('consents').insert(
+            termsItems.map((t) => ({ user_id: user.id, consent_type: consentType[t.id], version: termsVersion, agreed: agreed.has(t.id) })),
+          ),
+        );
+      },
+      /** 필수 항목 동의가 있으면 온보딩을 마친 회원으로 본다 */
+      async hasRequired(): Promise<boolean> {
+        const rows = unwrap(await client.from('consents').select('consent_type').eq('agreed', true));
+        return hasAllRequiredConsents(rows.map((r) => r.consent_type));
       },
     },
 
