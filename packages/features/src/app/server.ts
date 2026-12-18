@@ -72,6 +72,9 @@ export type WatchAdOutcome = { kind: 'rewarded'; food: number; pointsPending: nu
  * 보상형 광고: 플랫폼이 광고를 띄우고, 끝까지 봤을 때만 서버에 보상을 요청한다.
  * 요청 id 는 광고를 띄우기 전에 한 번 만들어 재시도에도 같은 값을 보낸다.
  */
+/** 홈·혜택의 '광고 보고 먹이 받기' 자리 (하루 횟수를 함께 센다) */
+export const snackAdPlacement = 'home_mission';
+
 export function useWatchAd(placement: string) {
   const api = useApi();
   const platform = usePlatform();
@@ -137,4 +140,20 @@ export function usePlay() {
     mutationFn: () => api.pet.play(),
     onSuccess: (record) => qc.setQueryData(queryKeys.affection, record),
   });
+}
+
+export function useInbox() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.inbox, queryFn: () => api.inbox.list() });
+}
+
+export function useNotices() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.notices, queryFn: () => api.notices.list() });
+}
+
+/** 지금까지 모은 포인트 (MY 기록) */
+export function useEarnedPoints() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.earnedPoints, queryFn: () => api.wallet.myEarnedPoints() });
 }

@@ -16,6 +16,14 @@ export const routes = {
   quiz: '/quiz',
   /** 출석 뒤 보상 화면 */
   attendance: '/attendance',
+  points: '/points',
+  inbox: '/inbox',
+  settings: '/settings',
+  notices: '/notices',
+  terms: '/terms',
+  withdraw: '/withdraw',
+  support: '/support',
+  inquiry: '/support/inquiry',
 } as const;
 
 export type AppRoute = (typeof routes)[keyof typeof routes];
