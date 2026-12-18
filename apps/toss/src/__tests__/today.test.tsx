@@ -18,6 +18,10 @@ describe('오늘 할 일 · 미션 상자', () => {
     renderApp(<HomeScreen />, { api, clock });
 
     expect(await screen.findByText('오늘 할 일 1/4')).toBeTruthy();
+    // 미션을 하면 바로 묻는다. 나중에 열면 목록에서 연다
+    await screen.findByText('출석 상자가 도착했어요');
+    fireEvent.press(screen.getByLabelText('나중에 열기'));
+    await waitFor(() => expect(screen.queryByTestId('box-arrived')).toBeNull());
     fireEvent.press(await screen.findByTestId('today-unopened'));
     await screen.findByText('오늘 받은 미션 상자');
     fireEvent.press(within(screen.getByTestId('box-attendance')).getByLabelText('광고 보고 열기'));
@@ -30,6 +34,29 @@ describe('오늘 할 일 · 미션 상자', () => {
     expect(screen.getByText('더기 간식 받기 0/10')).toBeTruthy();
     expect(screen.getByLabelText('미션 상자 3개 열기 1/3, 아직')).toBeTruthy();
     expect(screen.queryByTestId('today-unopened')).toBeNull();
+  });
+
+  it('도착 시트에서 바로 열 수 있고, 같은 상자는 다시 알리지 않는다', async () => {
+    const api = createMockApi({ clock, onboarded: true });
+    const platform = createMockPlatform({ channel: 'toss' });
+    await api.attendance.checkIn();
+    renderApp(<HomeScreen />, { api, clock, platform });
+
+    fireEvent.press(await screen.findByTestId('box-arrived-open'));
+    await screen.findByText('출석 상자에서 먹이 10개가 나왔어요');
+    expect((await api.ads.usedToday('toss')).mission_box).toBe(1);
+    expect(screen.queryByTestId('box-arrived')).toBeNull();
+    expect(await platform.storage.getItem('boxArrivals:2026-12-18')).toBe('["attendance"]');
+  });
+
+  it('광고를 낼 수 없으면 도착 시트도 띄우지 않는다', async () => {
+    const api = createMockApi({ clock, onboarded: true });
+    const platform = createMockPlatform({ channel: 'toss' });
+    platform.ads.isAvailable = async () => false;
+    await api.attendance.checkIn();
+    renderApp(<HomeScreen />, { api, clock, platform });
+    await screen.findByText('오늘 할 일 1/3');
+    expect(screen.queryByTestId('box-arrived')).toBeNull();
   });
 
   it('4칸을 다 하면 오늘 상자에서 먹이 5개, 하루 한 번', async () => {

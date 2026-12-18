@@ -111,3 +111,14 @@ export function openedBoxes(earned: readonly BoxSource[], stored: ReadonlySet<Bo
   }
   return opened;
 }
+
+/** 오늘 "상자가 도착했어요" 를 보여 준 상자 (기기에 하루 단위) */
+export function boxArrivalStorageKey(now: Date): string {
+  return missionBoxStorageKey(now).replace('missionBoxes:', 'boxArrivals:');
+}
+
+/** 새로 도착했다고 알릴 상자: 안 연 상자 중 아직 알리지 않은 마지막 것 (방금 한 미션) */
+export function boxToAnnounce(unopened: readonly BoxSource[], announced: ReadonlySet<BoxSource>): BoxSource | null {
+  const fresh = unopened.filter((b) => !announced.has(b));
+  return fresh[fresh.length - 1] ?? null;
+}
