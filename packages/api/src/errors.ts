@@ -21,3 +21,11 @@ export function unwrap<R extends { data: unknown; error: ErrorLike | null }>(res
   if (result.error) throw new ApiError(result.error.message, result.error.code, result.error.details);
   return result.data as Extract<R, { error: null }>['data'];
 }
+
+/**
+ * RPC 가 일부러 막은 이유. 서버는 `raise exception 'limit_reached' using errcode = 'P0001'` 처럼
+ * 이유를 메시지에 넣으므로 code 가 아니라 message 를 본다.
+ */
+export function rejectReason(e: unknown): string | null {
+  return e instanceof ApiError ? e.message : null;
+}

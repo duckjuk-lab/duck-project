@@ -4,8 +4,13 @@
  * 지급 규칙은 서버 RPC 와 같게 흉내만 낸다: 실제 규칙은 언제나 서버가 정한다.
  */
 import {
+  affectionDailyPlays,
+  attendanceCycle,
   attendanceFood,
+  attendanceGiftPoints,
   attendancePoints,
+  quizFood,
+  quizPoints,
   defaultRouletteOdds,
   emptyAttendanceRecord,
   hasAllRequiredConsents,
@@ -13,7 +18,10 @@ import {
   isDayBefore,
   isSameDay,
   startOfDay,
+  type AffectionRecord,
   type AttendanceRecord,
+  type QuizKind,
+  type QuizQuestion,
   type TermsItem,
 } from '@dukbune/core';
 import { ApiError } from './errors';
@@ -34,6 +42,33 @@ export interface MockApiOptions {
   latency?: number;
 }
 
+/** 서버 시드와 같은 예시 문제 (20261225000001_daily_quiz.sql) */
+const mockQuizzes: Record<QuizKind, QuizQuestion & { answerIndex: number; explanation: string }> = {
+  daily: {
+    id: 'mock-daily',
+    category: '경제 상식',
+    question: '우리나라 기준금리를\n정하는 곳은?',
+    options: ['기획재정부', '한국은행', '금융위원회'],
+    answerIndex: 1,
+    explanation: '한국은행 금융통화위원회가 1년에 8번 기준금리를 정해요.',
+    source: null,
+    health: false,
+  },
+  brand: {
+    id: 'mock-brand',
+    category: '브랜드 퀴즈',
+    question: '강아지에게 주면\n안 되는 과일은?',
+    options: ['사과', '포도', '블루베리'],
+    answerIndex: 1,
+    explanation: '포도는 소량만 먹어도 강아지 신장에 해로울 수 있어요.',
+    source: 'ASPCA 반려동물 독성 정보',
+    health: true,
+  },
+};
+
+/** 서버 RPC 거절과 같은 모양: 이유는 message, code 는 P0001 */
+const rejection = (reason: string) => new ApiError(reason, 'P0001');
+
 const mockPlacements: AdPlacement[] = [
   { placement: 'home_mission', providers: ['toss'], adUnitIds: {}, dailyCap: 10, rewardFood: 10, rewardPoints: 0 },
   { placement: 'roulette_extra', providers: ['toss'], adUnitIds: {}, dailyCap: 1, rewardFood: 0, rewardPoints: 0 },
@@ -44,6 +79,8 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
   let attendance: AttendanceRecord = emptyAttendanceRecord;
   let pet: GamePet | null = null;
   let agreedTypes: string[] = [];
+  let affection: AffectionRecord = { points: 0, playsToday: 0, playedOn: null };
+  const quizAnswers = new Map<string, { attempts: number; correct: boolean }>();
   const adClaims = new Map<string, AdClaimResult>();
   const adUsed = new Map<string, { day: Date; used: number }>();
 
@@ -67,7 +104,8 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
       checkIn(protect = false) {
         const today = startOfDay(clock());
         const last = attendance.lastDay;
-        if (last && isSameDay(last, today)) return wait(attendance);
+        if (last && isSameDay(last, today)) return Promise.reject(rejection('already_checked_in'));
+        if (protect && !(last && attendance.streak >= 3)) return Promise.reject(rejection('cannot_protect'));
         const continued = last !== null && (isDayBefore(last, today) || protect);
         attendance = {
           streak: continued ? attendance.streak + 1 : 1,
@@ -77,6 +115,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
         };
         post('point', attendancePoints, 'attendance');
         post('care', attendanceFood, 'attendance');
+        if (attendance.streak % attendanceCycle === 0) post('point', attendanceGiftPoints, 'attendance_box');
         return wait(attendance);
       },
     },
@@ -108,19 +147,49 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
         return wait(null);
       },
       async feed(count: number) {
-        if (count < 1 || count > balance('care')) throw new ApiError('먹이가 모자라요', 'insufficient_balance');
+        if (count < 1 || count > balance('care')) throw rejection('insufficient_balance');
         post('care', -count, 'feed');
         if (pet) pet = { ...pet, totalFed: pet.totalFed + count, lastFedAt: clock() };
         return wait(balance('care'));
       },
-      play: notInMock('pet.play'),
+      async play() {
+        const now = clock();
+        const same = affection.playedOn && isSameDay(affection.playedOn, now);
+        if (same && affection.playsToday >= affectionDailyPlays) throw rejection('no_plays_left');
+        affection = { points: affection.points + 1, playsToday: same ? affection.playsToday + 1 : 1, playedOn: startOfDay(now) };
+        return wait(affection);
+      },
+      affection: () => wait(affection),
       startNext: notInMock('pet.startNext'),
     },
 
     quiz: {
-      today: notInMock('quiz.today'),
-      submit: notInMock('quiz.submit'),
-      reveal: notInMock('quiz.reveal'),
+      today(kind: QuizKind) {
+        const q = mockQuizzes[kind];
+        return wait({ id: q.id, category: q.category, question: q.question, options: q.options, source: q.source, health: q.health });
+      },
+      async submit(kind: QuizKind, choice: number) {
+        const q = mockQuizzes[kind];
+        const key = `${kind}:${startOfDay(clock()).toDateString()}`;
+        const prev = quizAnswers.get(key) ?? { attempts: 0, correct: false };
+        if (prev.correct || prev.attempts >= 2) throw rejection('already_answered');
+        const correct = choice === q.answerIndex;
+        const next = { attempts: prev.attempts + 1, correct };
+        quizAnswers.set(key, next);
+        if (correct) {
+          post('point', quizPoints, 'quiz');
+          post('care', quizFood, 'food:quiz');
+        }
+        const done = correct || next.attempts >= 2;
+        return wait({ correct, attempts: next.attempts, answerIndex: done ? q.answerIndex : null, explanation: done ? q.explanation : null });
+      },
+      async reveal(kind: QuizKind) {
+        const key = `${kind}:${startOfDay(clock()).toDateString()}`;
+        const prev = quizAnswers.get(key);
+        if (!prev || prev.attempts < 1) throw rejection('not_answered');
+        quizAnswers.set(key, { ...prev, attempts: 2 });
+        return wait({ answerIndex: mockQuizzes[kind].answerIndex, explanation: mockQuizzes[kind].explanation });
+      },
     },
 
     rewards: {
@@ -137,11 +206,11 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
         const done = adClaims.get(requestId);
         if (done) return wait(done);
         const config = mockPlacements.find((p) => p.placement === placement);
-        if (!config) throw new ApiError('없는 광고 자리예요', 'unknown_placement');
+        if (!config) throw rejection('unknown_placement');
         const today = startOfDay(clock());
         const prev = adUsed.get(placement);
         const used = prev && isSameDay(prev.day, today) ? prev.used : 0;
-        if (used >= config.dailyCap) throw new ApiError('오늘 광고를 다 봤어요', 'limit_reached');
+        if (used >= config.dailyCap) throw rejection('limit_reached');
         adUsed.set(placement, { day: today, used: used + 1 });
         if (config.rewardFood > 0) post('care', config.rewardFood, 'ad');
         const result: AdClaimResult = { food: config.rewardFood, pointsPending: config.rewardPoints, used: used + 1, cap: config.dailyCap };

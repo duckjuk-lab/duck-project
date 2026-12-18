@@ -6,6 +6,7 @@ export const queryKeys = {
   wallet: ['wallet'] as const,
   myEarnedPoints: ['wallet', 'earned'] as const,
   pet: ['pet'] as const,
+  affection: ['pet', 'affection'] as const,
   quiz: (kind: string) => ['quiz', kind] as const,
   rouletteOdds: ['roulette', 'odds'] as const,
   rouletteWins: ['roulette', 'wins'] as const,
