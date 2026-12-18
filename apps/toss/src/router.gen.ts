@@ -3,7 +3,9 @@
 import { Route as _AttendanceRoute } from '../pages/attendance';
 import { Route as _InboxRoute } from '../pages/inbox';
 import { Route as _IndexRoute } from '../pages/';
+import { Route as _LicensesRoute } from '../pages/licenses';
 import { Route as _NoticesRoute } from '../pages/notices';
+import { Route as _NotificationSettingsRoute } from '../pages/notification-settings';
 import { Route as _OnboardingFirstFeedRoute } from '../pages/onboarding/first-feed';
 import { Route as _OnboardingFirstPointRoute } from '../pages/onboarding/first-point';
 import { Route as _OnboardingGuardianRoute } from '../pages/onboarding/guardian';
@@ -23,7 +25,9 @@ declare module '@granite-js/react-native' {
     '/attendance': (typeof _AttendanceRoute)['_inputType'];
     '/inbox': (typeof _InboxRoute)['_inputType'];
     '/': (typeof _IndexRoute)['_inputType'];
+    '/licenses': (typeof _LicensesRoute)['_inputType'];
     '/notices': (typeof _NoticesRoute)['_inputType'];
+    '/notification-settings': (typeof _NotificationSettingsRoute)['_inputType'];
     '/onboarding/first-feed': (typeof _OnboardingFirstFeedRoute)['_inputType'];
     '/onboarding/first-point': (typeof _OnboardingFirstPointRoute)['_inputType'];
     '/onboarding/guardian': (typeof _OnboardingGuardianRoute)['_inputType'];
@@ -43,7 +47,9 @@ declare module '@granite-js/react-native' {
     '/attendance': (typeof _AttendanceRoute)['_outputType'];
     '/inbox': (typeof _InboxRoute)['_outputType'];
     '/': (typeof _IndexRoute)['_outputType'];
+    '/licenses': (typeof _LicensesRoute)['_outputType'];
     '/notices': (typeof _NoticesRoute)['_outputType'];
+    '/notification-settings': (typeof _NotificationSettingsRoute)['_outputType'];
     '/onboarding/first-feed': (typeof _OnboardingFirstFeedRoute)['_outputType'];
     '/onboarding/first-point': (typeof _OnboardingFirstPointRoute)['_outputType'];
     '/onboarding/guardian': (typeof _OnboardingGuardianRoute)['_outputType'];

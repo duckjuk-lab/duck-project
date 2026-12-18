@@ -20,3 +20,5 @@ export * from './settings/NoticesScreen';
 export * from './settings/WithdrawScreen';
 export * from './support/SupportScreen';
 export * from './support/InquiryScreen';
+export * from './settings/LicensesScreen';
+export * from './settings/NotificationSettingsScreen';

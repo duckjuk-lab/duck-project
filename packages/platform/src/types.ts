@@ -17,6 +17,8 @@ export interface Capabilities {
   hostNavigationBar: boolean;
   /** 하단 탭바를 띄운(플로팅) 형태로 그린다 (토스 검수 기준) */
   floatingTabBar: boolean;
+  /** 앱 밖 링크(카카오톡 채널 등)를 열 수 있다. 토스 미니앱은 intoss:// 밖으로 보내지 않는다 (검수) */
+  externalLinks: boolean;
   /** 로그인 화면에 보여 줄 수단 */
   signInMethods: readonly SignInMethod[];
 }
@@ -82,6 +84,8 @@ export interface StorageService {
 
 export interface Platform {
   channel: Channel;
+  /** 설정 화면에 보이는 앱 버전 */
+  appVersion: string;
   capabilities: Capabilities;
   auth: AuthService;
   ads: AdService;

@@ -31,7 +31,7 @@ import {
 import { ApiError } from './errors';
 import { walletFromRows, type AdClaimResult, type AdPlacement, type Api, type Channel, type GamePet } from './api';
 
-interface LedgerRow {
+export interface MockLedgerRow {
   currency: 'point' | 'care';
   delta: number;
   source: string;
@@ -44,6 +44,8 @@ export interface MockApiOptions {
   onboarded?: boolean;
   /** 응답을 늦춰 로딩 화면을 본다 (ms) */
   latency?: number;
+  /** 처음부터 있는 원장 기록 (오래전 적립 같은 상태를 보려고) */
+  seedLedger?: readonly MockLedgerRow[];
 }
 
 /** 서버 시드와 같은 예시 문제 (20261225000001_daily_quiz.sql) */
@@ -78,8 +80,8 @@ const mockPlacements: AdPlacement[] = [
   { placement: 'roulette_extra', providers: ['toss'], adUnitIds: {}, dailyCap: 1, rewardFood: 0, rewardPoints: 0 },
 ];
 
-export function createMockApi({ clock = () => new Date(), onboarded = false, latency = 0 }: MockApiOptions = {}): Api {
-  const ledger: LedgerRow[] = [];
+export function createMockApi({ clock = () => new Date(), onboarded = false, latency = 0, seedLedger = [] }: MockApiOptions = {}): Api {
+  const ledger: MockLedgerRow[] = [...seedLedger];
   let attendance: AttendanceRecord = emptyAttendanceRecord;
   let pet: GamePet | null = null;
   let agreedTypes: string[] = [];
@@ -90,10 +92,10 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
   const adUsed = new Map<string, { day: Date; used: number }>();
 
   const wait = <T>(value: T): Promise<T> => (latency > 0 ? new Promise((r) => setTimeout(() => r(value), latency)) : Promise.resolve(value));
-  const post = (currency: LedgerRow['currency'], delta: number, source: string) => {
+  const post = (currency: MockLedgerRow['currency'], delta: number, source: string) => {
     ledger.push({ currency, delta, source, created_at: clock().toISOString() });
   };
-  const balance = (currency: LedgerRow['currency']) => ledger.filter((r) => r.currency === currency).reduce((s, r) => s + r.delta, 0);
+  const balance = (currency: MockLedgerRow['currency']) => ledger.filter((r) => r.currency === currency).reduce((s, r) => s + r.delta, 0);
 
   if (onboarded) {
     const now = clock();

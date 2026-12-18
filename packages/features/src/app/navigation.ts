@@ -21,6 +21,9 @@ export const routes = {
   settings: '/settings',
   notices: '/notices',
   terms: '/terms',
+  /** 알림 설정 (기기 알림을 쓰는 앱만) */
+  notificationSettings: '/notification-settings',
+  licenses: '/licenses',
   withdraw: '/withdraw',
   support: '/support',
   inquiry: '/support/inquiry',

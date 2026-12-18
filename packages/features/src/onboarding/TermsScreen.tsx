@@ -13,7 +13,7 @@ const rowPadY = 13;
 
 /**
  * 약관 동의 (온보딩 첫 화면). 만 14세 확인은 출생연도로만 채운다.
- * TODO: 약관 본문 화면('보기')은 약관 확정 뒤 옮긴다 (Flutter terms_detail_screen).
+ * '보기'는 약관 및 정책 화면을 연다. 약관 전문은 확정되면 그 화면에 넣는다 (Flutter 도 자리만 있다).
  */
 export function TermsScreen() {
   const nav = useNavigator();
@@ -65,13 +65,13 @@ export function TermsScreen() {
           {termsItems
             .filter((t) => t.id !== 'age')
             .map((t) => (
+              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Tap
-                key={t.id}
                 onPress={() => s.toggle(t.id)}
                 accessibilityRole="checkbox"
                 accessibilityLabel={`${t.required ? '필수' : '선택'}, ${t.label}`}
                 selected={s.agreed.has(t.id)}
-                style={{ paddingVertical: rowPadY, paddingHorizontal: space.s4, flexDirection: 'row', alignItems: 'center' }}
+                style={{ flex: 1, paddingVertical: rowPadY, paddingHorizontal: space.s4, flexDirection: 'row', alignItems: 'center' }}
               >
                 <SquareCheck checked={s.agreed.has(t.id)} />
                 <Text size="bodyLarge" weight="bold" color={t.required ? 'primaryStrong' : 'sub'} style={{ marginLeft: space.s12 }}>
@@ -81,6 +81,14 @@ export function TermsScreen() {
                   {t.label}
                 </Text>
               </Tap>
+              {t.hasDetail ? (
+                <Tap onPress={() => nav.push(routes.terms)} accessibilityLabel={`${t.label} 보기`} hitSlop={12} style={{ paddingHorizontal: space.s8, paddingVertical: space.s8 }}>
+                  <Text size="label" color="sub" style={{ textDecorationLine: 'underline' }}>
+                    보기
+                  </Text>
+                </Tap>
+              ) : null}
+              </View>
             ))}
         </View>
 

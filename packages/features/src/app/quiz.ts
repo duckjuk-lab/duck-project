@@ -21,7 +21,7 @@ import { useApi, useClock } from './api';
 export function useQuiz(kind: QuizKind) {
   const api = useApi();
   const clock = useClock();
-  const { storage } = usePlatform();
+  const { storage, analytics } = usePlatform();
   const qc = useQueryClient();
   const key = quizStorageKey(kind, clock());
   const dayKey = ['quiz', 'day', key] as const;
@@ -63,5 +63,12 @@ export function useQuiz(kind: QuizKind) {
     answer,
     reveal,
     retry: () => save(retryQuiz(state)),
+    /** 유익했어요: 기기에 남기고 분석 이벤트로 보낸다 (서버 저장은 퀴즈 서버 연동 때) */
+    markHelpful: () => {
+      if (state.helpful) return Promise.resolve();
+      analytics.track('quiz_helpful', { kind });
+      return save({ ...state, helpful: true });
+    },
+    bonusTaken: () => save({ ...state, bonusTaken: true }),
   };
 }

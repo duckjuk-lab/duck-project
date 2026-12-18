@@ -1,4 +1,5 @@
 import { appLogin, getTossShareLink, loadFullScreenAd, share, showFullScreenAd, Storage } from '@apps-in-toss/framework';
+import packageJson from '../../package.json';
 import { createApi, createApiClient, createMockApi, type Api, type ApiClient } from '@dukbune/api';
 import { createMockPlatform, type Platform } from '@dukbune/platform';
 import { supabaseConfig } from '../config';
@@ -23,15 +24,19 @@ export interface TossRuntime {
   client: ApiClient | null;
 }
 
+/** 설정 화면의 앱 버전 (apps/toss/package.json) */
+const appVersion = packageJson.version;
+
 export function createTossRuntime(): TossRuntime {
   if (!supabaseConfig) {
-    return { platform: createMockPlatform({ channel: 'toss' }), api: createMockApi(), client: null };
+    return { platform: createMockPlatform({ channel: 'toss', appVersion }), api: createMockApi(), client: null };
   }
   const storage = createTossStorage(Storage);
   const client = createApiClient({ supabaseUrl: supabaseConfig.url, supabaseKey: supabaseConfig.publishableKey, storage });
   const api = createApi(client);
   const platform = createMockPlatform({
     channel: 'toss',
+    appVersion,
     auth: createTossAuth({ sdk: { appLogin }, client }),
     ads: createTossAds({ sdk: { load: loadFullScreenAd, show: showFullScreenAd }, adGroupIdFor: adGroupResolver(() => api.ads.placements('toss')) }),
     share: createTossShare({ getTossShareLink, share }),

@@ -1,26 +1,34 @@
+import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { canRetryQuiz, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
+import { adDailyLimit, adFood, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
-import { useAdAvailable } from '../app/server';
+import { adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
 import { useQuiz } from '../app/quiz';
 
 const optionHeight = 58;
 const markSize = 26;
+/** 유익했어요 버튼 높이 (누르는 영역은 hitSlop 으로 48 까지) */
+const helpfulHeight = 36;
 /** 다시 풀기 광고 자리 */
 const retryPlacement = 'quiz_retry';
 
 /**
  * 오늘의 퀴즈. Flutter: quiz/presentation/quiz_screen.dart
  * 맞히면 서버가 1P·먹이 5개를 준다. 틀리면 광고 1번 보고 다시 풀거나 정답을 본다 (하루 2번은 서버가 센다).
- * 빠진 것: 정답 뒤 광고 보너스(광고 포인트 정책 결정 뒤), '유익했어요' 표시
+ * 맞히면 광고 보너스(먹이, 홈 간식 광고와 같은 하루 횟수)를 한 번 권하고, 정답을 본 뒤 '유익했어요'를 한 번 남길 수 있다.
+ * 광고 보너스는 먹이만 준다 (미니앱 광고 포인트 정책 ①: 포인트는 광고사 확인이 있을 때만).
  */
 export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const nav = useNavigator();
   const platform = usePlatform();
   const quiz = useQuiz(kind);
   const adsAvailable = useAdAvailable(retryPlacement);
+  const bonusAvailable = useAdAvailable(snackAdPlacement);
+  const snacksUsed = useAdUsed(snackAdPlacement);
+  const watchBonus = useWatchAd(snackAdPlacement);
+  const [notice, setNotice] = useState<string | null>(null);
   const { state } = quiz;
   const q = quiz.question.data;
   const title = kind === 'daily' ? '오늘의 퀴즈' : '브랜드 퀴즈';
@@ -52,7 +60,24 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     if (shown.rewarded) await quiz.retry();
   };
 
-  const bottom = state.doneElsewhere || showAnswer ? (
+  const takeBonus = () =>
+    watchBonus.mutate(undefined, {
+      onSuccess: (r) => {
+        if (r.kind === 'rewarded') {
+          setNotice(`먹이 ${r.food}개를 더 받았어요`);
+          void quiz.bonusTaken();
+        } else setNotice(adMissMessage(r.reason));
+      },
+      onError: () => setNotice('지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요'),
+    });
+  const showBonus = offersQuizBonus(state) && bonusAvailable && snacksUsed < adDailyLimit;
+
+  const bottom = showBonus ? (
+    <View>
+      <PrimaryCta label={`광고 보고 먹이 ${adFood}개 더 받기`} testID="quiz-bonus" onPress={watchBonus.isPending ? undefined : takeBonus} />
+      <SubtleButton label="닫기" onPress={close} />
+    </View>
+  ) : state.doneElsewhere || showAnswer ? (
     <PrimaryCta label="확인" testID="quiz-close" onPress={close} />
   ) : answered && canRetryQuiz(state) && adsAvailable ? (
     <View>
@@ -113,6 +138,25 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
               </Text>
             ) : null}
           </View>
+        ) : null}
+        {canMarkHelpful(state) || state.helpful ? (
+          <Tap
+            onPress={state.helpful ? undefined : () => void quiz.markHelpful()}
+            selected={state.helpful}
+            accessibilityLabel="이 퀴즈 유익했어요"
+            testID="quiz-helpful"
+            hitSlop={12}
+            style={{ alignSelf: 'center', marginTop: space.s16, paddingHorizontal: space.s14, height: helpfulHeight, borderRadius: radius.pill, borderWidth: 1, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
+          >
+            <Text size="label" weight="bold" color={state.helpful ? 'primary' : 'sub'}>
+              {state.helpful ? '유익했다고 남겼어요' : '이 퀴즈 유익했어요'}
+            </Text>
+          </Tap>
+        ) : null}
+        {notice ? (
+          <Text size="label" weight="semibold" color="sub" align="center" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+            {notice}
+          </Text>
         ) : null}
       </View>
     </FlowScaffold>

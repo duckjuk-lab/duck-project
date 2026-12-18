@@ -1,7 +1,48 @@
-# 시안 둘러보기 웹 (Vercel 배포)
+# 화면 미리보기 웹 (Vercel 배포)
 
-앱 시안을 링크 하나로 어디서나 볼 수 있게, Flutter 앱을 **웹으로 빌드해 Vercel 에 올린다.**
+앱 화면을 링크 하나로 어디서나 볼 수 있게 웹으로 빌드해 Vercel 에 올린다.
 폰 브라우저에서는 앱처럼 화면 전체로, PC 에서는 가운데 폰 크기 틀 안에 보인다.
+
+> **2026-12-19부터 RN 판(`apps/web`)이 기본이다.** 아래 0장. Flutter 판(1~5장)은 Flutter 앱을 보관할 때까지 남겨 둔다.
+
+## 0. RN 판 (`apps/web`, react-native-web)
+
+`packages/features` 의 화면을 그대로 react-native-web 으로 그린다. 토스 미니앱·독립 앱과 **같은 화면 코드**라 따로 고칠 것이 없다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 데이터 | 서버 없이 `createMockApi` (예시 퀴즈·알림·공지 등). 광고는 가짜 광고로 바로 보상 |
+| 채널 | 기본은 토스. 맨 위 막대는 토스 앱이 그리는 내비게이션 바 흉내(뒤로·⋯·✕)이고, 그래서 화면의 자체 뒤로 버튼은 숨는다 (토스 검수). 단독 앱 모습은 화면 모음 "특별한 상태"에 있다 |
+| 새로고침 | 처음 상태로 돌아간다 |
+| 크기 | 빌드 결과 약 0.5MB (Flutter 판은 약 50MB) |
+| 주소 | `#/` 앱 처음부터(온보딩 마친 회원) · `#/gallery` 화면 모음 · `#/gallery/<칸 id>` 그 칸을 앱처럼 연다 (예: `#/gallery/quiz`). 칸 id 는 이름이라 칸을 넣고 빼도 주소가 밀리지 않는다 |
+
+- 화면 목록: `apps/web/src/scenarios.ts`. 새 화면을 만들면 `apps/web/src/screens.tsx`(경로 → 화면)와 여기에 넣는다. 처음 상태가 필요하면 `setup` 으로 가짜 API 를 미리 움직인다 (예: 출석 뒤)
+- 'react-native' 는 `apps/web/src/react-native-shim.tsx` 로 바꿔 쓴다: react-native-web + react-native-svg 가 찾는 `Touchable` + 폰 틀 안에 뜨는 `Modal`
+- 웹에서만 깨지는 화면이 있으면 먼저 `Tap` 처럼 공용 부품을 의심한다 (예: 누르는 영역의 `flex` 는 바깥에 있어야 줄 안에서 늘어난다)
+
+### 로컬에서 보기
+
+```bash
+pnpm --filter @dukbune/web dev
+```
+
+http://localhost:5173 (Claude 데스크톱 앱에서는 `.claude/launch.json` 의 `web-preview`, 5178)
+
+### 배포
+
+```bash
+tool/deploy_rn_preview.sh --prod
+```
+
+- 처음 실행하면 Vercel 에 `dukbune-preview` 프로젝트가 만들어지고 연결 정보가 `.deploy/dukbune-preview/.vercel` 에 저장된다 (git 에 올리지 않음). 고정 주소는 `https://dukbune-preview.vercel.app` (이름이 이미 있으면 Vercel 이 뒤에 글자를 붙인다)
+- 예전 Flutter 주소(`dukbune-demo`)를 RN 판으로 바꾸려면 `DEPLOY_NAME=dukbune-demo tool/deploy_rn_preview.sh --prod`
+- 빌드 결과에 서버 주소·키(`supabase.co`·`sb_publishable`·`sb_secret`·`service_role`)가 보이면 배포를 멈춘다
+- 링크 공개 범위·내리는 법은 5장과 같다
+
+---
+
+## Flutter 판
 
 ## 1. 어떻게 동작하나
 
