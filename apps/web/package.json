@@ -1,0 +1,33 @@
+{
+  "name": "@dukbune/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "화면 미리보기 웹 (react-native-web). 예시 데이터로 돌고 Vercel 에 올려 링크로 본다. 출시용 아님",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dukbune/api": "workspace:*",
+    "@dukbune/core": "workspace:*",
+    "@dukbune/features": "workspace:*",
+    "@dukbune/platform": "workspace:*",
+    "@dukbune/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.8",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native-safe-area-context": "5.6.2",
+    "react-native-svg": "15.15.3",
+    "react-native-web": "^0.22.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0"
+  }
+}
