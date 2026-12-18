@@ -1,6 +1,7 @@
 import type { Api, MockLedgerRow } from '@dukbune/api';
 import { routes, type AppRoute, type TabId } from '@dukbune/features';
-import type { Channel } from '@dukbune/platform';
+import { emptyQuizDay, encodeQuizDay, quizStorageKey } from '@dukbune/core';
+import type { Channel, Platform } from '@dukbune/platform';
 
 /** 화면 모음의 칸 하나: 어떤 상태로 어느 화면을 여는지 */
 export interface Scenario {
@@ -15,7 +16,7 @@ export interface Scenario {
   /** 광고를 낼 수 없는 상태 (토스 자연 유입 500명 전, 에러 1005) */
   adsBlocked?: boolean;
   /** 열기 전에 예시 데이터를 만든다 */
-  setup?: (api: Api) => Promise<unknown>;
+  setup?: (api: Api, platform: Platform) => Promise<unknown>;
   /** 처음부터 있는 원장 기록 (오래전 적립처럼 setup 으로 못 만드는 상태) */
   seedLedger?: readonly MockLedgerRow[];
 }
@@ -23,6 +24,17 @@ export interface Scenario {
 const base = { onboarded: true, channel: 'toss' as const };
 const attended = async (api: Api) => api.attendance.checkIn();
 const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
+/** 출석하고 먹이를 줘서(밥 시간이면) 상자가 온 상태 */
+const boxesWaiting = async (api: Api) => {
+  await api.attendance.checkIn();
+  await api.pet.feed(1, 'preview-feed');
+};
+/** 출석·먹이·퀴즈를 하고 상자 2개를 연 상태 (상자 하나만 더 열면 오늘 상자) */
+const threeOfFour = async (api: Api, platform: Platform) => {
+  await boxesWaiting(api);
+  await platform.storage.setItem(quizStorageKey('daily', new Date()), encodeQuizDay({ ...emptyQuizDay, doneElsewhere: true }));
+  for (const id of ['box-1', 'box-2']) await api.ads.claim({ channel: 'toss', placement: 'mission_box', requestId: id });
+};
 /** 340일 전에 받은 미션 보상 320P (25일 뒤 사라진다) + 최근 적립 */
 const oldPoints: readonly MockLedgerRow[] = [
   { currency: 'point', delta: 320, source: 'mission', created_at: daysAgo(340) },
@@ -77,6 +89,8 @@ export const sections: readonly { title: string; items: readonly Scenario[] }[] 
     items: [
       { ...base, id: 'ads-blocked', title: '홈 · 광고 없음', note: '토스 자연 유입 500명 전 (에러 1005)', route: routes.root, tab: 'home', adsBlocked: true },
       { ...base, id: 'home-attended', title: '홈 · 출석 뒤', route: routes.root, tab: 'home', setup: attended },
+      { ...base, id: 'home-boxes', title: '홈 · 열지 않은 상자', note: '출석하고 먹이를 줘서 상자가 온 상태 (밥 시간이면 2개). 배지를 누르면 목록', route: routes.root, tab: 'home', setup: boxesWaiting },
+      { ...base, id: 'home-today-3', title: '홈 · 오늘 할 일 3/4', note: '출석·퀴즈를 하고 상자 2개를 연 상태. 밥 시간에 열면 3/4 (상자 하나만 더 열면 오늘 상자)', route: routes.root, tab: 'home', setup: threeOfFour },
       { id: 'app-home', title: '홈 · 단독 앱', note: '토스가 아닌 안드로이드 앱 채널', route: routes.root, tab: 'home', onboarded: true, channel: 'app' },
       { id: 'app-settings', title: '설정 · 단독 앱', note: '자체 뒤로 버튼·알림 설정·로그아웃이 보인다', route: routes.settings, onboarded: true, channel: 'app' },
       { id: 'app-notifications', title: '알림 설정 · 단독 앱', note: '기기 알림을 쓰는 앱만. 끌 수 없는 알림은 항상 켜짐', route: routes.notificationSettings, onboarded: true, channel: 'app' },

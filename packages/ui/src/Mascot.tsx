@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Emoji } from './Emoji';
+import { Emoji, isEmojiName } from './Emoji';
 import { Text } from './Text';
 import { colors, radius, size, space } from './tokens';
 
@@ -34,6 +34,34 @@ export function MascotBubble({ message, bubbleColor = 'surface' }: { message: st
       >
         <Text weight="semibold" leading="normal" keepAll>
           {message}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const petNewsFaceSize = 32;
+
+/** 펫의 오늘 소식: 펫 얼굴 + 말풍선 (더기 안내와 달리 펫이 감정을 말한다) */
+export function PetNewsBubble({ face, line, petName }: { face: string; line: string; petName: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${petName}의 오늘 소식: ${line}`}>
+      {isEmojiName(face) ? <Emoji name={face} size={petNewsFaceSize} /> : null}
+      <View
+        style={{
+          marginLeft: space.s8,
+          flexShrink: 1,
+          paddingHorizontal: space.s14,
+          paddingVertical: space.s10,
+          backgroundColor: colors.surface,
+          borderTopLeftRadius: radius.bubbleTail,
+          borderTopRightRadius: radius.bubble,
+          borderBottomRightRadius: radius.bubble,
+          borderBottomLeftRadius: radius.bubble,
+        }}
+      >
+        <Text weight="bold" leading="normal" keepAll testID="pet-news">
+          {line}
         </Text>
       </View>
     </View>

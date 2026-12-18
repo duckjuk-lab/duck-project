@@ -68,7 +68,7 @@ describe('오늘의 퀴즈', () => {
 describe('출석', () => {
   it('홈에서 출석하면 서버가 주고 보상 화면으로 간다', async () => {
     const { moves, api } = renderApp(<HomeScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
-    fireEvent.press(await screen.findByText('출석하기'));
+    fireEvent.press(await screen.findByLabelText('출석하기'));
     await waitFor(() => expect(moves).toEqual(['push /attendance']));
     expect((await api.attendance.status()).streak).toBe(1);
   });
@@ -89,7 +89,7 @@ describe('출석', () => {
     for (; day <= 14; day++) await api.attendance.checkIn();
     day = 16; // 15일 하루 쉼
     const { moves } = renderApp(<HomeScreen />, { api, clock });
-    fireEvent.press(await screen.findByText('출석하기'));
+    fireEvent.press(await screen.findByLabelText('출석하기'));
     await screen.findByText('어제 쉬었어요.\n5일 연속을 지킬까요?');
     fireEvent.press(screen.getByText('광고 보고 지키기'));
     await waitFor(() => expect(moves).toEqual(['push /attendance']));
@@ -105,7 +105,7 @@ describe('출석', () => {
     const platform = createMockPlatform({ channel: 'toss' });
     platform.ads.showRewarded = async () => ({ rewarded: false, reason: 'closed_early' });
     const { moves } = renderApp(<HomeScreen />, { api, clock, platform });
-    fireEvent.press(await screen.findByText('출석하기'));
+    fireEvent.press(await screen.findByLabelText('출석하기'));
     fireEvent.press(await screen.findByText('광고 보고 지키기'));
     await act(async () => {});
     expect(moves).toEqual([]);

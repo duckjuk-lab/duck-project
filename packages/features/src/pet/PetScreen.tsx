@@ -17,7 +17,8 @@ import {
   speciesInfo,
 } from '@dukbune/core';
 import { rejectReason } from '@dukbune/api';
-import { colors, Emoji, Icon, isEmojiName, ProgressBar, radius, space, Tap, Text } from '@dukbune/ui';
+import { colors, Emoji, Icon, isEmojiName, PetNewsBubble, ProgressBar, radius, space, Tap, Text } from '@dukbune/ui';
+import { usePetNews, useToday } from '../app/today';
 import { useClock } from '../app/api';
 import { useAffection, usePet, usePlay, useWallet } from '../app/server';
 import { useFeedBatch } from '../home/useFeedBatch';
@@ -46,6 +47,7 @@ export function PetScreen() {
   const food = wallet.data?.food ?? 0;
   const feeder = useFeedBatch(food);
   const [notice, setNotice] = useState<string | null>(null);
+  const petNews = usePetNews(useToday());
 
   const info = speciesInfo((pet.data?.species as 'dog' | 'cat' | 'duck' | undefined) ?? 'dog');
   const totalFed = (pet.data?.totalFed ?? 0) + feeder.pending;
@@ -112,6 +114,8 @@ export function PetScreen() {
             );
           })}
         </View>
+
+        {petNews ? <PetNewsBubble face={info.face} line={petNews} petName={info.petName} /> : null}
 
         <Room
           emoji={info.body}
