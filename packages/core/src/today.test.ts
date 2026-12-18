@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOpenTodayBox, earnedBoxes, goalPercentAfter, todayTasks, unopenedBoxes, type BoxSource, type Meal } from './index';
+import { canOpenTodayBox, decodeOpenedBoxes, earnedBoxes, goalPercentAfter, missionBoxStorageKey, openedBoxes, todayTasks, unopenedBoxes, type BoxSource, type Meal } from './index';
 
 describe('미션 상자·오늘 할 일', () => {
   const progress = { attendedToday: true, mealsToday: new Set<Meal>(['dinner', 'breakfast']), quizDone: true };
@@ -26,5 +26,28 @@ describe('목표 상품 진행', () => {
     expect(goalPercentAfter({ points: 450, earn: 49, price: 1000 })).toBe(49);
     expect(goalPercentAfter({ points: 1000, earn: 0, price: 1000 })).toBe(99);
     expect(goalPercentAfter({ points: 0, earn: 0, price: 1000 })).toBe(0);
+  });
+});
+
+describe('광고 없을 때·연 상자 맞추기', () => {
+  const progress = { attendedToday: true, mealsToday: new Set<Meal>(['lunch']), quizDone: true };
+
+  it('광고를 낼 수 없으면 상자 칸을 빼고 3칸', () => {
+    const tasks = todayTasks(progress, 0, false);
+    expect(tasks.map((t) => t.id)).toEqual(['attend', 'meal', 'quiz']);
+    expect(canOpenTodayBox(tasks, false)).toBe(true);
+  });
+
+  it('기기 기록에 서버 수를 맞춘다', () => {
+    const earned = earnedBoxes(progress);
+    expect([...openedBoxes(earned, new Set<BoxSource>(['quiz']), 1)]).toEqual(['quiz']);
+    expect([...openedBoxes(earned, new Set<BoxSource>(), 2)]).toEqual(['attendance', 'lunch']);
+    expect([...openedBoxes(earned, new Set<BoxSource>(['quiz']), 2)]).toEqual(['quiz', 'attendance']);
+  });
+
+  it('기기 기록 읽기는 모르는 값·깨진 값을 버린다', () => {
+    expect([...decodeOpenedBoxes('["quiz","nope"]')]).toEqual(['quiz']);
+    expect(decodeOpenedBoxes('{bad').size).toBe(0);
+    expect(missionBoxStorageKey(new Date(2026, 11, 9))).toBe('missionBoxes:2026-12-09');
   });
 });
