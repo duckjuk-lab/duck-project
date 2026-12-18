@@ -12,7 +12,9 @@ import { can, isRole, ROLE_LABEL } from '@/lib/roles';
 import { SERVICES, type ServiceId } from '@/lib/services';
 import { controlDb, serviceDb } from '@/lib/supabase/service-db';
 
-const FLAG_LABEL: Record<string, string> = { rewards: '미션 보상 지급', redemption: '교환소 열기' };
+const FLAG_LABEL: Record<string, string> = { rewards: '미션 보상 지급', redemption: '교환소 열기', offerwall: '오퍼월', roulette: '룰렛', steps: '걸음 수' };
+// all 은 기본값, toss·app 은 그 채널만 덮어쓴다
+const CHANNEL_LABEL: Record<string, string> = { all: '모든 채널(기본)', toss: '토스 미니앱', app: '독립 앱' };
 
 export default async function AdminPage({ params }: { params: Promise<{ service: string }> }) {
   const { service } = await params;
@@ -21,7 +23,7 @@ export default async function AdminPage({ params }: { params: Promise<{ service:
   const db = controlDb();
   const [members, flags, logs] = await Promise.all([
     db.from('admin_members').select('user_id, email, role, services, created_at').order('created_at').then(must),
-    serviceDb(service as ServiceId).from('feature_flags').select('key, enabled, updated_at').order('key').then(must),
+    serviceDb(service as ServiceId).from('feature_flags').select('key, channel, enabled, updated_at').order('key').order('channel').then(must),
     can(admin.role, 'audit.view')
       ? db.from('admin_audit').select('id, admin_id, service, action, target_table, target_id, reason, created_at').order('created_at', { ascending: false }).limit(100).then(must)
       : Promise.resolve([]),
@@ -78,18 +80,20 @@ export default async function AdminPage({ params }: { params: Promise<{ service:
       <Card className="mt-6">
         <CardTitle>기능 스위치</CardTitle>
         <Table>
-          <thead><tr><Th>스위치</Th><Th>상태</Th><Th>바뀐 때</Th><Th /></tr></thead>
+          <thead><tr><Th>스위치</Th><Th>채널</Th><Th>상태</Th><Th>바뀐 때</Th><Th /></tr></thead>
           <tbody>
             {flags.map((f) => (
-              <tr key={f.key}>
+              <tr key={`${f.key}:${f.channel}`}>
                 <Td><div className="font-semibold">{FLAG_LABEL[f.key] ?? f.key}</div><div className="font-mono text-[12px] text-ink-3">{f.key}</div></Td>
+                <Td className="text-ink-2">{CHANNEL_LABEL[f.channel] ?? f.channel}</Td>
                 <Td><Badge tone={f.enabled ? 'green' : 'gray'}>{f.enabled ? '켜짐' : '꺼짐'}</Badge></Td>
                 <Td className="text-ink-2">{fmtDateTime(f.updated_at)}</Td>
                 <Td className="text-right">
                   {can(admin.role, 'flags.edit') && (
-                    <ActionForm action={toggleFlag} confirm={`${FLAG_LABEL[f.key] ?? f.key}를 ${f.enabled ? '끌까요' : '켤까요'}?`}>
+                    <ActionForm action={toggleFlag} confirm={`${CHANNEL_LABEL[f.channel] ?? f.channel}의 ${FLAG_LABEL[f.key] ?? f.key}를 ${f.enabled ? '끌까요' : '켤까요'}?`}>
                       <input type="hidden" name="service" value={service} />
                       <input type="hidden" name="key" value={f.key} />
+                      <input type="hidden" name="channel" value={f.channel} />
                       <SubmitButton intent={f.enabled ? 'off' : 'on'} variant={f.enabled ? 'danger' : 'primary'}>{f.enabled ? '끄기' : '켜기'}</SubmitButton>
                     </ActionForm>
                   )}
@@ -98,6 +102,7 @@ export default async function AdminPage({ params }: { params: Promise<{ service:
             ))}
           </tbody>
         </Table>
+        <p className="mt-3 text-[13px] text-ink-3">채널 줄이 따로 있으면 그 채널에서는 모든 채널(기본) 값 대신 그 줄을 따라요.</p>
       </Card>
 
       {can(admin.role, 'audit.view') && (
