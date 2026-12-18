@@ -12,6 +12,10 @@ export const routes = {
   firstFeed: '/onboarding/first-feed',
   firstPoint: '/onboarding/first-point',
   notifyAsk: '/onboarding/notify-ask',
+  pet: '/pet',
+  quiz: '/quiz',
+  /** 출석 뒤 보상 화면 */
+  attendance: '/attendance',
 } as const;
 
 export type AppRoute = (typeof routes)[keyof typeof routes];

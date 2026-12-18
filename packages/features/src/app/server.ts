@@ -123,3 +123,18 @@ export function useSaveOnboarding() {
     },
   });
 }
+
+export function useAffection() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.affection, queryFn: () => api.pet.affection() });
+}
+
+/** 놀아주기. 하루 횟수는 서버가 센다 */
+export function usePlay() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.pet.play(),
+    onSuccess: (record) => qc.setQueryData(queryKeys.affection, record),
+  });
+}
