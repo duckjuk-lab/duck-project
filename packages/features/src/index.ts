@@ -6,3 +6,6 @@ export * from './onboarding';
 export * from './home/HomeScreen';
 export * from './home/bubble';
 export * from './RootScreen';
+export * from './app/quiz';
+export * from './benefit';
+export * from './pet/PetScreen';
