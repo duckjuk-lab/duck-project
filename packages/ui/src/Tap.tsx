@@ -11,6 +11,9 @@ export interface TapProps {
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   selected?: boolean;
+  /** 체크박스·펼치기 상태 */
+  checked?: boolean;
+  expanded?: boolean;
   testID?: string;
   /** 보이는 크기는 그대로 두고 누를 수 있는 영역을 넓힌다 (최소 48) */
   hitSlop?: number;
@@ -19,7 +22,7 @@ export interface TapProps {
 const pressedScale = 0.97;
 
 /** 누를 수 있는 영역. Flutter Pressable / PlainTap. onPress 가 없으면 꺼진 상태로 읽힌다 */
-export function Tap({ onPress, children, style, scaleOnPress, accessibilityLabel, accessibilityRole = 'button', selected, testID, hitSlop }: TapProps) {
+export function Tap({ onPress, children, style, scaleOnPress, accessibilityLabel, accessibilityRole = 'button', selected, checked, expanded, testID, hitSlop }: TapProps) {
   const scale = useRef(new Animated.Value(1)).current;
   const to = (value: number) => Animated.timing(scale, { toValue: value, duration: duration.press, useNativeDriver: true }).start();
   const disabled = !onPress;
@@ -31,7 +34,7 @@ export function Tap({ onPress, children, style, scaleOnPress, accessibilityLabel
       onPressOut={scaleOnPress ? () => to(1) : undefined}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled, selected, checked, expanded }}
       hitSlop={hitSlop}
       testID={testID}
     >

@@ -20,6 +20,10 @@ import {
   startOfDay,
   type AffectionRecord,
   type AttendanceRecord,
+  type InboxItem,
+  type InquiryKind,
+  inquiryDailyLimit,
+  inquiryReady,
   type QuizKind,
   type QuizQuestion,
   type TermsItem,
@@ -79,6 +83,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
   let attendance: AttendanceRecord = emptyAttendanceRecord;
   let pet: GamePet | null = null;
   let agreedTypes: string[] = [];
+  const inquiries: { kind: InquiryKind; body: string; at: Date }[] = [];
   let affection: AffectionRecord = { points: 0, playsToday: 0, playedOn: null };
   const quizAnswers = new Map<string, { attempts: number; correct: boolean }>();
   const adClaims = new Map<string, AdClaimResult>();
@@ -235,8 +240,33 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
       history: () => wait([]),
     },
 
-    inbox: { list: () => wait([]) },
-    notices: { list: () => wait([]) },
+    inbox: {
+      list: () => {
+        const now = clock();
+        const items: InboxItem[] = [
+          { kind: 'pet', title: '콩떡이가 배고파요', body: '밥 시간이에요. 먹이를 주러 가 볼까요?', at: new Date(now.getTime() - 15 * 60_000), route: '/pet' },
+          { kind: 'reward', title: '출석 상자가 열렸어요', body: '7일 연속 출석으로 5P를 받았어요.', at: new Date(now.getTime() - 26 * 3_600_000) },
+          { kind: 'notice', title: '덕분에를 시작했어요', body: '매일 출석하고 펫을 키우면서 포인트를 모아 보세요.', at: new Date(now.getTime() - 3 * 86_400_000) },
+        ];
+        return wait(items);
+      },
+    },
+    notices: {
+      list: () =>
+        wait([
+          { kind: 'info', title: '덕분에를 시작했어요', body: '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.', publishedAt: new Date(2026, 11, 1) },
+          { kind: 'update', title: '오늘의 퀴즈가 열렸어요', body: '하루 한 문제, 맞히면 1P와 먹이 5개를 받아요.', publishedAt: new Date(2026, 11, 15) },
+        ]),
+    },
+    support: {
+      async send(kind: InquiryKind, body: string) {
+        if (!inquiryReady(body)) throw rejection('invalid_body');
+        const today = startOfDay(clock()).getTime();
+        if (inquiries.filter((q) => startOfDay(q.at).getTime() === today).length >= inquiryDailyLimit) throw rejection('too_many_inquiries');
+        inquiries.push({ kind, body: body.trim(), at: clock() });
+        await wait(null);
+      },
+    },
 
     consents: {
       async save(agreed: ReadonlySet<TermsItem>) {
@@ -249,7 +279,12 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
     profile: {
       setBirthYear: () => wait(null),
       setRealPet: () => wait(null),
-      withdraw: notInMock('profile.withdraw'),
+      async withdraw() {
+        ledger.length = 0;
+        pet = null;
+        agreedTypes = [];
+        await wait(null);
+      },
     },
   };
 }

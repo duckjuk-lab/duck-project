@@ -4,12 +4,12 @@ import { adDailyLimit, adFood, daysToAttendanceGift, formatNumber, hungerAt, hun
 import { usePlatform } from '@dukbune/platform';
 import {
   colors,
-  DividedRow,
   Emoji,
-  EmojiTile,
   Icon,
+  HeaderIconButton,
   isEmojiName,
   MascotBubble,
+  MissionRow,
   radius,
   RingProgress,
   size,
@@ -18,19 +18,17 @@ import {
   Tap,
   Text,
   TitleSub,
-  type ColorName,
-  type EmojiName,
 } from '@dukbune/ui';
-import type { ReactNode } from 'react';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
+import { useTabs } from '../app/tabs';
 import { useQuiz } from '../app/quiz';
 import { useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
 import { mascotBubble } from './bubble';
 import { useFeedBatch } from './useFeedBatch';
 
-const homePlacement = 'home_mission';
+import { snackAdPlacement as homePlacement } from '../app/server';
 const petRowHeight = 250;
 /** 펫 카드가 이 폭보다 좁으면 펫 그림을 줄인다 */
 const petTileNarrowWidth = 170;
@@ -48,6 +46,7 @@ export function HomeScreen() {
   const wallet = useWallet();
   const pet = usePet();
   const nav = useNavigator();
+  const tabs = useTabs();
   const attendFlow = useAttendanceFlow();
   const quiz = useQuiz('daily');
   const quizFinished = quizDone(quiz.state);
@@ -81,14 +80,18 @@ export function HomeScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} testID="home">
       <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s18, paddingBottom: space.s24 }}>
-        <Tap onPress={onBubble} accessibilityLabel={bubble.message} style={{ alignSelf: 'flex-start' }}>
-          <MascotBubble message={bubble.message} />
-        </Tap>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <Tap onPress={onBubble} accessibilityLabel={bubble.message} style={{ flexShrink: 1 }}>
+            <MascotBubble message={bubble.message} />
+          </Tap>
+          <View style={{ flex: 1 }} />
+          <HeaderIconButton icon="bell" label="알림함" onPress={() => nav.push(routes.inbox)} />
+        </View>
 
         <View style={{ flexDirection: 'row', gap: space.s12, height: petRowHeight, marginTop: space.s16 }}>
           {/* 펫 카드 */}
           <Tap
-            onPress={() => nav.push(routes.pet)}
+            onPress={() => (tabs ? tabs.select('pet') : nav.push(routes.pet))}
             accessibilityLabel={`${info.petName} 방으로`}
             testID="home-pet"
             style={{ flex: 1, height: '100%', backgroundColor: colors.primary, borderRadius: radius.cardLg, overflow: 'hidden' }}
@@ -122,7 +125,12 @@ export function HomeScreen() {
           </Tap>
 
           {/* 포인트 카드 */}
-          <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.cardPad }}>
+          <Tap
+            onPress={() => nav.push(routes.points)}
+            accessibilityLabel={`내 포인트 ${formatNumber(wallet.data?.points ?? 0)}P, 포인트 내역 보기`}
+            testID="home-points-card"
+            style={{ flex: 1, height: '100%', backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.cardPad }}
+          >
             <Text weight="bold" color="sub" numberOfLines={1}>
               내 포인트
             </Text>
@@ -144,7 +152,7 @@ export function HomeScreen() {
                 </Text>
               </View>
             </View>
-          </View>
+          </Tap>
         </View>
 
         {attendFlow.error ? (
@@ -212,37 +220,5 @@ function PetArt({ emoji, narrow, label }: { emoji: string; narrow: boolean; labe
     <View style={{ position: 'absolute', right: -10, bottom: narrow ? 64 : 66 }} pointerEvents="none">
       <Emoji name={emoji} size={narrow ? 84 : 104} label={label} />
     </View>
-  );
-}
-
-function MissionRow({
-  emoji,
-  tile,
-  title,
-  sub,
-  onPress,
-  trailing,
-  showDivider = true,
-  testID,
-}: {
-  emoji: EmojiName;
-  tile: ColorName;
-  title: string;
-  sub: string;
-  onPress?: () => void;
-  trailing?: ReactNode;
-  showDivider?: boolean;
-  testID?: string;
-}) {
-  return (
-    <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={`${title}, ${sub}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }} testID={testID}>
-        <EmojiTile emoji={emoji} color={tile} />
-        <View style={{ flex: 1, marginLeft: space.s14 }}>
-          <TitleSub title={title} sub={sub} />
-        </View>
-        {trailing ?? (onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null)}
-      </View>
-    </DividedRow>
   );
 }

@@ -32,3 +32,30 @@ export function parseDay(value: string): Date {
   const [y, m, d] = value.split('-').map(Number);
   return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
 }
+
+/** 알림 시각: 방금 / N분 전 / N시간 전 / N일 전 */
+export function timeAgo(at: Date, now: Date): string {
+  const min = Math.floor((now.getTime() - at.getTime()) / 60_000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)}시간 전`;
+  return `${Math.floor(min / (24 * 60))}일 전`;
+}
+
+/** 내역 날짜 머리: `12월 18일 오늘` / `12월 17일 어제` / `12월 3일` */
+export function dayHeading(at: Date, now: Date): string {
+  const base = `${at.getMonth() + 1}월 ${at.getDate()}일`;
+  const diff = calendarDaysBetween(at, now);
+  return diff === 0 ? `${base} 오늘` : diff === 1 ? `${base} 어제` : base;
+}
+
+/** 시각: `오후 3:05` */
+export function clockLabel(at: Date): string {
+  const h = at.getHours();
+  return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 함께한 날: 시작한 날을 1일째로 */
+export function daysTogether(since: Date, now: Date): number {
+  return calendarDaysBetween(since, now) + 1;
+}
