@@ -451,10 +451,15 @@
     }
   },
 
+  // 토스가 부르는 함수는 Supabase 로그인 토큰이 없다: 로그인은 인가 코드를, 연결 끊기는 Basic 인증을 함수가 직접 확인한다
+  "functions": {
+    "toss-login": { "verify_jwt": false },
+    "toss-unlink": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
-    // edge-runtime v1.80.0 (Supabase CLI 3.5.0 기본) 이미지가 Apple Silicon 에서 segfault(exit 139).
-    // Edge Function 작업(S4) 전에 CLI 를 올리고 true 로 되돌린다. docs/decisions.md 참고.
-    "enabled": false,
+    // CLI 3.5.0 의 edge-runtime v1.80.0 은 Apple Silicon 에서 segfault 였다. CLI 3.7.0 으로 올리고 다시 켠다 (docs/decisions.md)
+    "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
     // `per_worker` (default) — enables hot reload during local development.
     // `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).

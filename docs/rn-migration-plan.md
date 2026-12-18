@@ -137,6 +137,18 @@ duck-project/
 - [ ] 교환(상품·교환·기프티콘함): 토스 허용 여부가 나올 때까지 미룸 (기능 스위치도 꺼져 있다)
 - [ ] 빠진 것: 곧 사라질 포인트 안내(서버 계산 필요), 알림 설정(기기 알림을 쓰는 앱만), 카카오톡 채널 연결(플랫폼에 외부 링크 열기 필요), 앱 버전·오픈소스 라이선스, 배지·도감·우리 아이 등록(2차)
 
+7주차 진행 (2026-12-18, 브랜치 `feat/rn-toss-adapters`) — 계정 없이 할 수 있는 출시 준비: 토스 어댑터 실제 구현
+- [x] 광고: `loadFullScreenAd` → `showFullScreenAd`, `userEarnedReward` 를 받고 닫혔을 때만 rewarded. 광고 그룹 id 는 서버 `ad_placements.ad_unit_ids.toss_ads`. 15초 안에 못 불러오면 `not_loaded`
+- [x] 저장소(토스 Storage, 키 앞에 `dukbune.`) · 공유(토스 공유 링크 `intoss://dukbune` 를 메시지 끝에)
+- [x] 로그인: `appLogin()` → Edge Function `toss-login`(mTLS 로 generate-token·login-me → `userKey`) → Supabase 세션. 토스 개인정보는 받지 않고 `userKey` 만 쓴다. 회원은 `auth_links(provider='toss')` 로 잇는다(`link_toss_user`)
+- [x] 연결 끊기 콜백: Edge Function `toss-unlink`(Basic 인증, GET·POST) → 그 회원의 로그인 세션만 지운다(`end_toss_sessions`). 포인트·펫은 남긴다
+- [x] 앱 시작 시 세션이 없으면 토스 로그인부터(`TossSessionGate`). `apps/toss/src/config.ts` 가 비어 있으면 지금처럼 가짜 API·가짜 플랫폼
+- [x] 테스트: 어댑터·세션 확인 렌더 테스트 10개, Edge Function 순수 로직 Vitest 6개(`pnpm test:functions`), pgTAP `toss_login.test.sql`(Docker 필요, 아직 안 돌림)
+- [x] 로컬 서버 검증 (2026-12-18): Supabase CLI 3.7.0 으로 올려 로컬 Edge Runtime 을 다시 켰다. 가짜 토스 서버(`scripts/toss-local`)로 `toss-login`·`toss-unlink` 를 실제 로컬 스택에서 15개 확인 — `generateLink`→`verifyOtp` 로 세션이 나오고, 그 세션으로 지갑 읽기·`choose_pet`·`welcome_feed` 가 되며, 다시 로그인해도 같은 회원, 연결 끊기 뒤 refresh 실패, 끊은 뒤 다시 로그인하면 같은 회원으로 이어진다. DB 테스트 전체(19개 파일, 196개) 통과
+- [ ] 계정 생긴 뒤 확인: Supabase Edge Runtime 이 `Deno.createHttpClient({ cert, key })` mTLS 를 받는지, 콜백 Basic 인증 헤더 모양, `expiresIn` 숫자/문자
+- [ ] 콘솔에서 받을 것: mTLS 인증서(`TOSS_MTLS_CERT`·`TOSS_MTLS_KEY`), 연결 끊기 콜백 주소·Basic 인증(`TOSS_UNLINK_BASIC_AUTH`), 광고 그룹 id(`ad_placements` 에 넣기), 앱 이름(`granite.config.ts` appName·공유 링크)
+- [ ] analytics 어댑터(토스 콘솔 이벤트)는 콘솔 연결 뒤
+
 ### 7~8주차 — 미니앱 검수·출시
 - [ ] 샌드박스 테스트: 광고 보상이 서버 지급(`wallet_ledger`)까지 가는지가 출시 조건
 - [ ] 토스 검수 제출
