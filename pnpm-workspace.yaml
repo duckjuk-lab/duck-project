@@ -1,0 +1,4 @@
+# Flutter 앱(app/)은 워크스페이스에 넣지 않는다. RN 독립 앱 출시 뒤 보관한다.
+packages:
+  - apps/*
+  - packages/*
