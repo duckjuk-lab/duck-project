@@ -1,0 +1,140 @@
+/**
+ * 화면이 쓰는 서버 데이터 훅. 읽기는 useQuery, 지급은 useMutation 뒤 관련 키를 무효화한다.
+ * 지급 금액·한도는 서버가 정하고, 화면은 서버가 돌려준 값만 보인다.
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@dukbune/api';
+import { attendanceFromRecord, emptyAttendanceRecord, newRequestId, type TermsItem } from '@dukbune/core';
+import { usePlatform } from '@dukbune/platform';
+import { useApi, useClock } from './api';
+
+export function useOnboarded() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.consents, queryFn: () => api.consents.hasRequired() });
+}
+
+export function useAttendance() {
+  const api = useApi();
+  const clock = useClock();
+  const query = useQuery({ queryKey: queryKeys.attendance, queryFn: () => api.attendance.status() });
+  return { ...query, state: attendanceFromRecord(query.data ?? emptyAttendanceRecord, clock()) };
+}
+
+export function useWallet() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.wallet, queryFn: () => api.wallet.snapshot() });
+}
+
+export function usePet() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.pet, queryFn: () => api.pet.current() });
+}
+
+export function useFlags() {
+  const api = useApi();
+  const { channel } = usePlatform();
+  return useQuery({ queryKey: queryKeys.flags(channel), queryFn: () => api.flags.forChannel(channel) });
+}
+
+export function useAdPlacements() {
+  const api = useApi();
+  const { channel } = usePlatform();
+  return useQuery({ queryKey: queryKeys.adPlacements(channel), queryFn: () => api.ads.placements(channel), staleTime: Infinity });
+}
+
+export function useCheckIn() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (protect: boolean = false) => api.attendance.checkIn(protect),
+    onSuccess: (record) => {
+      qc.setQueryData(queryKeys.attendance, record);
+      void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+    },
+  });
+}
+
+export function useFeed() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (count: number) => api.pet.feed(count, newRequestId()),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.pet });
+      void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+    },
+  });
+}
+
+export type WatchAdOutcome = { kind: 'rewarded'; food: number; pointsPending: number; used: number; cap: number } | { kind: 'not_rewarded' };
+
+/**
+ * 보상형 광고: 플랫폼이 광고를 띄우고, 끝까지 봤을 때만 서버에 보상을 요청한다.
+ * 요청 id 는 광고를 띄우기 전에 한 번 만들어 재시도에도 같은 값을 보낸다.
+ */
+export function useWatchAd(placement: string) {
+  const api = useApi();
+  const platform = usePlatform();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<WatchAdOutcome> => {
+      const requestId = newRequestId();
+      const shown = await platform.ads.showRewarded(placement);
+      if (!shown.rewarded) return { kind: 'not_rewarded' };
+      const r = await api.ads.claim({ channel: platform.channel, placement, requestId, token: shown.token });
+      return { kind: 'rewarded', ...r };
+    },
+    onSuccess: (r) => {
+      if (r.kind === 'rewarded') {
+        qc.setQueryData<Record<string, number>>(queryKeys.adUsed(platform.channel), (prev) => ({ ...prev, [placement]: r.used }));
+        void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+      }
+    },
+  });
+}
+
+/** 오늘 광고 자리마다 본 횟수 (서버가 센 값) */
+export function useAdUsed(placement: string): number {
+  const api = useApi();
+  const { channel } = usePlatform();
+  const { data } = useQuery({ queryKey: queryKeys.adUsed(channel), queryFn: () => api.ads.usedToday(channel) });
+  return data?.[placement] ?? 0;
+}
+
+export function useSaveOnboarding() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { agreed: ReadonlySet<TermsItem>; birthYear: number | null; guardian: string | null; realPetName: string }) => {
+      if (input.birthYear !== null) await api.profile.setBirthYear(input.birthYear);
+      if (input.guardian !== null) {
+        const name = input.guardian === 'none' ? undefined : input.realPetName.trim() || undefined;
+        await api.profile.setRealPet(input.guardian, name);
+      }
+      await api.consents.save(input.agreed);
+      // 첫 포인트 화면이 약속한 첫 출석. 포인트·먹이는 서버가 준다 (하루 한 번이라 다시 눌러도 한 번만).
+      // 출석이 실패해도 가입은 끝난 것이라 막지 않는다: 홈에서 '출석하기'로 다시 할 수 있다
+      return api.attendance.checkIn(false).catch(() => null);
+    },
+    onSuccess: (record) => {
+      qc.setQueryData(queryKeys.consents, true);
+      if (record) qc.setQueryData(queryKeys.attendance, record);
+      void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+    },
+  });
+}
+
+export function useAffection() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.affection, queryFn: () => api.pet.affection() });
+}
+
+/** 놀아주기. 하루 횟수는 서버가 센다 */
+export function usePlay() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.pet.play(),
+    onSuccess: (record) => qc.setQueryData(queryKeys.affection, record),
+  });
+}

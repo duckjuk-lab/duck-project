@@ -61,3 +61,14 @@ export function fedCompareLabel(today: number, yesterday: number): string {
   if (today === yesterday) return '어제만큼 먹었어요';
   return `어제는 ${yesterday}개`;
 }
+
+/** 오늘 먹이를 준 시각들로 먹은 끼니를 정한다 (밥 시간 안에 1개 이상) */
+export function mealsFedToday(feedTimes: readonly Date[], now: Date): Set<Meal> {
+  const out = new Set<Meal>();
+  for (const t of feedTimes) {
+    if (calendarDaysBetween(t, now) !== 0) continue;
+    const m = mealAt(t);
+    if (m) out.add(m.id);
+  }
+  return out;
+}

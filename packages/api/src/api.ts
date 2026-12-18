@@ -5,15 +5,25 @@
  */
 import {
   attendanceRecordFromRow,
+  parseDay,
+  consentType,
+  hasAllRequiredConsents,
+  termsItems,
+  termsVersion,
   pointTitles,
   rouletteOddsFromRows,
   type AttendanceRecord,
   type FoodKind,
+  type AffectionRecord,
   type InboxItem,
+  type QuizKind,
+  type QuizQuestion,
+  type QuizVerdict,
   type InboxKind,
   type PointEntry,
   type RouletteOdd,
   type RouletteOddsState,
+  type TermsItem,
 } from '@dukbune/core';
 import type { ApiClient } from './client';
 import { unwrap } from './errors';
@@ -50,6 +60,10 @@ export interface WalletSnapshot {
   history: PointEntry[];
   monthEarned: number;
   monthSpent: number;
+  /** 오늘 먹이를 준 시각 (밥 시간 판정) */
+  feedTimesToday: Date[];
+  /** 오늘 먹인 먹이 수 */
+  fedToday: number;
 }
 
 export function walletFromRows(input: {
@@ -62,6 +76,8 @@ export function walletFromRows(input: {
   const today = new Date(input.now.getFullYear(), input.now.getMonth(), input.now.getDate());
   let pointsToday = 0;
   let foodToday = 0;
+  let fedToday = 0;
+  const feedTimesToday: Date[] = [];
   const history: PointEntry[] = [];
   for (const row of input.ledger) {
     const at = new Date(row.created_at);
@@ -71,6 +87,10 @@ export function walletFromRows(input: {
       if (isToday && row.delta > 0) pointsToday += row.delta;
     } else if (row.currency === 'care') {
       if (isToday && row.delta > 0) foodToday += row.delta;
+      if (isToday && row.delta < 0 && row.source === 'feed') {
+        fedToday -= row.delta;
+        feedTimesToday.push(at);
+      }
     }
   }
   history.sort((a, b) => b.at.getTime() - a.at.getTime());
@@ -82,6 +102,8 @@ export function walletFromRows(input: {
     history,
     monthEarned: input.month.filter((r) => r.delta > 0).reduce((s, r) => s + r.delta, 0),
     monthSpent: input.month.filter((r) => r.delta < 0).reduce((s, r) => s - r.delta, 0),
+    feedTimesToday,
+    fedToday,
   };
 }
 
@@ -144,6 +166,22 @@ export function resolveFlags(rows: readonly { key: string; channel?: string; ena
   return out;
 }
 
+function affectionFromRow(row: { points: number; plays_today: number; played_on: string | null } | null): AffectionRecord {
+  return row ? { points: row.points, playsToday: row.plays_today, playedOn: row.played_on ? parseDay(row.played_on) : null } : { points: 0, playsToday: 0, playedOn: null };
+}
+
+/** 서버 하루 기준(Asia/Seoul) 날짜 'YYYY-MM-DD' */
+export function seoulDay(at: Date): string {
+  const kstOffsetMs = 9 * 60 * 60 * 1000;
+  return new Date(at.getTime() + kstOffsetMs).toISOString().slice(0, 10);
+}
+
+function countBy(keys: readonly string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of keys) out[k] = (out[k] ?? 0) + 1;
+  return out;
+}
+
 /** 내역은 최근 이만큼만 읽는다 (데이터 전송량 절약) */
 export const walletHistoryLimit = 100;
 const walletMonthLimit = 2000;
@@ -194,14 +232,34 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
       welcomeFeed: () => rpc('welcome_feed'),
       /** 먹이 주기. requestId 는 누를 때 한 번 만들고 재시도에도 같은 값을 보낸다. 남은 먹이를 돌려준다 */
       feed: (count: number, requestId: string) => rpc<number>('feed_pet', { p_count: count, p_request: requestId }),
-      play: async () => (await rpc<{ played_on: string; plays_today: number; points: number }[]>('play_with_pet'))[0] ?? null,
+      /** 놀아주기 (하루 5번, 넘으면 no_plays_left). 보상은 없다 */
+      async play(): Promise<AffectionRecord> {
+        const row = (await rpc<{ played_on: string; plays_today: number; points: number }[]>('play_with_pet'))[0];
+        return affectionFromRow(row ?? null);
+      },
+      async affection(): Promise<AffectionRecord> {
+        const row = unwrap(await client.from('pet_affection').select('points, plays_today, played_on').maybeSingle());
+        return affectionFromRow(row);
+      },
       startNext: (species: string, affectionTitle?: string) => rpc('start_next_pet', { p_species: species, p_affection_title: affectionTitle }),
     },
 
     quiz: {
-      today: (kind: string) => rpc<Json>('today_quiz', { p_kind: kind }),
-      submit: (kind: string, choice: number) => rpc<Json>('submit_quiz', { p_kind: kind, p_choice: choice }),
-      reveal: (kind: string) => rpc<Json>('reveal_quiz', { p_kind: kind }),
+      /** 오늘 문제 (정답은 오지 않는다). 없으면 null */
+      async today(kind: QuizKind): Promise<QuizQuestion | null> {
+        const q = await rpc<{ id: string; category: string; question: string; options: string[]; source: string | null; health: boolean } | null>('today_quiz', { p_kind: kind });
+        return q ? { id: q.id, category: q.category, question: q.question, options: q.options, source: q.source ?? null, health: q.health } : null;
+      },
+      /** 채점. 맞히면 서버가 1P·먹이 5개를 준다. 이미 끝났으면 already_answered */
+      async submit(kind: QuizKind, choice: number): Promise<QuizVerdict> {
+        const r = await rpc<{ correct: boolean; attempts: number; answer_index?: number; explanation?: string }>('submit_quiz', { p_kind: kind, p_choice: choice });
+        return { correct: r.correct, attempts: r.attempts, answerIndex: r.answer_index ?? null, explanation: r.explanation ?? null };
+      },
+      /** 한 번 틀린 뒤 정답 보기 (다시 풀 기회는 사라진다) */
+      async reveal(kind: QuizKind): Promise<{ answerIndex: number; explanation: string }> {
+        const r = await rpc<{ answer_index: number; explanation: string }>('reveal_quiz', { p_kind: kind });
+        return { answerIndex: r.answer_index, explanation: r.explanation };
+      },
     },
 
     rewards: {
@@ -251,6 +309,17 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
         });
         return { food: r.food, pointsPending: r.points_pending, used: r.used, cap: r.cap };
       },
+      /** 오늘(한국 날짜) 자리마다 본 횟수. 서버가 세는 ad_rewards 를 그대로 읽는다 */
+      async usedToday(channel: Channel): Promise<Record<string, number>> {
+        const rows = unwrap(
+          await client
+            .from('ad_rewards' as never)
+            .select('placement')
+            .eq('channel', channel)
+            .eq('reward_day', seoulDay(clock())),
+        ) as unknown as { placement: string }[];
+        return countBy(rows.map((r) => r.placement));
+      },
     },
 
     flags: {
@@ -296,6 +365,24 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
     notices: {
       async list() {
         return unwrap(await client.from('notices').select('kind, title, body, published_at').order('published_at', { ascending: false }).limit(50));
+      },
+    },
+
+    consents: {
+      /** 약관 동의 기록. 선택 항목도 동의하지 않았다는 기록을 남긴다 */
+      async save(agreed: ReadonlySet<TermsItem>): Promise<void> {
+        // RLS 가 자기 회원 행만 보여 주므로 한 줄만 나온다
+        const user = unwrap(await client.from('users').select('id').single());
+        unwrap(
+          await client.from('consents').insert(
+            termsItems.map((t) => ({ user_id: user.id, consent_type: consentType[t.id], version: termsVersion, agreed: agreed.has(t.id) })),
+          ),
+        );
+      },
+      /** 필수 항목 동의가 있으면 온보딩을 마친 회원으로 본다 */
+      async hasRequired(): Promise<boolean> {
+        const rows = unwrap(await client.from('consents').select('consent_type').eq('agreed', true));
+        return hasAllRequiredConsents(rows.map((r) => r.consent_type));
       },
     },
 

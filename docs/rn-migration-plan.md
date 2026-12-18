@@ -104,6 +104,28 @@ duck-project/
 - [ ] `apps/toss`: Granite 라우트 등록 + 토스 어댑터 (로그인, `loadFullScreenAd/showFullScreenAd` 의 `userEarnedReward` 때만 `claim_ad_reward`, 배너, 공유 링크, Storage)
 - [ ] 애니메이션(먹이 주기·단계 상승·룰렛)은 `Animated` 로. 넣는 라이브러리마다 **미니앱 샌드박스에서 먼저 실행** 확인
 
+4주차 진행 (2026-12-18, 브랜치 `feat/rn-screens`):
+- [x] `ui`: 토큰 전부(색은 `tokens.dart` 에서 스크립트로 뽑음) + `Text`·`Tap`·`Icon`(react-native-svg, 토스 앱 내장)·`Emoji`·버튼·진행 막대/원·말풍선·`FlowScaffold`·목록 행·체크박스. 자체 컴포넌트로 만들었다
+- [x] `features` 틀: `AppProviders`(TanStack Query·API·시계·이동), 이동 약속 `Navigator`(앱이 훅으로 넣는다), 서버 훅(`useAttendance`·`useWallet`·`usePet`·`useWatchAd` 등), 온보딩 상태(Zustand)
+- [x] `api`: 약관 동의 저장(`consents`), 오늘 광고 횟수(`ad_rewards` 를 그대로 읽음), 서버 없이 쓰는 `createMockApi`
+- [x] 온보딩: 약관(출생연도) → 함께 사는 아이 → 펫 고르기 → 첫 먹이 → 첫 포인트('시작하기'에서 첫 출석까지 한다. Flutter 는 문구만 있고 출석은 안 했다) → (기기 알림을 쓸 수 있는 앱만) 알림 묻기. 토스 로그인은 토스가 하므로 로그인 화면은 없다
+- [x] 홈: 더기 말풍선 · 펫 카드(먹이는 0.6초 모아 한 번에 보냄) · 포인트 카드 · 오늘 간식 카드(출석·광고). 걸음 수는 `capabilities.steps` 가 꺼지면 숨김
+- [x] `apps/toss`: 라우트 6개, Granite 이동 어댑터, 렌더 테스트 9개
+- [ ] 남은 홈 조각: 알림함 종 · 펫 오늘 소식 · 오늘 할 일 상자 · 목표 상품·인기 기프티콘(교환 플래그 뒤) · 광고 사이 대기 시간
+- [ ] 약관 본문 화면('보기'), Pretendard 글꼴 번들, 이모지 그림(지금은 기기 이모지 글자)
+- [ ] 실제 API 연결: 토스 로그인이 붙을 때까지 `apps/toss` 는 `createMockApi` 를 쓴다
+
+5주차 진행 (2026-12-18, 브랜치 `feat/rn-benefits`):
+- [x] `core`: 퀴즈 하루 상태(고른 보기·다시 풀기·정답 보기)와 기기 저장 형식, 애정도 레벨(낯가림~영원한 짝꿍)·하루 놀아주기 5번, 오늘 먹은 끼니
+- [x] `api`: 퀴즈(`today_quiz`·`submit_quiz`·`reveal_quiz`) 타입, 애정도 읽기(`pet_affection`), 지갑에 오늘 먹인 양·시각. 가짜 API 를 서버와 맞춤: 같은 날 두 번 출석은 `already_checked_in`, 7일째 상자 +5P, 거절은 서버처럼 message 에 이유
+- [x] 퀴즈: 맞히면 서버가 1P·먹이 5개. 틀리면 광고(`quiz_retry`) 보고 다시 풀기 또는 정답 보기. 서버에 오늘 푼 상태를 읽는 호출이 없어 기기에 하루 단위로 둔다(Flutter 와 같음). 기기 기록이 없어도 서버가 `already_answered` 로 막는다
+- [x] 출석: 홈 '출석하기' → (어제 쉬어 끊겼으면) 연속 지키기 시트, 광고(`streak_protect`)를 끝까지 봐야 지킴 → 출석 보상 화면(도장 7칸·선물 상자)
+- [x] 펫 방: 밥 시간 3칸 · 방(단계·배부름·쓰다듬기 하트) · 애정도와 놀아주기 · 먹이 주기 · 다 키우면 기프티콘 · 오늘 먹인 양. 홈 펫 카드에서 들어간다
+- [x] `apps/toss`: 라우트 9개(`/pet`·`/quiz`·`/attendance` 추가), 렌더 테스트 20개(공용 `renderApp`)
+- [ ] 룰렛: 서버에 돌리기 RPC 가 없다(Flutter 는 기기에서 뽑고 앱에서 포인트를 준다). "앱 요청만으로 포인트를 주지 않는다" 원칙상 서버 RPC 가 먼저 필요하고, 미니앱 광고 포인트 정책과 묶여 있어 보류
+- [ ] 광고 자리 `quiz_retry`·`streak_protect` 는 보상이 없는 문 열기용이라 서버 `ad_placements` 에 행이 없다. 실제 광고 단위 ID 를 받을 때 함께 정한다
+- [ ] 빠진 것: 퀴즈 정답 뒤 광고 보너스·'유익했어요', 출석 상자 2배·이번 달 꾸미기 선물, 펫 오늘 소식·오늘 할 일·걸음 보상(앱만)·꾸미기(2차)
+
 ### 7~8주차 — 미니앱 검수·출시
 - [ ] 샌드박스 테스트: 광고 보상이 서버 지급(`wallet_ledger`)까지 가는지가 출시 조건
 - [ ] 토스 검수 제출

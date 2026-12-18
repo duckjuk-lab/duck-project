@@ -55,3 +55,11 @@ describe('기능 스위치', () => {
     expect(resolveFlags(rows, 'app')).toEqual({ offerwall: true, rewards: true });
   });
 });
+
+describe('seoulDay', () => {
+  it('UTC 15시 이후는 한국 다음 날이다', async () => {
+    const { seoulDay } = await import('./api');
+    expect(seoulDay(new Date('2026-12-18T14:59:00Z'))).toBe('2026-12-18');
+    expect(seoulDay(new Date('2026-12-18T15:00:00Z'))).toBe('2026-12-19');
+  });
+});

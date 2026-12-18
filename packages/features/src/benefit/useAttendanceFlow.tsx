@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { addDays, canProtectStreak, startOfDay, streakProtectEveryDays, streakProtectMinDays } from '@dukbune/core';
+import { usePlatform } from '@dukbune/platform';
+import { Emoji, PrimaryCta, Sheet, space, SubtleButton, Text } from '@dukbune/ui';
+import { useClock } from '../app/api';
+import { routes, useNavigator } from '../app/navigation';
+import { useAttendance, useCheckIn } from '../app/server';
+
+/** 연속 지키기 광고 자리 */
+const protectPlacement = 'streak_protect';
+
+/**
+ * 출석하기 (홈·펫 화면이 함께 쓴다). Flutter: rewards/presentation/attend_flow.dart
+ * 어제 쉬어서 연속이 끊겼으면 먼저 "연속을 지킬까요?"를 묻는다 (기획서 3-2).
+ * 지키기는 광고를 끝까지 봤을 때만 서버에 protect 로 보낸다. 서버가 지킬 수 있는지 다시 확인한다.
+ */
+export function useAttendanceFlow() {
+  const nav = useNavigator();
+  const clock = useClock();
+  const platform = usePlatform();
+  const attendance = useAttendance();
+  const { state } = attendance;
+  const checkIn = useCheckIn();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = (protect: boolean) =>
+    checkIn.mutate(protect, {
+      onSuccess: () => nav.push(routes.attendance),
+      onError: () => setError('출석을 남기지 못했어요. 잠시 뒤 다시 눌러 주세요'),
+    });
+
+  const start = () => {
+    // 서버 기록을 받기 전에는 끊긴 연속을 몰라 지키기를 묻지 못하므로 기다린다
+    if (!attendance.isSuccess || state.attendedToday || checkIn.isPending) return;
+    setError(null);
+    if (state.brokenStreak === 0) send(false);
+    else setAsking(true);
+  };
+
+  const choose = async (protect: boolean) => {
+    setAsking(false);
+    if (protect) {
+      const shown = await platform.ads.showRewarded(protectPlacement).catch(() => ({ rewarded: false }));
+      // 광고를 끝까지 못 보면 출석은 아직 안 한 채로 둔다
+      if (!shown.rewarded) return;
+    }
+    send(protect);
+  };
+
+  const now = clock();
+  const can = canProtectStreak(state, now);
+  const next = state.lastProtectedAt ? addDays(startOfDay(state.lastProtectedAt), streakProtectEveryDays) : null;
+  const title = can ? `어제 쉬었어요.\n${state.brokenStreak}일 연속을 지킬까요?` : '어제 쉬어서\n다시 1일째부터 시작해요';
+  const message = can
+    ? '광고 1번 보면 연속 일수를 이어 갈 수 있어요. 어제 출석 보상은 받을 수 없어요.'
+    : next && next > now
+      ? `연속 지키기는 7일에 한 번이에요. 다음은 ${next.getMonth() + 1}월 ${next.getDate()}일부터 쓸 수 있어요.`
+      : `연속 ${streakProtectMinDays}일 이상일 때 광고 보고 지킬 수 있어요.`;
+
+  const sheet = (
+    <Sheet visible={asking} onClose={() => setAsking(false)}>
+      <View style={{ alignItems: 'center' }}>
+        <Emoji name="spiral-calendar" size={64} />
+      </View>
+      <Text size="title3" weight="heavy" leading="tight" style={{ marginTop: space.s16 }}>
+        {title}
+      </Text>
+      <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s8 }}>
+        {message}
+      </Text>
+      <View style={{ height: space.s24 }} />
+      {can ? (
+        <>
+          <PrimaryCta label="광고 보고 지키기" onPress={() => void choose(true)} />
+          <View style={{ height: space.s6 }} />
+          <SubtleButton label="새로 시작하기" onPress={() => void choose(false)} />
+        </>
+      ) : (
+        <PrimaryCta label="1일째 출석하기" onPress={() => void choose(false)} />
+      )}
+    </Sheet>
+  );
+
+  return { start, sheet, ready: attendance.isSuccess, pending: checkIn.isPending, error };
+}

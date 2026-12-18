@@ -1,0 +1,41 @@
+import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { Emoji } from './Emoji';
+import { Text } from './Text';
+import { colors, radius } from './tokens';
+
+/** 출석 도장으로 쓰는 오리발 (브랜드색 발 + 물갈퀴 선). Flutter: DuckFootStamp */
+export function DuckFootStamp({ size = 26 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+      <Path fill={colors.primary} d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z" />
+      <Path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke={colors.onPrimary} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export type StampState = 'done' | 'upcoming' | 'gift';
+
+/** 출석 도장 원 (도장 / 남은 날 / 7일째 선물) */
+export function AttendanceStamp({ state, label, size = 40 }: { state: StampState; label: string; size?: number }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={state === 'done' ? `${label} 출석했어요` : state === 'gift' ? `${label} 선물 상자` : `${label} 아직`}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius.pill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: state === 'done' ? colors.primaryTint : state === 'gift' ? colors.tileYellow : colors.bg,
+      }}
+    >
+      {state === 'done' ? <DuckFootStamp size={size * 0.55} /> : state === 'gift' ? <Emoji name="wrapped-gift" size={size * 0.62} /> : (
+        <Text size="caption" weight="bold" color="sub">
+          {label}
+        </Text>
+      )}
+    </View>
+  );
+}
