@@ -1,21 +1,23 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { adFood, boxName, todayBoxFood, type BoxSource } from '@dukbune/core';
-import { colors, Emoji, Icon, MissionRow, PrimaryCta, ProgressBar, radius, Sheet, SmallPrimaryButton, space, SubtleButton, Tap, Text } from '@dukbune/ui';
+import { adFood, attendanceFood, attendancePoints, boxName, quizFood, quizPoints, todayBoxFood, type BoxSource, type TodayTask } from '@dukbune/core';
+import { Art, Card, colors, MissionRow, ProgressBar, radius, Sheet, SmallPrimaryButton, space, SubtleButton, TaskRow, Text, TitleSub } from '@dukbune/ui';
 import { adMissMessage } from '../app/server';
 import type { useToday } from '../app/today';
 
 type Today = ReturnType<typeof useToday>;
 type OpenBox = (b: BoxSource, after?: () => void) => void;
 
-const arrivedArtSize = 64;
+const boxArtSize = 40;
+const progressHeight = 6;
 
 /**
- * 오늘 할 일 카드 (기획서 3-5, 홈 순서: 펫·포인트 → 오늘 할 일 → 간식 받기). Flutter: today/presentation/today_tasks_view.dart
- * "오늘 할 일 2/4" + 진행 막대 + 칸 4개, 옆에 "열지 않은 상자 n" 배지(누르면 상자 목록).
- * 4칸을 다 하면 오늘 상자에서 먹이 5개. 미션을 하면 "상자가 도착했어요" 시트로 바로 묻는다.
+ * 오늘 할 일 카드 (기획서 3-5). Flutter: today/presentation/today_tasks_view.dart
+ * 줄을 누르면 바로 하러 간다. 다 하면 맨 아래 오늘 상자에서 먹이 5개.
+ * 미션 상자는 카드 안에서 알린다: 토스 검수는 화면에 들어오자마자 뜨는 시트를 금지한다.
+ * onAttend: 출석 기록을 받기 전이면 없음 (줄이 눌리지 않는다)
  */
-export function TodayCard({ today, onNotice }: { today: Today; onNotice: (message: string) => void }) {
+export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today: Today; onNotice: (message: string) => void; onAttend?: () => void; onMeal: () => void; onQuiz: () => void }) {
   const [listOpen, setListOpen] = useState(false);
   const total = today.tasks.length;
   const unopened = today.unopened.length;
@@ -37,73 +39,79 @@ export function TodayCard({ today, onNotice }: { today: Today; onNotice: (messag
       onError: () => onNotice('지금은 상자를 열 수 없어요. 잠시 뒤 다시 해 주세요'),
     });
 
-  return (
-    <View style={{ marginTop: space.s12, backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.s20 }} testID="today-card">
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text size="title4" weight="heavy" style={{ flex: 1 }} accessibilityRole="header">
-          {`오늘 할 일 ${today.done}/${total}`}
-        </Text>
-        {today.boxesAvailable && unopened > 0 ? (
-          <Tap
-            onPress={() => setListOpen(true)}
-            testID="today-unopened"
-            accessibilityLabel={`열지 않은 상자 ${unopened}개, 상자 목록 보기`}
-            style={{ height: 30, paddingHorizontal: space.s10, borderRadius: radius.pill, backgroundColor: colors.primaryTint, flexDirection: 'row', alignItems: 'center' }}
-          >
-            <Text size="label" weight="bold" color="primaryStrong">{`열지 않은 상자 ${unopened}`}</Text>
-          </Tap>
-        ) : null}
-      </View>
-      <View style={{ marginTop: space.s12 }}>
-        <ProgressBar value={total ? today.done / total : 0} />
-      </View>
-      <Text size="label" color="sub" style={{ marginTop: space.s8 }}>
-        {today.todayBoxOpened ? '오늘 상자를 열었어요. 내일 또 만나요!' : today.canOpenTodayBox ? '다 했어요! 오늘 상자를 열어 보세요' : `다 하면 오늘 상자에서 먹이 ${todayBoxFood}개`}
-      </Text>
+  const openList = () => (today.earned.length > 0 ? setListOpen(true) : onNotice('출석·밥 시간·퀴즈를 하면 상자가 와요'));
+  const actions = { attend: onAttend, meal: onMeal, quiz: onQuiz, boxes: openList };
+  const rewards: Partial<Record<TodayTask['id'], string>> = {
+    attend: `${attendancePoints}P · 먹이 ${attendanceFood}개`,
+    quiz: `${quizPoints}P · 먹이 ${quizFood}개`,
+  };
+  // 방금 한 미션의 상자 (여러 개면 나머지는 상자 목록에서 연다)
+  const arrived = today.boxesAvailable ? today.unopened[unopened - 1] : undefined;
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, marginTop: space.s14 }}>
+  return (
+    <Card testID="today-card">
+      <Text size="subtitle" weight="bold" accessibilityRole="header">
+        {`오늘 할 일 ${today.done}/${total}`}
+      </Text>
+      <View style={{ marginTop: space.s12 }}>
+        <ProgressBar value={total ? today.done / total : 0} height={progressHeight} />
+      </View>
+
+      {arrived ? (
+        <View testID="box-arrived" style={{ marginTop: space.s16, padding: space.s12, borderRadius: radius.tile, backgroundColor: colors.primaryTint, flexDirection: 'row', alignItems: 'center' }}>
+          <Art name="gift" size={boxArtSize} />
+          <View style={{ marginHorizontal: space.s10, flex: 1 }}>
+            <TitleSub title={`${boxName(arrived)}가 도착했어요`} sub={`광고 보면 먹이 ${adFood}개`} titleSize="label" />
+          </View>
+          <SmallPrimaryButton label="열기" accessibilityLabel={`${boxName(arrived)} 광고 보고 열기`} onPress={() => openBox(arrived)} testID="box-arrived-open" />
+        </View>
+      ) : null}
+
+      <View style={{ marginTop: space.s8 }}>
         {today.tasks.map((t) => {
           const label = t.goal ? `${t.title} ${t.current ?? 0}/${t.goal}` : t.title;
+          const waiting = t.id === 'boxes' && unopened > 0;
           return (
-            <View
+            <TaskRow
               key={t.id}
-              accessible
-              accessibilityLabel={`${label}, ${t.done ? '완료' : '아직'}`}
+              title={label}
+              done={t.done}
+              accessibilityLabel={`${label}, ${t.done ? '완료' : '아직'}${waiting ? `, 열지 않은 상자 ${unopened}개` : ''}`}
               testID={`today-task-${t.id}`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingHorizontal: space.s10,
-                paddingVertical: space.s6,
-                borderRadius: radius.chip,
-                backgroundColor: t.done ? colors.primaryTint : colors.bg,
-              }}
-            >
-              <Icon name="check" size="sm" color={t.done ? 'primary' : 'line'} />
-              <Text size="caption" weight="bold" color={t.done ? 'primaryStrong' : 'sub'} style={{ marginLeft: space.s4 }}>
-                {label}
-              </Text>
-            </View>
+              // 끝낸 일은 누를 게 없다. 상자는 남은 게 있으면 다 연 뒤에도 목록을 연다
+              onPress={t.done && !waiting ? undefined : actions[t.id]}
+              trailing={
+                waiting ? (
+                  <View testID="today-unopened" style={{ paddingHorizontal: space.s8, paddingVertical: space.s4, borderRadius: radius.pill, backgroundColor: colors.primaryTint }}>
+                    <Text size="caption" weight="bold" color="primaryStrong">{`상자 ${unopened}개`}</Text>
+                  </View>
+                ) : rewards[t.id] && !t.done ? (
+                  <Text size="caption" color="sub">
+                    {rewards[t.id]}
+                  </Text>
+                ) : null
+              }
+            />
           );
         })}
       </View>
 
-      {today.canOpenTodayBox ? (
-        <View style={{ marginTop: space.s14, alignItems: 'flex-start' }}>
-          <SmallPrimaryButton label={today.openTodayBox.isPending ? '여는 중…' : '오늘 상자 열기'} onPress={today.openTodayBox.isPending ? () => {} : openToday} />
+      {/* 다 하면 받는 오늘 상자 */}
+      <View style={{ marginTop: space.s8, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
+        <Art name="gift" size={boxArtSize} />
+        <View style={{ marginHorizontal: space.s10, flex: 1 }}>
+          <TitleSub
+            title="오늘 상자"
+            sub={today.todayBoxOpened ? '오늘 상자를 열었어요. 내일 또 만나요!' : today.canOpenTodayBox ? '다 했어요! 열어 보세요' : `다 하면 먹이 ${todayBoxFood}개`}
+          />
         </View>
-      ) : null}
+        {today.canOpenTodayBox ? (
+          <SmallPrimaryButton label={today.openTodayBox.isPending ? '여는 중…' : '열기'} accessibilityLabel="오늘 상자 열기" onPress={today.openTodayBox.isPending ? () => {} : openToday} />
+        ) : null}
+      </View>
 
-      <BoxListSheet visible={listOpen && !today.arrival} onClose={() => setListOpen(false)} today={today} openBox={openBox} />
-      <BoxArrivedSheet
-        source={today.arrival}
-        onOpen={(b) => {
-          void today.markAnnounced();
-          openBox(b);
-        }}
-        onLater={() => void today.markAnnounced()}
-      />
-    </View>
+      <BoxListSheet visible={listOpen} onClose={() => setListOpen(false)} today={today} openBox={openBox} />
+    </Card>
   );
 }
 
@@ -111,7 +119,7 @@ export function TodayCard({ today, onNotice }: { today: Today; onNotice: (messag
 function BoxListSheet({ visible, onClose, today, openBox }: { visible: boolean; onClose: () => void; today: Today; openBox: OpenBox }) {
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <Text size="title3" weight="heavy" accessibilityRole="header">
+      <Text size="title" weight="heavy" accessibilityRole="header">
         오늘 받은 미션 상자
       </Text>
       <Text size="label" color="sub" style={{ marginTop: space.s6 }} keepAll>
@@ -123,7 +131,7 @@ function BoxListSheet({ visible, onClose, today, openBox }: { visible: boolean; 
           return (
             <MissionRow
               key={b}
-              emoji="wrapped-gift"
+              art="gift"
               tile={opened ? 'bg' : 'primaryTint'}
               title={boxName(b)}
               sub={opened ? '열었어요' : `광고 보면 먹이 ${adFood}개`}
@@ -137,31 +145,6 @@ function BoxListSheet({ visible, onClose, today, openBox }: { visible: boolean; 
       <View style={{ marginTop: space.s8 }}>
         <SubtleButton label="닫기" onPress={onClose} />
       </View>
-    </Sheet>
-  );
-}
-
-/** 미션을 하면 바로 묻는다: "출석 상자가 도착했어요" + 광고 보고 열기 / 나중에 열기 (기획서 3-5) */
-function BoxArrivedSheet({ source, onOpen, onLater }: { source: BoxSource | null; onOpen: (b: BoxSource) => void; onLater: () => void }) {
-  return (
-    <Sheet visible={source !== null} onClose={onLater}>
-      {source ? (
-        <View testID="box-arrived">
-          <View style={{ alignItems: 'center' }}>
-            <Emoji name="wrapped-gift" size={arrivedArtSize} />
-          </View>
-          <Text size="title3" weight="heavy" align="center" style={{ marginTop: space.s12 }} accessibilityRole="header">
-            {`${boxName(source)}가 도착했어요`}
-          </Text>
-          <Text color="sub" align="center" keepAll style={{ marginTop: space.s8 }}>
-            {`광고를 보면 먹이 ${adFood}개가 들어 있어요. 안 연 상자는 오늘 자정까지 보관해요`}
-          </Text>
-          <View style={{ marginTop: space.s20 }}>
-            <PrimaryCta label="광고 보고 열기" onPress={() => onOpen(source)} testID="box-arrived-open" />
-            <SubtleButton label="나중에 열기" onPress={onLater} />
-          </View>
-        </View>
-      ) : null}
     </Sheet>
   );
 }

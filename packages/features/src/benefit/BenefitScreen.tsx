@@ -5,13 +5,13 @@ import {
   adFood,
   attendanceCycle,
   attendanceGiftPoints,
-  attendancePoints,
+  daysToAttendanceGift,
   formatNumber,
   quizDone,
   quizFood,
   quizPoints,
 } from '@dukbune/core';
-import { AttendanceStamp, colors, MissionRow, radius, SmallPrimaryButton, space, Text } from '@dukbune/ui';
+import { Art, AttendanceStamp, Card, colors, GrayWideButton, MissionRow, PrimaryCta, radius, space, Text } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
 import { adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useAttendance, useWallet, useWatchAd } from '../app/server';
@@ -19,7 +19,7 @@ import { useAttendanceFlow } from './useAttendanceFlow';
 
 /**
  * 혜택 탭. Flutter: benefit/presentation/benefit_screen.dart
- * 1차 미니앱: 오늘 받은 것 · 출석체크 · 광고 보고 먹이 · 오늘의 퀴즈.
+ * 1차 미니앱: 출석체크(주인공) · 광고 보고 먹이 · 오늘의 퀴즈 · 오늘 받은 것.
  * 빠진 것: 룰렛(서버 RPC·광고 포인트 정책 뒤), 브랜드 퀴즈·퀴즈 시리즈(2차), 포인트 충전소(앱만), 제휴 상품·쇼핑 적립(교환 플래그 뒤)
  */
 export function BenefitScreen() {
@@ -36,6 +36,15 @@ export function BenefitScreen() {
   const inCycle = state.streak === 0 ? 0 : ((state.streak - 1) % attendanceCycle) + 1;
   const shownCycle = state.attendedToday ? inCycle : state.brokenStreak > 0 ? 0 : inCycle;
   const adDone = adsWatched >= adDailyLimit;
+  const daysToGift = daysToAttendanceGift(state);
+  // 오늘 출석 전이면 오늘도 세어야 한다
+  const visitsLeft = state.attendedToday ? daysToGift : daysToGift + 1;
+  const giftLine =
+    daysToGift > 0
+      ? `${visitsLeft}번 더 출석하면 ${attendanceGiftPoints}P 상자를 받아요`
+      : state.attendedToday
+        ? `${attendanceGiftPoints}P 상자를 받았어요. 내일부터 다시 모아요`
+        : `오늘 출석하면 ${attendanceGiftPoints}P 상자를 받아요`;
   const solved = quizDone(quiz.state);
 
   const showAd = () =>
@@ -46,69 +55,45 @@ export function BenefitScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, gap: space.s12 }} testID="benefit">
-      <Text size="headline2" weight="heavy" accessibilityRole="header" style={{ paddingTop: space.s4 }}>
+      <Text size="headline" weight="heavy" accessibilityRole="header" style={{ paddingTop: space.s4 }}>
         혜택
       </Text>
 
-      {/* 오늘 받은 것 */}
-      <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.s20 }}>
-        {[
-          { label: '오늘 받은 포인트', value: `${formatNumber(wallet.data?.pointsToday ?? 0)}P` },
-          { label: '오늘 받은 먹이', value: `${formatNumber(wallet.data?.foodToday ?? 0)}개` },
-        ].map((c) => (
-          <View key={c.label} style={{ flex: 1 }} accessible accessibilityLabel={`${c.label} ${c.value}`}>
-            <Text size="label" color="sub">
-              {c.label}
-            </Text>
-            <Text size="title3" weight="heavy" style={{ marginTop: space.s4 }}>
-              {c.value}
-            </Text>
-          </View>
-        ))}
-      </View>
-
-      {/* 출석체크 */}
-      <View style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.s20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}>
-            <Text size="title5" weight="heavy">
-              출석체크
-            </Text>
-            <Text size="label" color="sub" style={{ marginTop: space.s4 }}>
-              {`매일 ${attendancePoints}P, ${attendanceCycle}일째엔 ${attendanceGiftPoints}P 상자`}
-            </Text>
-          </View>
-          {state.attendedToday ? (
-            <SmallPrimaryButton label="출석 완료" onPress={() => nav.push(routes.attendance)} />
-          ) : attendFlow.ready ? (
-            <SmallPrimaryButton label="출석하기" onPress={attendFlow.start} />
-          ) : null}
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s16 }}>
+      {/* 출석체크: 이 탭의 주인공. 채운 버튼은 여기 하나만 */}
+      <Card>
+        <Text size="subtitle" weight="bold">
+          출석체크
+        </Text>
+        <Text size="label" color="sub" style={{ marginTop: space.s4 }}>
+          {giftLine}
+        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s20, marginBottom: space.s20 }}>
           {Array.from({ length: attendanceCycle }, (_, i) => {
             const d = i + 1;
             return <AttendanceStamp key={d} size={38} label={`${d}일`} state={d <= shownCycle ? 'done' : d === attendanceCycle ? 'gift' : 'upcoming'} />;
           })}
         </View>
+        {state.attendedToday ? (
+          <GrayWideButton label="오늘 출석 완료" onPress={() => nav.push(routes.attendance)} />
+        ) : (
+          <PrimaryCta inCard label="출석하기" onPress={attendFlow.ready ? attendFlow.start : null} />
+        )}
         {attendFlow.error ? (
           <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
             {attendFlow.error}
           </Text>
         ) : null}
-      </View>
+      </Card>
 
-      {/* 오늘 받기 */}
-      <View style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.s20, paddingTop: space.s20, paddingBottom: space.s6 }}>
-        <Text size="title5" weight="heavy">
-          오늘 받기
-        </Text>
-        <Text size="label" color="sub" style={{ marginTop: space.s4 }}>
-          {adsAvailable ? '광고·퀴즈·출석으로 매일 조금씩' : '퀴즈·출석으로 매일 조금씩'}
+      {/* 더 받기 */}
+      <Card style={{ paddingBottom: space.s6 }}>
+        <Text size="subtitle" weight="bold">
+          더 받기
         </Text>
         <View style={{ marginTop: space.s8 }}>
           {adsAvailable ? (
             <MissionRow
-              emoji="television"
+              art="video"
               tile="tileSky"
               title={`광고 보고 먹이 ${adFood}개`}
               sub={adDone ? '오늘은 다 봤어요' : `오늘 ${adDailyLimit}번 중 ${adsWatched}번 봤어요`}
@@ -117,7 +102,7 @@ export function BenefitScreen() {
             />
           ) : null}
           <MissionRow
-            emoji="red-question-mark"
+            art="quiz"
             tile="tileYellow"
             title="오늘의 퀴즈"
             sub={solved ? '오늘 풀었어요' : `정답이면 ${quizPoints}P + 먹이 ${quizFood}개`}
@@ -126,11 +111,32 @@ export function BenefitScreen() {
             testID="benefit-quiz"
           />
         </View>
-      </View>
+      </Card>
+
+      {/* 오늘 받은 것 */}
+      <Card>
+        <Text size="subtitle" weight="bold">
+          오늘 받은 것
+        </Text>
+        {(
+          [
+            { art: 'coin', label: '포인트', value: `${formatNumber(wallet.data?.pointsToday ?? 0)}P` },
+            { art: 'food', label: '먹이', value: `${formatNumber(wallet.data?.foodToday ?? 0)}개` },
+          ] as const
+        ).map((c) => (
+          <View key={c.label} style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s14 }} accessible accessibilityLabel={`오늘 받은 ${c.label} ${c.value}`}>
+            <Art name={c.art} size={24} />
+            <Text color="sub" style={{ marginLeft: space.s10, flex: 1 }}>
+              {c.label}
+            </Text>
+            <Text weight="bold">{c.value}</Text>
+          </View>
+        ))}
+      </Card>
 
       {notice ? (
-        <View style={{ padding: space.s14, backgroundColor: colors.inverse, borderRadius: radius.tile }}>
-          <Text weight="semibold" color="onPrimary" accessibilityLiveRegion="polite">
+        <View style={{ padding: space.s14, backgroundColor: colors.ink, borderRadius: radius.tile }}>
+          <Text weight="semibold" color="onFill" accessibilityLiveRegion="polite">
             {notice}
           </Text>
         </View>

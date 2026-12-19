@@ -67,7 +67,7 @@ function PushRow({ info, on, onToggle }: { info: PushKindInfo; on: boolean; onTo
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, paddingVertical: space.s12, minHeight: 64 }}>
       <View style={{ flex: 1, marginRight: space.s12 }}>
-        <Text size="bodyLarge" weight="semibold">
+        <Text size="body" weight="semibold">
           {info.title}
         </Text>
         <Text size="caption" color="sub" keepAll style={{ marginTop: space.s2 }}>

@@ -10,15 +10,12 @@ export interface PetSpeciesInfo {
   petName: string;
   /** 일상 대사 끝에 붙는 울음소리 */
   cry: string;
-  /** ui 의 이모지 이름 */
-  face: string;
-  body: string;
 }
 
 export const petSpecies: readonly PetSpeciesInfo[] = [
-  { id: 'dog', label: '강아지', petName: '콩떡', cry: '멍!', face: 'dog-face', body: 'dog' },
-  { id: 'cat', label: '고양이', petName: '인절미', cry: '냥', face: 'cat-face', body: 'cat-face' },
-  { id: 'duck', label: '오리', petName: '두부', cry: '꽥!', face: 'duck', body: 'duck' },
+  { id: 'dog', label: '강아지', petName: '콩떡', cry: '멍!' },
+  { id: 'cat', label: '고양이', petName: '인절미', cry: '냥' },
+  { id: 'duck', label: '오리', petName: '두부', cry: '꽥!' },
 ];
 
 export function speciesInfo(id: PetSpecies): PetSpeciesInfo {

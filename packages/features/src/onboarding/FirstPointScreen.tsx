@@ -1,14 +1,14 @@
 import { View } from 'react-native';
 import { attendanceFood, attendancePoints, josa, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { colors, Emoji, FlowHeader, FlowScaffold, isEmojiName, MascotBubble, PrimaryCta, radius, space, Text } from '@dukbune/ui';
+import { colors, FlowHeader, FlowScaffold, MascotBubble, PetArt, PrimaryCta, radius, space, Text } from '@dukbune/ui';
 import { useSaveOnboarding } from '../app/server';
 import { routes, useNavigator } from '../app/navigation';
 import { useOnboarding } from './store';
 
 const artWidth = 200;
 const artHeight = 176;
-const petEmojiSize = 168;
+const petArtSize = 168;
 
 /**
  * 첫 포인트 안내. '시작하기'를 누르면 약관 동의·출생연도·함께 사는 아이를 서버에 남기고 첫 출석을 한다
@@ -53,15 +53,15 @@ export function FirstPointScreen() {
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s12, alignItems: 'center' }}>
         <View style={{ width: artWidth, height: artHeight, borderRadius: radius.artLg, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
-          {isEmojiName(info.body) ? <Emoji name={info.body} size={petEmojiSize} label={info.petName} /> : null}
+          <PetArt species={info.id} size={petArtSize} label={info.petName} />
         </View>
-        <Text size="bodyLarge" weight="bold" color="primaryStrong" style={{ marginTop: space.s24 }}>
+        <Text size="body" weight="bold" color="primaryStrong" style={{ marginTop: space.s24 }}>
           첫 출석 완료
         </Text>
-        <Text size="display2" weight="heavy" leading="tight" align="center" style={{ marginTop: space.s8 }}>
+        <Text size="display" weight="heavy" leading="tight" align="center" style={{ marginTop: space.s8 }}>
           {`${josa(info.petName, '를', '을')} 만났어요\n${attendancePoints}P를 드릴게요`}
         </Text>
-        <Text size="bodyLarge" color="sub" align="center" keepAll style={{ marginTop: space.s12 }}>
+        <Text size="body" color="sub" align="center" keepAll style={{ marginTop: space.s12 }}>
           {`내일도 오면 먹이 ${attendanceFood}개와 ${attendancePoints}P를 또 받아요`}
         </Text>
         <View style={{ marginTop: space.s32 }}>

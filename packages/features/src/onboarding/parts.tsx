@@ -34,11 +34,11 @@ export function StepHeader({ step }: { step: number }) {
 export function OnboardingTitle({ title, description }: { title: string; description?: string }) {
   return (
     <View>
-      <Text size="headline1" weight="heavy" leading="tight" accessibilityRole="header">
+      <Text size="headline" weight="heavy" leading="tight" accessibilityRole="header">
         {title}
       </Text>
       {description ? (
-        <Text size="bodyLarge" color="sub" leading="normal" keepAll style={{ marginTop: space.s10 }}>
+        <Text size="body" color="sub" leading="normal" keepAll style={{ marginTop: space.s10 }}>
           {description}
         </Text>
       ) : null}

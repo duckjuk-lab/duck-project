@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { josa, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { colors, Emoji, FlowHeader, FlowScaffold, PrimaryCta, radius, space, SubtleButton } from '@dukbune/ui';
+import { Art, colors, FlowHeader, FlowScaffold, PrimaryCta, radius, space, SubtleButton } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { OnboardingTitle } from './parts';
 import { useOnboarding } from './store';
@@ -42,7 +42,7 @@ export function NotifyAskScreen() {
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s12 }}>
         <View style={{ alignSelf: 'center', width: artSize, height: artSize, borderRadius: radius.art, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center', marginBottom: space.s32 }}>
-          <Emoji name="bell" size={bellSize} />
+          <Art name="bell" size={bellSize} />
         </View>
         <OnboardingTitle
           title={'밥 시간에\n알려 드릴까요?'}

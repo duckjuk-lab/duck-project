@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { addDays, canProtectStreak, startOfDay, streakProtectEveryDays, streakProtectMinDays } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Emoji, PrimaryCta, Sheet, space, SubtleButton, Text } from '@dukbune/ui';
+import { Art, PrimaryCta, Sheet, space, SubtleButton, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useAdAvailable, useAttendance, useCheckIn } from '../app/server';
@@ -65,9 +65,9 @@ export function useAttendanceFlow() {
   const sheet = (
     <Sheet visible={asking} onClose={() => setAsking(false)}>
       <View style={{ alignItems: 'center' }}>
-        <Emoji name="spiral-calendar" size={64} />
+        <Art name="calendar" size={64} />
       </View>
-      <Text size="title3" weight="heavy" leading="tight" style={{ marginTop: space.s16 }}>
+      <Text size="title" weight="heavy" leading="tight" style={{ marginTop: space.s16 }}>
         {title}
       </Text>
       <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s8 }}>

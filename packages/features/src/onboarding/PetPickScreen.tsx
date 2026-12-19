@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import { expectedDailyFood, petGrowFood, petSpecies } from '@dukbune/core';
-import { CheckBadge, Emoji, FlowScaffold, isEmojiName, PrimaryCta, radius, selectedStyle, space, Tap, Text } from '@dukbune/ui';
+import { CheckBadge, FlowScaffold, PetArt, PrimaryCta, radius, selectedStyle, space, Tap, Text } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { OnboardingTitle, StepHeader } from './parts';
 import { useOnboarding } from './store';
 
-const faceEmojiSize = 85;
+const faceArtSize = 85;
 /** 처음부터 다 키울 때까지 걸리는 날 (매일 미션을 다 하는 기준) */
 const daysToGrow = Math.ceil(petGrowFood / expectedDailyFood);
 
@@ -29,8 +29,8 @@ export function PetPickScreen() {
                   selected={on}
                   style={[{ borderRadius: radius.card, paddingTop: space.s18, paddingBottom: space.s14, alignItems: 'center' }, selectedStyle(on)]}
                 >
-                  {isEmojiName(s.face) ? <Emoji name={s.face} size={faceEmojiSize} /> : null}
-                  <Text size="bodyLarge" weight="heavy" style={{ marginTop: space.s6 }}>
+                  <PetArt species={s.id} variant="face" size={faceArtSize} />
+                  <Text size="body" weight="heavy" style={{ marginTop: space.s6 }}>
                     {s.label}
                   </Text>
                 </Tap>

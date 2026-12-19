@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type PropsWithChildren } from 'react'
 import { ActivityIndicator, View } from 'react-native';
 import type { ApiClient } from '@dukbune/api';
 import { usePlatform } from '@dukbune/platform';
-import { colors, Emoji, PrimaryCta, space, Text } from '@dukbune/ui';
+import { colors, Art, PrimaryCta, space, Text } from '@dukbune/ui';
 import { TossLoginError } from './adapters/auth';
 
 type State = { kind: 'checking' } | { kind: 'intro'; message: string | null } | { kind: 'signing_in' } | { kind: 'ready' };
@@ -57,8 +57,8 @@ export function TossSessionGate({ client, children }: PropsWithChildren<{ client
   return (
     <View style={{ flex: 1, padding: space.s20, backgroundColor: colors.surface }} testID="toss-intro">
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Emoji name="duck" size={64} />
-        <Text size="headline2" weight="heavy" accessibilityRole="header" style={{ marginTop: space.s16 }}>
+        <Art name="deogi" size={72} />
+        <Text size="headline" weight="heavy" accessibilityRole="header" style={{ marginTop: space.s16 }}>
           덕분에
         </Text>
         <View style={{ marginTop: space.s12, gap: space.s8 }}>

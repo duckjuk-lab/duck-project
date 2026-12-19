@@ -11,7 +11,7 @@ export function MenuRow({ title, value, onPress, danger, testID }: { title: stri
       accessibilityLabel={value ? `${title}, ${value}` : title}
       style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, minHeight: 56 }}
     >
-      <Text size="bodyLarge" weight="semibold" color={danger ? 'sub' : 'ink'} style={{ flex: 1 }}>
+      <Text size="body" weight="semibold" color={danger ? 'sub' : 'ink'} style={{ flex: 1 }}>
         {title}
       </Text>
       {value ? (
@@ -54,7 +54,7 @@ export function Expandable({ title, meta, children, testID }: { title: string; m
               {meta}
             </Text>
           ) : null}
-          <Text size="bodyLarge" weight="bold">
+          <Text size="body" weight="bold">
             {title}
           </Text>
         </View>

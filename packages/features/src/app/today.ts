@@ -2,8 +2,6 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, rejectReason } from '@dukbune/api';
 import {
-  boxArrivalStorageKey,
-  boxToAnnounce,
   canOpenTodayBox,
   decodeOpenedBoxes,
   earnedBoxes,
@@ -51,10 +49,6 @@ export function useToday() {
   const storedKey = ['today', 'boxes', key] as const;
   const stored = useQuery({ queryKey: storedKey, queryFn: async () => decodeOpenedBoxes(await storage.getItem(key)), staleTime: Infinity });
 
-  const arrivalKey = boxArrivalStorageKey(now);
-  const arrivalQueryKey = ['today', 'arrivals', arrivalKey] as const;
-  const announced = useQuery({ queryKey: arrivalQueryKey, queryFn: async () => decodeOpenedBoxes(await storage.getItem(arrivalKey)), staleTime: Infinity });
-
   const progress = {
     attendedToday: attendance.state.attendedToday,
     mealsToday: mealsFedToday(wallet.data?.feedTimesToday ?? [], now),
@@ -65,15 +59,6 @@ export function useToday() {
   const unopened = earned.filter((b) => !opened.has(b));
   const tasks = todayTasks(progress, opened.size, boxesAvailable);
   const todayBoxOpened = wallet.data?.todayBoxOpened ?? false;
-
-  /** 미션을 한 뒤 "상자가 도착했어요" 로 알릴 상자 (광고를 낼 수 있을 때, 상자마다 한 번) */
-  const arrival = boxesAvailable && announced.data ? boxToAnnounce(unopened, announced.data) : null;
-  /** 지금 안 연 상자를 모두 알린 것으로 적는다 (여러 개가 한꺼번에 와도 시트는 한 번) */
-  const markAnnounced = async () => {
-    const next = new Set([...(announced.data ?? []), ...unopened]);
-    qc.setQueryData(arrivalQueryKey, next);
-    await storage.setItem(arrivalKey, JSON.stringify([...next]));
-  };
 
   /** 상자 하나 열기: 광고를 끝까지 보면 연 것으로 적는다. 먹이는 서버가 광고 보상으로 준다 */
   const openBox = useMutation({
@@ -109,8 +94,6 @@ export function useToday() {
     boxesAvailable,
     todayBoxOpened,
     canOpenTodayBox: canOpenTodayBox(tasks, todayBoxOpened),
-    arrival,
-    markAnnounced,
     openBox,
     openTodayBox,
   };

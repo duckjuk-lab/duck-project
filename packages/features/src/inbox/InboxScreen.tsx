@@ -28,7 +28,7 @@ export function InboxScreen() {
           <ChipTabs items={inboxTabs} value={tab} onChange={setTab} />
         </View>
         {inbox.isSuccess && items.length === 0 ? (
-          <EmptyState emoji="bell" title="새 알림이 없어요" message={'펫이 배고프거나 보상이 생기면\n여기서 알려드릴게요'} />
+          <EmptyState art="bell" title="새 알림이 없어요" message={'펫이 배고프거나 보상이 생기면\n여기서 알려드릴게요'} />
         ) : (
           items.map((item, i) => {
             const route = item.route && knownRoutes.has(item.route) ? (item.route as AppRoute) : null;
@@ -47,7 +47,7 @@ export function InboxScreen() {
                     {timeAgo(item.at, now)}
                   </Text>
                 </View>
-                <Text size="bodyLarge" weight="bold" style={{ marginTop: space.s4 }}>
+                <Text size="body" weight="bold" style={{ marginTop: space.s4 }}>
                   {item.title}
                 </Text>
                 <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s2 }}>

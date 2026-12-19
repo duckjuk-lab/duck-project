@@ -50,7 +50,8 @@ describe('혜택', () => {
     await api.ads.claim({ channel: 'toss', placement: 'home_mission', requestId: 'a' });
     const { moves } = renderApp(<BenefitScreen />, { api });
     await screen.findByLabelText('광고 보고 먹이 10개, 오늘 10번 중 1번 봤어요');
-    fireEvent.press(await screen.findByLabelText('출석하기'));
+    await waitFor(() => expect(screen.getByLabelText('출석하기')).toBeEnabled());
+    fireEvent.press(screen.getByLabelText('출석하기'));
     await waitFor(() => expect(moves).toEqual(['push /attendance']));
   });
 });

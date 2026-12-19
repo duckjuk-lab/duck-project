@@ -20,6 +20,11 @@ const on = (daysAgo: number, streak = 5): AttendanceRecord => ({
 });
 
 describe('출석', () => {
+  it('선물 상자를 받은 뒤에도 남은 날을 7일 주기로 센다', () => {
+    const at = (streak: number, attendedToday: boolean) => daysToAttendanceGift({ streak, attendedToday, brokenStreak: 0, lastProtectedAt: null });
+    expect([at(6, false), at(7, true), at(7, false), at(8, true), at(13, true)]).toEqual([0, 0, 6, 6, 1]);
+  });
+
   it('서버 행을 읽는다', () => {
     const r = attendanceRecordFromRow({ streak: 4, last_day: '2026-12-17', last_protected_on: null, month_days: 9 });
     expect(r.streak).toBe(4);

@@ -1,5 +1,5 @@
 /**
- * 디자인 토큰. Flutter: app/lib/core/design/tokens.dart 를 그대로 옮겼다.
+ * 디자인 토큰. 색은 Flutter 의 app/lib/core/design/tokens.dart 와 같고, 글자 크기는 RN 에서 줄였다.
  * 화면 코드에서는 값을 직접 쓰지 않고 이 이름(역할)을 쓴다.
  * 색 구간은 Flutter 원본에서 스크립트로 뽑았다: 원본을 바꾸면 여기도 같이 바꾼다.
  */
@@ -64,7 +64,7 @@ export const colors = {
   kakao: '#FEE500',
   kakaoLabel: '#000000D9',
   googleBorder: '#DADADA',
-  // 마스코트(병아리) 바탕
+  // 마스코트(더기) 바탕
   mascotTint: '#FFF1C9',
   // 그림용 색: 아이콘·상품 타일 배경 (브랜드와 상관없는 파스텔)
   tileSky: '#E3F4FD',
@@ -174,35 +174,25 @@ export const stroke = { checkbox: 1.5, selected: 2 } as const;
 /** 애니메이션 시간 (ms) */
 export const duration = { press: 120, feedHold: 150, fast: 200, sheetIn: 360, sheetOut: 260, hintHold: 1800 } as const;
 
-/** 글자 크기 단계 */
+/**
+ * 글자 크기 7단계. Flutter 는 17단계였다: 1~2px 차이인 단계를 합쳐 크기 차이가 눈에 보이게 했다.
+ * 화면에서는 한 구역에 세 단계까지만 쓴다.
+ */
 export const fontSize = {
-  /** 배지, 아주 작은 보조 글자 */
-  caption2: 12,
-  /** 캡션, 날짜·메타 정보 */
+  /** 배지, 날짜·메타 정보, 탭 이름 */
   caption: 13,
-  /** 보조 본문, 작은 버튼 */
+  /** 보조 글, 작은 버튼 */
   label: 14,
-  body: 15,
-  /** 큰 본문, 중간 버튼 */
-  bodyLarge: 16,
-  /** 목록 제목, 큰 버튼 */
-  subtitle: 17,
-  /** 흐름 화면 제목 */
-  title5: 18,
-  /** 카드·섹션 제목, 주 버튼 */
-  title4: 19,
-  title3: 20,
-  title2: 21,
-  title1: 22,
-  headline3: 23,
-  /** 탭 화면 제목, 퀴즈 문제 */
-  headline2: 24,
-  /** 온보딩 화면 제목, 강조 카드 숫자 */
-  headline1: 26,
+  /** 본문, 목록 제목 */
+  body: 16,
+  /** 카드 제목, 흐름 화면 제목, 큰 버튼 */
+  subtitle: 18,
+  /** 시트·안내 제목, 카드 안 큰 값 */
+  title: 20,
+  /** 탭 화면 제목, 온보딩 제목 */
+  headline: 24,
   /** 큰 숫자 (포인트), 보상 화면 제목 */
-  display2: 30,
-  display1: 34,
-  hero: 44,
+  display: 30,
 } as const;
 
 /** 줄 높이 (글자 크기에 곱하는 배수) */
