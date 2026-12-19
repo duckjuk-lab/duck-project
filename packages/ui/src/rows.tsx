@@ -150,25 +150,13 @@ export function Card({ children, tone = 'surface', style, testID }: { children: 
   );
 }
 
-/** 할 일 한 줄: 둥근 체크 + 이름 + 받는 것 + 화살표. 줄 전체를 눌러 바로 하러 간다 */
+const taskRowHeight = 48;
+
+/** 할 일 한 줄: 이름 + 받는 것 + 화살표. 끝낸 일은 흐리게. 줄 전체를 눌러 바로 하러 간다 */
 export function TaskRow({ title, done, trailing, accessibilityLabel, onPress, testID }: { title: string; done: boolean; trailing?: ReactNode; accessibilityLabel: string; onPress?: () => void; testID?: string }) {
   const row = (
-    <View style={{ minHeight: size.iconButton, flexDirection: 'row', alignItems: 'center' }}>
-      <View
-        style={{
-          width: size.check,
-          height: size.check,
-          borderRadius: radius.pill,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: done ? colors.primary : colors.surface,
-          borderWidth: done ? 0 : stroke.selected,
-          borderColor: colors.border,
-        }}
-      >
-        {done ? <Icon name="check" size="xs" color="onPrimary" strokeWidth="heavy" /> : null}
-      </View>
-      <Text weight="semibold" color={done ? 'sub' : 'ink'} style={{ marginLeft: space.s12, flex: 1 }}>
+    <View style={{ minHeight: taskRowHeight, flexDirection: 'row', alignItems: 'center' }}>
+      <Text weight="semibold" color={done ? 'sub' : 'ink'} style={{ marginRight: space.s12, flex: 1 }}>
         {title}
       </Text>
       {trailing}

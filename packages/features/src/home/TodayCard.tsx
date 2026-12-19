@@ -50,9 +50,14 @@ export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today
 
   return (
     <Card testID="today-card">
-      <Text size="subtitle" weight="bold" accessibilityRole="header">
-        {`오늘 할 일 ${today.done}/${total}`}
-      </Text>
+      <View accessible accessibilityRole="header" accessibilityLabel={`오늘 할 일 ${today.done}/${total}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text size="subtitle" weight="bold">
+          오늘 할 일
+        </Text>
+        <Text size="label" weight="semibold" color="sub">
+          {`${today.done}/${total}`}
+        </Text>
+      </View>
       <View style={{ marginTop: space.s12 }}>
         <ProgressBar value={total ? today.done / total : 0} height={progressHeight} />
       </View>
@@ -74,22 +79,23 @@ export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today
           return (
             <TaskRow
               key={t.id}
-              title={label}
+              title={t.title}
               done={t.done}
               accessibilityLabel={`${label}, ${t.done ? '완료' : '아직'}${waiting ? `, 열지 않은 상자 ${unopened}개` : ''}`}
               testID={`today-task-${t.id}`}
               // 끝낸 일은 누를 게 없다. 상자는 남은 게 있으면 다 연 뒤에도 목록을 연다
               onPress={t.done && !waiting ? undefined : actions[t.id]}
               trailing={
-                waiting ? (
-                  <View testID="today-unopened" style={{ paddingHorizontal: space.s8, paddingVertical: space.s4, borderRadius: radius.pill, backgroundColor: colors.primaryTint }}>
-                    <Text size="caption" weight="bold" color="primaryStrong">{`상자 ${unopened}개`}</Text>
-                  </View>
-                ) : rewards[t.id] && !t.done ? (
-                  <Text size="caption" color="sub">
-                    {rewards[t.id]}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                  <Text size="label" color="sub">
+                    {t.done ? '완료' : t.goal ? `${t.current ?? 0}/${t.goal}` : rewards[t.id]}
                   </Text>
-                ) : null
+                  {waiting ? (
+                    <View testID="today-unopened" style={{ paddingHorizontal: space.s8, paddingVertical: space.s4, borderRadius: radius.pill, backgroundColor: colors.primaryTint }}>
+                      <Text size="caption" weight="bold" color="primaryStrong">{`상자 ${unopened}개`}</Text>
+                    </View>
+                  ) : null}
+                </View>
               }
             />
           );
