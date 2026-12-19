@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { clockLabel, dayHeading, expiringPoints, formatNumber, type PointEntry } from '@dukbune/core';
 import { ChipTabs, colors, EmptyState, FlowScaffold, PrimaryCta, radius, space, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
+import { loadOf, LoadView } from '../app/load';
 import { useNavigator } from '../app/navigation';
 import { useTabs } from '../app/tabs';
 import { useWallet } from '../app/server';
@@ -43,6 +44,15 @@ export function PointsScreen() {
     tabs?.select('benefit');
   };
 
+  const load = loadOf(wallet);
+  if (load.state !== 'ready') {
+    return (
+      <FlowScaffold title="포인트 내역" onLeading={() => nav.back()}>
+        <LoadView load={load} />
+      </FlowScaffold>
+    );
+  }
+
   return (
     <FlowScaffold title="포인트 내역" onLeading={() => nav.back()}>
       <ScrollView contentContainerStyle={{ paddingBottom: space.s32 }}>
@@ -74,7 +84,7 @@ export function PointsScreen() {
         <View style={{ paddingHorizontal: space.s20, paddingTop: space.s16 }}>
           <ChipTabs items={filters} value={filter} onChange={setFilter} />
         </View>
-        {wallet.isSuccess && groups.length === 0 ? (
+        {groups.length === 0 ? (
           <EmptyState
             art="coin"
             title={filter === 'spent' ? '아직 쓴 포인트가 없어요' : '아직 내역이 없어요'}

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { adDailyLimit, adFood, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
-import { adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
+import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
+import { loadOf, LoadView } from '../app/load';
 import { useQuiz } from '../app/quiz';
 
 const optionHeight = 58;
@@ -34,10 +35,11 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const title = kind === 'daily' ? '오늘의 퀴즈' : '브랜드 퀴즈';
   const close = () => nav.back();
 
-  if (quiz.question.isPending || !quiz.ready) {
+  const load = loadOf(quiz.question, quiz.day);
+  if (load.state !== 'ready') {
     return (
       <FlowScaffold title={title} leading="close" onLeading={close}>
-        <ActivityIndicator style={{ marginTop: space.s60 }} color={colors.primary} accessibilityLabel="불러오는 중" />
+        <LoadView load={load} />
       </FlowScaffold>
     );
   }
@@ -45,7 +47,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     return (
       <FlowScaffold title={title} leading="close" onLeading={close} bottom={<PrimaryCta label="닫기" onPress={close} />}>
         <View style={{ padding: space.s20 }}>
-          <TitleSub title={quiz.question.isError ? '문제를 불러오지 못했어요' : '오늘은 문제가 없어요'} sub="잠시 뒤 다시 열어 주세요" titleSize="subtitle" titleWeight="bold" subSize="label" />
+          <TitleSub title="오늘은 문제가 없어요" sub="잠시 뒤 다시 열어 주세요" titleSize="subtitle" titleWeight="bold" subSize="label" />
         </View>
       </FlowScaffold>
     );
@@ -60,6 +62,10 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     if (shown.rewarded) await quiz.retry();
   };
 
+  const reveal = () => {
+    if (!quiz.reveal.isPending) quiz.reveal.mutate();
+  };
+
   const takeBonus = () =>
     watchBonus.mutate(undefined, {
       onSuccess: (r) => {
@@ -68,7 +74,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
           void quiz.bonusTaken();
         } else setNotice(adMissMessage(r.reason));
       },
-      onError: () => setNotice('지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요'),
+      onError: (e) => setNotice(adErrorMessage(e)),
     });
   const showBonus = offersQuizBonus(state) && bonusAvailable && snacksUsed < adDailyLimit;
 
@@ -82,10 +88,10 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   ) : answered && canRetryQuiz(state) && adsAvailable ? (
     <View>
       <PrimaryCta label="광고 보고 다시 풀기" testID="quiz-retry" onPress={() => void retry()} />
-      <SubtleButton label="정답 볼게요" onPress={() => quiz.reveal.mutate()} />
+      <SubtleButton label="정답 볼게요" onPress={reveal} />
     </View>
   ) : answered && canRetryQuiz(state) ? (
-    <PrimaryCta label="정답 볼게요" onPress={() => quiz.reveal.mutate()} />
+    <PrimaryCta label="정답 볼게요" onPress={reveal} />
   ) : undefined;
 
   return (
@@ -113,6 +119,11 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
             );
           })}
         </View>
+        {quiz.reveal.isError ? (
+          <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+            정답을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요
+          </Text>
+        ) : null}
         {quiz.answer.isError ? (
           <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
             채점하지 못했어요. 잠시 뒤 다시 골라 주세요

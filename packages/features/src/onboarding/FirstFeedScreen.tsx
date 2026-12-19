@@ -34,9 +34,9 @@ export function FirstFeedScreen() {
   });
 
   const onFeed = () => {
-    // 화면은 먼저 바뀌고, 서버 저장은 뒤에서 한다 (실패하면 다음 화면에서 다시 맞춘다)
+    // 화면은 먼저 바뀌고, 저장을 못 했으면 되돌려 다시 누르게 한다 (고른 펫이 남지 않은 채 넘어가지 않게)
     setFed(true);
-    feed.mutate();
+    feed.mutate(undefined, { onError: () => setFed(false) });
   };
 
   return (
@@ -44,7 +44,7 @@ export function FirstFeedScreen() {
       header={<StepHeader step={3} />}
       bottom={
         fed ? (
-          <PrimaryCta label="다음" testID="first-feed-next" onPress={feed.isPending ? null : () => nav.push(routes.firstPoint)} />
+          <PrimaryCta label={feed.isPending ? '저장하는 중…' : '다음'} testID="first-feed-next" onPress={feed.isPending ? null : () => nav.push(routes.firstPoint)} />
         ) : (
           <PrimaryCta label="먹이 주기" testID="first-feed" onPress={onFeed} />
         )
@@ -61,7 +61,9 @@ export function FirstFeedScreen() {
                 </Text>
               </View>
             ) : (
-              <Text color="sub" align="center" keepAll>아래 버튼을 눌러 먹이를 줘요</Text>
+              <Text color={feed.isError ? 'danger' : 'sub'} align="center" keepAll accessibilityLiveRegion="polite">
+                {feed.isError ? '먹이를 주지 못했어요. 다시 눌러 주세요' : '아래 버튼을 눌러 먹이를 줘요'}
+              </Text>
             )}
           </View>
           <View style={{ alignSelf: 'stretch', height: roomHeight, borderRadius: radius.cardLg, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space.s20, marginTop: space.s12 }}>

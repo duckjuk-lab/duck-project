@@ -3,10 +3,23 @@
  * 지급 금액·한도는 서버가 정하고, 화면은 서버가 돌려준 값만 보인다.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@dukbune/api';
+import { isRejected, queryKeys, type GamePet, type WalletSnapshot } from '@dukbune/api';
 import { attendanceFromRecord, emptyAttendanceRecord, newRequestId, type TermsItem } from '@dukbune/core';
-import { usePlatform } from '@dukbune/platform';
+import { usePlatform, type StorageService } from '@dukbune/platform';
 import { useApi, useClock } from './api';
+
+const resendDelayMs = 1000;
+
+/** 연결이 끊겼으면 한 번 더 보낸다. 서버가 요청 id 로 한 번만 처리하는 요청에만 쓴다 */
+async function sendTwice<T>(send: () => Promise<T>): Promise<T> {
+  try {
+    return await send();
+  } catch (e) {
+    if (isRejected(e)) throw e;
+    await new Promise<void>((r) => setTimeout(() => r(), resendDelayMs));
+    return send();
+  }
+}
 
 export function useOnboarded() {
   const api = useApi();
@@ -51,15 +64,30 @@ export function useCheckIn() {
       qc.setQueryData(queryKeys.attendance, record);
       void qc.invalidateQueries({ queryKey: queryKeys.wallet });
     },
+    // 답만 못 받고 서버에는 남았을 수 있다 ('이미 출석함' 포함): 서버 기록을 다시 읽는다
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.attendance });
+      void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+    },
   });
 }
 
 export function useFeed() {
   const api = useApi();
   const qc = useQueryClient();
+  const clock = useClock();
   return useMutation({
-    mutationFn: (count: number) => api.pet.feed(count, newRequestId()),
-    onSuccess: () => {
+    mutationFn: (count: number) => {
+      const requestId = newRequestId();
+      return sendTwice(() => api.pet.feed(count, requestId));
+    },
+    // 다시 읽는 동안 숫자가 되돌아갔다 오지 않게 먼저 맞춰 둔다
+    onSuccess: (foodLeft, count) => {
+      const at = clock();
+      qc.setQueryData<WalletSnapshot>(queryKeys.wallet, (w) => w && { ...w, food: foodLeft, fedToday: w.fedToday + count, feedTimesToday: [...w.feedTimesToday, at] });
+      qc.setQueryData<GamePet | null>(queryKeys.pet, (p) => p && { ...p, totalFed: p.totalFed + count, lastFedAt: at });
+    },
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.pet });
       void qc.invalidateQueries({ queryKey: queryKeys.wallet });
     },
@@ -68,9 +96,15 @@ export function useFeed() {
 
 export type WatchAdOutcome = { kind: 'rewarded'; food: number; pointsPending: number; used: number; cap: number } | { kind: 'not_rewarded'; reason?: 'not_loaded' | 'closed_early' | 'unavailable' };
 
+/** 광고는 끝까지 봤는데 연결이 끊겨 보상을 못 받았다. 다음에 누르면 광고 없이 다시 받는다 */
+export class UnclaimedRewardError extends Error {}
+
+const unclaimedKey = (placement: string) => `adUnclaimed:${placement}`;
+
 /**
  * 보상형 광고: 플랫폼이 광고를 띄우고, 끝까지 봤을 때만 서버에 보상을 요청한다.
  * 요청 id 는 광고를 띄우기 전에 한 번 만들어 재시도에도 같은 값을 보낸다.
+ * 다 본 광고는 보상을 받을 때까지 기기에 적어 둔다 (앱을 껐다 켜도 받을 수 있게).
  */
 /** 홈·혜택의 '광고 보고 먹이 받기' 자리 (하루 횟수를 함께 센다) */
 export const snackAdPlacement = 'home_mission';
@@ -81,11 +115,25 @@ export function useWatchAd(placement: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (): Promise<WatchAdOutcome> => {
-      const requestId = newRequestId();
-      const shown = await platform.ads.showRewarded(placement);
-      if (!shown.rewarded) return { kind: 'not_rewarded', reason: shown.reason };
-      const r = await api.ads.claim({ channel: platform.channel, placement, requestId, token: shown.token });
-      return { kind: 'rewarded', ...r };
+      const key = unclaimedKey(placement);
+      let watched = await readUnclaimed(platform.storage, key);
+      if (!watched) {
+        const requestId = newRequestId();
+        const shown = await platform.ads.showRewarded(placement);
+        if (!shown.rewarded) return { kind: 'not_rewarded', reason: shown.reason };
+        watched = { requestId, token: shown.token };
+        await platform.storage.setItem(key, JSON.stringify(watched)).catch(() => undefined);
+      }
+      const { requestId, token } = watched;
+      try {
+        const r = await sendTwice(() => api.ads.claim({ channel: platform.channel, placement, requestId, token }));
+        await platform.storage.removeItem(key).catch(() => undefined);
+        return { kind: 'rewarded', ...r };
+      } catch (e) {
+        if (!isRejected(e)) throw new UnclaimedRewardError();
+        await platform.storage.removeItem(key).catch(() => undefined);
+        throw e;
+      }
     },
     onSuccess: (r) => {
       if (r.kind === 'rewarded') {
@@ -105,6 +153,20 @@ export function useAdAvailable(placement: string): boolean {
   const platform = usePlatform();
   const { data } = useQuery({ queryKey: queryKeys.adAvailable(platform.channel, placement), queryFn: () => platform.ads.isAvailable(placement).catch(() => true), staleTime: Infinity });
   return data === true;
+}
+
+async function readUnclaimed(storage: StorageService, key: string): Promise<{ requestId: string; token?: string } | null> {
+  try {
+    const raw = await storage.getItem(key);
+    return raw ? (JSON.parse(raw) as { requestId: string; token?: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 광고 보상이 오류로 끝났을 때 안내 */
+export function adErrorMessage(e: unknown): string {
+  return e instanceof UnclaimedRewardError ? '연결이 끊겨 먹이를 아직 못 받았어요. 다시 누르면 광고 없이 받아요' : '지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요';
 }
 
 /** 광고를 못 받았을 때 안내 */

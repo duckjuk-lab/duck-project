@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { adFood, attendanceFood, attendancePoints, boxName, quizFood, quizPoints, todayBoxFood, type BoxSource, type TodayTask } from '@dukbune/core';
 import { Art, Card, colors, MissionRow, ProgressBar, radius, Sheet, SmallPrimaryButton, space, SubtleButton, TaskRow, Text, TitleSub } from '@dukbune/ui';
-import { adMissMessage } from '../app/server';
+import { adErrorMessage, adMissMessage } from '../app/server';
 import type { useToday } from '../app/today';
 
 type Today = ReturnType<typeof useToday>;
@@ -17,7 +17,7 @@ const progressHeight = 6;
  * 미션 상자는 카드 안에서 알린다: 토스 검수는 화면에 들어오자마자 뜨는 시트를 금지한다.
  * onAttend: 출석 기록을 받기 전이면 없음 (줄이 눌리지 않는다)
  */
-export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today: Today; onNotice: (message: string) => void; onAttend?: () => void; onMeal: () => void; onQuiz: () => void }) {
+export function TodayCard({ today, onNotice, onAttend, attending, onMeal, onQuiz }: { today: Today; onNotice: (message: string) => void; onAttend?: () => void; attending: boolean; onMeal: () => void; onQuiz: () => void }) {
   const [listOpen, setListOpen] = useState(false);
   const total = today.tasks.length;
   const unopened = today.unopened.length;
@@ -29,7 +29,7 @@ export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today
         after?.();
         onNotice(r.kind === 'rewarded' ? `${boxName(b)}에서 먹이 ${r.food}개가 나왔어요` : adMissMessage(r.reason));
       },
-      onError: () => onNotice('지금은 상자를 열 수 없어요. 잠시 뒤 다시 해 주세요'),
+      onError: (e) => onNotice(adErrorMessage(e)),
     });
   };
 
@@ -88,7 +88,7 @@ export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today
               trailing={
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
                   <Text size="label" color="sub">
-                    {t.done ? '완료' : t.goal ? `${t.current ?? 0}/${t.goal}` : rewards[t.id]}
+                    {t.done ? '완료' : t.id === 'attend' && attending ? '출석하는 중…' : t.goal ? `${t.current ?? 0}/${t.goal}` : rewards[t.id]}
                   </Text>
                   {waiting ? (
                     <View testID="today-unopened" style={{ paddingHorizontal: space.s8, paddingVertical: space.s4, borderRadius: radius.pill, backgroundColor: colors.primaryTint }}>

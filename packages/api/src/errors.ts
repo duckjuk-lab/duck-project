@@ -29,3 +29,8 @@ export function unwrap<R extends { data: unknown; error: ErrorLike | null }>(res
 export function rejectReason(e: unknown): string | null {
   return e instanceof ApiError ? e.message : null;
 }
+
+/** 서버가 요청을 받고 일부러 막았는지. 아니면 연결이 끊긴 것일 수 있어 같은 요청 id 로 다시 보내도 된다 */
+export function isRejected(e: unknown): boolean {
+  return e instanceof ApiError && e.code === 'P0001';
+}

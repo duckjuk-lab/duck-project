@@ -29,13 +29,13 @@ export function WithdrawScreen() {
   });
   const redemption = flags.data?.redemption ?? false;
 
-  const lost = [`포인트 ${formatNumber(wallet.data?.points ?? 0)}P`, ...(redemption ? ['기프티콘 (받기 전·쓰기 전 것 포함)'] : []), '키우던 펫과 먹이'];
+  const lost = [wallet.data ? `포인트 ${formatNumber(wallet.data.points)}P` : '모은 포인트', ...(redemption ? ['기프티콘 (받기 전·쓰기 전 것 포함)'] : []), '키우던 펫과 먹이'];
 
   return (
     <FlowScaffold
       title="탈퇴하기"
       onLeading={() => nav.back()}
-      bottom={<PrimaryCta label="탈퇴하기" testID="withdraw-next" onPress={understood && !withdraw.isPending ? () => setAsking(true) : null} />}
+      bottom={<PrimaryCta label={withdraw.isPending ? '탈퇴하는 중…' : '탈퇴하기'} testID="withdraw-next" onPress={understood && !withdraw.isPending ? () => setAsking(true) : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20, paddingBottom: space.s32 }}>
         <Text size="title" weight="bold">

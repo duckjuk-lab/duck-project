@@ -42,7 +42,7 @@ export function InquiryScreen() {
     <FlowScaffold
       title="1:1 문의"
       onLeading={() => nav.back()}
-      bottom={<PrimaryCta label="보내기" testID="inquiry-send" onPress={inquiryReady(body) && !send.isPending ? () => send.mutate() : null} />}
+      bottom={<PrimaryCta label={send.isPending ? '보내는 중…' : '보내기'} testID="inquiry-send" onPress={inquiryReady(body) && !send.isPending ? () => send.mutate() : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20 }} keyboardShouldPersistTaps="handled">
         <Text size="body" weight="bold">
