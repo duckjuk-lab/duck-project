@@ -13,7 +13,7 @@ export function BirthYearSheet({ visible, onPick, onClose }: { visible: boolean;
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityLabel="닫기" />
       <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.cardLg, borderTopRightRadius: radius.cardLg, padding: space.s20 }}>
-        <Text size="title" weight="heavy">
+        <Text size="title" weight="bold">
           출생연도를 골라 주세요
         </Text>
         <Text size="label" color="sub" style={{ marginTop: space.s6 }}>

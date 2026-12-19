@@ -6,6 +6,7 @@ import { useNavigator } from '../app/navigation';
 import { useAttendance, usePet } from '../app/server';
 
 const dayStampSize = 40;
+const artSize = 180;
 const petArtSize = 132;
 
 /**
@@ -29,7 +30,7 @@ export function AttendanceRewardScreen() {
   return (
     <FlowScaffold leading="close" onLeading={() => nav.back()} bottom={<PrimaryCta label="확인" testID="attendance-done" onPress={() => nav.back()} />}>
       <View style={{ paddingHorizontal: space.s20, alignItems: 'center' }}>
-        <View style={{ width: 170, height: 150, borderRadius: radius.art, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: artSize, height: artSize, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <PetArt species={info.id} size={petArtSize} label={info.petName} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s20 }}>
@@ -38,14 +39,14 @@ export function AttendanceRewardScreen() {
             {protectedToday ? `${day - 1}일 연속을 지켰어요. 오늘로 ${day}일째!` : `${day}일째 출석했어요`}
           </Text>
         </View>
-        <Text size="display" weight="heavy" style={{ marginTop: space.s8 }} testID="attendance-points">
+        <Text size="display" weight="bold" style={{ marginTop: space.s8 }} testID="attendance-points">
           {`${gift ? attendancePoints + attendanceGiftPoints : attendancePoints}P 받았어요`}
         </Text>
         <Text size="body" color="sub" style={{ marginTop: space.s8 }}>
           {`${info.petName} 먹이도 ${attendanceFood}개 함께 들어왔어요`}
         </Text>
 
-        <View style={{ alignSelf: 'stretch', marginTop: space.s32, padding: space.s20, borderRadius: radius.cardLg, backgroundColor: colors.bg }}>
+        <View style={{ alignSelf: 'stretch', marginTop: space.s32, paddingTop: space.s24, borderTopWidth: 1, borderTopColor: colors.line }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             {Array.from({ length: attendanceCycle }, (_, i) => {
               const d = i + 1;

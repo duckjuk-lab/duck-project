@@ -50,7 +50,7 @@ export function PointsScreen() {
           <Text weight="bold" color="sub">
             내 포인트
           </Text>
-          <Text size="display" weight="heavy" style={{ marginTop: space.s4 }} testID="points-balance">
+          <Text size="display" weight="bold" style={{ marginTop: space.s4 }} testID="points-balance">
             {`${formatNumber(wallet.data?.points ?? 0)}P`}
           </Text>
           <Text size="label" color="sub" style={{ marginTop: space.s6 }}>
@@ -102,7 +102,7 @@ export function PointsScreen() {
                       {e.detail ? `${clockLabel(e.at)} · ${e.detail}` : clockLabel(e.at)}
                     </Text>
                   </View>
-                  <Text size="body" weight="heavy" color={e.points > 0 ? 'primaryStrong' : 'ink'}>
+                  <Text size="body" weight="bold" color={e.points > 0 ? 'primaryStrong' : 'ink'}>
                     {`${e.points > 0 ? '+' : '−'}${formatNumber(Math.abs(e.points))}P`}
                   </Text>
                 </View>

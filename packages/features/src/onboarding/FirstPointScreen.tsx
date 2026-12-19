@@ -6,9 +6,8 @@ import { useSaveOnboarding } from '../app/server';
 import { routes, useNavigator } from '../app/navigation';
 import { useOnboarding } from './store';
 
-const artWidth = 200;
-const artHeight = 176;
-const petArtSize = 168;
+const artSize = 200;
+const petArtSize = 148;
 
 /**
  * 첫 포인트 안내. '시작하기'를 누르면 약관 동의·출생연도·함께 사는 아이를 서버에 남기고 첫 출석을 한다
@@ -52,13 +51,13 @@ export function FirstPointScreen() {
       }
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s12, alignItems: 'center' }}>
-        <View style={{ width: artWidth, height: artHeight, borderRadius: radius.artLg, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: artSize, height: artSize, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <PetArt species={info.id} size={petArtSize} label={info.petName} />
         </View>
         <Text size="body" weight="bold" color="primaryStrong" style={{ marginTop: space.s24 }}>
           첫 출석 완료
         </Text>
-        <Text size="display" weight="heavy" leading="tight" align="center" style={{ marginTop: space.s8 }}>
+        <Text size="display" weight="bold" leading="tight" align="center" style={{ marginTop: space.s8 }}>
           {`${josa(info.petName, '를', '을')} 만났어요\n${attendancePoints}P를 드릴게요`}
         </Text>
         <Text size="body" color="sub" align="center" keepAll style={{ marginTop: space.s12 }}>

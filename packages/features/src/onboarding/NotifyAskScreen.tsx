@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { josa, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Art, colors, FlowHeader, FlowScaffold, PrimaryCta, radius, space, SubtleButton } from '@dukbune/ui';
+import { Art, FlowHeader, FlowScaffold, PrimaryCta, space, SubtleButton } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { OnboardingTitle } from './parts';
 import { useOnboarding } from './store';
 
-const artSize = 160;
 const bellSize = 72;
 
 /**
@@ -41,7 +40,7 @@ export function NotifyAskScreen() {
       }
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s12 }}>
-        <View style={{ alignSelf: 'center', width: artSize, height: artSize, borderRadius: radius.art, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center', marginBottom: space.s32 }}>
+        <View style={{ marginBottom: space.s20 }}>
           <Art name="bell" size={bellSize} />
         </View>
         <OnboardingTitle

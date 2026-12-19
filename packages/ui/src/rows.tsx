@@ -64,7 +64,7 @@ export function ArtTile({ art, color, tileSize = size.tileSm, artSize = 28, tile
 export function SectionHeader({ title, onPress }: { title: string; onPress: () => void }) {
   return (
     <Tap onPress={onPress} accessibilityLabel={title} style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text size="title" weight="heavy" style={{ flex: 1 }}>
+      <Text size="title" weight="bold" style={{ flex: 1 }}>
         {title}
       </Text>
       <Icon name="chevronRight" />
@@ -219,7 +219,7 @@ export function EmptyState({ art, title, message, action }: { art: ArtName; titl
   return (
     <View style={{ alignItems: 'center', paddingVertical: space.s48, paddingHorizontal: space.s20 }}>
       <Art name={art} size={64} />
-      <Text size="subtitle" weight="heavy" align="center" style={{ marginTop: space.s16 }}>
+      <Text size="subtitle" weight="bold" align="center" style={{ marginTop: space.s16 }}>
         {title}
       </Text>
       {message ? (

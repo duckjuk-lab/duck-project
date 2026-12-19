@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { inboxKeepDays, inboxTabs, keptInbox, timeAgo, type InboxKind } from '@dukbune/core';
-import { ChipTabs, colors, EmptyState, FlowScaffold, space, Tap, Text } from '@dukbune/ui';
+import { ArtTile, ChipTabs, EmptyState, FlowScaffold, space, Tap, Text, type ArtName, type ColorName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator, type AppRoute } from '../app/navigation';
 import { useInbox } from '../app/server';
+
+/** 알림 종류를 그림으로 먼저 알아본다 */
+const kindArts: Record<InboxKind, { art: ArtName; tile: ColorName }> = {
+  pet: { art: 'food', tile: 'primaryTint' },
+  reward: { art: 'gift', tile: 'tileYellow' },
+  exchange: { art: 'coin', tile: 'tileMint' },
+  notice: { art: 'megaphone', tile: 'tileSky' },
+};
 
 const knownRoutes = new Set<string>(Object.values(routes));
 
@@ -24,7 +32,7 @@ export function InboxScreen() {
   return (
     <FlowScaffold title="알림" onLeading={() => nav.back()}>
       <ScrollView contentContainerStyle={{ paddingBottom: space.s32 }}>
-        <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8 }}>
+        <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s8 }}>
           <ChipTabs items={inboxTabs} value={tab} onChange={setTab} />
         </View>
         {inbox.isSuccess && items.length === 0 ? (
@@ -37,22 +45,25 @@ export function InboxScreen() {
                 key={`${item.at.getTime()}-${i}`}
                 onPress={route ? () => nav.push(route) : undefined}
                 accessibilityLabel={`${item.title}, ${item.body}, ${timeAgo(item.at, now)}`}
-                style={{ paddingHorizontal: space.s20, paddingVertical: space.s16, borderBottomWidth: 1, borderBottomColor: colors.line }}
+                style={{ paddingHorizontal: space.s20, paddingVertical: space.s16, flexDirection: 'row' }}
               >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text size="caption" weight="bold" color="primaryStrong">
-                    {inboxTabs.find((t) => t.id === item.kind)?.label ?? ''}
+                <ArtTile art={kindArts[item.kind].art} color={kindArts[item.kind].tile} />
+                <View style={{ flex: 1, marginLeft: space.s12 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Text size="caption" color="sub">
+                      {inboxTabs.find((t) => t.id === item.kind)?.label ?? ''}
+                    </Text>
+                    <Text size="caption" color="sub">
+                      {timeAgo(item.at, now)}
+                    </Text>
+                  </View>
+                  <Text size="body" weight="bold" style={{ marginTop: space.s4 }}>
+                    {item.title}
                   </Text>
-                  <Text size="caption" color="sub">
-                    {timeAgo(item.at, now)}
+                  <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s2 }}>
+                    {item.body}
                   </Text>
                 </View>
-                <Text size="body" weight="bold" style={{ marginTop: space.s4 }}>
-                  {item.title}
-                </Text>
-                <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s2 }}>
-                  {item.body}
-                </Text>
               </Tap>
             );
           })

@@ -21,7 +21,7 @@ export function RootScreen() {
   if (onboarded.isError) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: space.s20, backgroundColor: colors.surface }}>
-        <Text size="title" weight="heavy" align="center">
+        <Text size="title" weight="bold" align="center">
           잠시 연결이 안 돼요
         </Text>
         <View style={{ height: space.s24 }} />
