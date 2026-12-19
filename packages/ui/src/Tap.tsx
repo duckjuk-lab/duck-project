@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
 import { duration } from './tokens';
 
 export interface TapProps {
@@ -62,5 +62,21 @@ export function Tap({ onPress, children, style, scaleOnPress, accessibilityLabel
         <Animated.View style={[inner, scaleOnPress ? { transform: [{ scale }] } : pressed ? { opacity: 0.85 } : null]}>{children}</Animated.View>
       )}
     </Pressable>
+  );
+}
+
+/** 누를 수 있으면 버튼, 아니면 한 번에 읽는 줄. 누를 게 없는 줄을 '꺼진 버튼'으로 읽지 않게 한다 */
+export function TapOrView({ onPress, accessibilityLabel, style, testID, children }: { onPress?: (() => void) | null; accessibilityLabel: string; style?: StyleProp<ViewStyle>; testID?: string; children: ReactNode }) {
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={style} testID={testID}>
+        {children}
+      </View>
+    );
+  }
+  return (
+    <Tap onPress={onPress} accessibilityLabel={accessibilityLabel} style={style} testID={testID}>
+      {children}
+    </Tap>
   );
 }

@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { daysTogether, formatNumber, josa, petGrowth, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Art, Card, colors, HeaderIconButton, Icon, PetArt, radius, SmallPrimaryButton, space, Tap, Text, TitleSub } from '@dukbune/ui';
+import { Announce, Art, Card, colors, HeaderIconButton, Icon, PetArt, radius, SmallPrimaryButton, space, Tap, TapOrView, Text, TitleSub } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
@@ -47,6 +47,7 @@ export function MyScreen() {
 
       {load.state === 'error' ? (
         <Card style={{ flexDirection: 'row', alignItems: 'center' }} testID="my-load-error">
+          <Announce text="잠시 연결이 안 돼요. 포인트와 펫은 그대로 있어요" />
           <View style={{ flex: 1, marginRight: space.s12 }}>
             <TitleSub title="잠시 연결이 안 돼요" sub="포인트와 펫은 그대로 있어요" />
           </View>
@@ -55,7 +56,7 @@ export function MyScreen() {
       ) : null}
 
       {/* 프로필: 함께 키우는 펫이 얼굴이 된다 */}
-      <Tap
+      <TapOrView
         onPress={pet.data ? openPet : undefined}
         testID="my-profile"
         accessibilityLabel={pet.data ? `${info.petName}, ${info.label} ${growth.stage}단계, 함께한 지 ${days}일, ${info.petName} 방으로` : '덕분 회원'}
@@ -75,7 +76,7 @@ export function MyScreen() {
           </View>
           {pet.data ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
         </View>
-      </Tap>
+      </TapOrView>
 
       <Card style={{ paddingVertical: space.s10 }}>
         <Tap onPress={() => nav.push(routes.points)} testID="my-points-row" accessibilityLabel={`내 포인트 ${wallet.data ? points : '불러오지 못함'}, 포인트 내역 보기`}>

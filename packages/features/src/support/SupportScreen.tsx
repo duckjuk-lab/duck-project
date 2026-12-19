@@ -30,11 +30,11 @@ export function SupportScreen() {
           ) : null}
         </View>
         {notice ? (
-          <Text size="label" color="sub" align="center" style={{ marginBottom: space.s12, paddingHorizontal: space.s20 }} accessibilityLiveRegion="polite">
+          <Text size="label" color="sub" align="center" style={{ marginBottom: space.s12, paddingHorizontal: space.s20 }} announce="show">
             {notice}
           </Text>
         ) : null}
-        <Text size="subtitle" weight="bold" style={{ paddingHorizontal: space.s20, paddingBottom: space.s8 }}>
+        <Text size="subtitle" weight="bold" accessibilityRole="header" style={{ paddingHorizontal: space.s20, paddingBottom: space.s8 }}>
           자주 묻는 질문
         </Text>
         {topics.flatMap((topic) =>

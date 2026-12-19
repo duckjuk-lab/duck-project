@@ -42,7 +42,7 @@ export function FirstPointScreen() {
       bottom={
         <View>
           {save.isError ? (
-            <Text size="label" color="danger" align="center" style={{ marginBottom: space.s8 }} accessibilityLiveRegion="polite">
+            <Text size="label" color="danger" align="center" style={{ marginBottom: space.s8 }} announce="show">
               저장하지 못했어요. 잠시 뒤 다시 눌러 주세요
             </Text>
           ) : null}
@@ -57,7 +57,7 @@ export function FirstPointScreen() {
         <Text size="body" weight="bold" color="primaryStrong" style={{ marginTop: space.s24 }}>
           첫 출석 완료
         </Text>
-        <Text size="display" weight="bold" leading="tight" align="center" style={{ marginTop: space.s8 }}>
+        <Text size="display" weight="bold" accessibilityRole="header" leading="tight" align="center" style={{ marginTop: space.s8 }}>
           {`${josa(info.petName, '를', '을')} 만났어요\n${attendancePoints}P를 드릴게요`}
         </Text>
         <Text size="body" color="sub" align="center" keepAll style={{ marginTop: space.s12 }}>

@@ -70,7 +70,7 @@ export function TossSessionGate({ client, children }: PropsWithChildren<{ client
         </View>
       </View>
       {state.kind === 'intro' && state.message ? (
-        <Text size="label" color="sub" align="center" accessibilityLiveRegion="polite" style={{ marginBottom: space.s12 }}>
+        <Text size="label" color="sub" align="center" announce="show" style={{ marginBottom: space.s12 }}>
           {state.message}
         </Text>
       ) : null}

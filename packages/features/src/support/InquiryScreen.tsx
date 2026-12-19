@@ -27,7 +27,7 @@ export function InquiryScreen() {
     return (
       <FlowScaffold title="1:1 문의" onLeading={() => nav.back()} bottom={<PrimaryCta label="확인" testID="inquiry-done" onPress={() => nav.back()} />}>
         <View style={{ padding: space.s20 }}>
-          <Text size="title" weight="bold" accessibilityLiveRegion="polite">
+          <Text size="title" weight="bold" announce="show">
             문의를 보냈어요
           </Text>
           <Text color="sub" style={{ marginTop: space.s8 }}>
@@ -45,13 +45,13 @@ export function InquiryScreen() {
       bottom={<PrimaryCta label={send.isPending ? '보내는 중…' : '보내기'} testID="inquiry-send" onPress={inquiryReady(body) && !send.isPending ? () => send.mutate() : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20 }} keyboardShouldPersistTaps="handled">
-        <Text size="body" weight="bold">
+        <Text size="body" weight="bold" accessibilityRole="header">
           어떤 문의인가요?
         </Text>
         <View style={{ marginTop: space.s12 }}>
           <ChipTabs items={inquiryKinds} value={kind} onChange={setKind} />
         </View>
-        <Text size="body" weight="bold" style={{ marginTop: space.s28 }}>
+        <Text size="body" weight="bold" accessibilityRole="header" style={{ marginTop: space.s28 }}>
           내용
         </Text>
         <TextInput
@@ -66,11 +66,11 @@ export function InquiryScreen() {
           textAlignVertical="top"
           style={{ marginTop: space.s8, minHeight: bodyMinHeight, backgroundColor: colors.bg, borderRadius: radius.cardSm, padding: space.s16, fontSize: fontSize.body, color: colors.ink }}
         />
-        <Text size="caption" color="sub" align="right" style={{ marginTop: space.s6 }}>
+        <Text size="caption" color="sub" align="right" accessibilityLabel={`${inquiryMaxLength}자 중 ${body.length}자 썼어요`} style={{ marginTop: space.s6 }}>
           {`${body.length}/${inquiryMaxLength}`}
         </Text>
         {error ? (
-          <Text size="label" color="danger" style={{ marginTop: space.s8 }} accessibilityLiveRegion="polite">
+          <Text size="label" color="danger" style={{ marginTop: space.s8 }} announce="show">
             {error}
           </Text>
         ) : null}

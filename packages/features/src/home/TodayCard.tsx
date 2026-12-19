@@ -81,7 +81,7 @@ export function TodayCard({ today, onNotice, onAttend, attending, onMeal, onQuiz
               key={t.id}
               title={t.title}
               done={t.done}
-              accessibilityLabel={`${label}, ${t.done ? '완료' : '아직'}${waiting ? `, 열지 않은 상자 ${unopened}개` : ''}`}
+              accessibilityLabel={`${label}, ${t.done ? '완료' : t.id === 'attend' && attending ? '출석하는 중' : rewards[t.id] ? `하면 ${rewards[t.id]?.replace(' · ', ', ')}` : '아직'}${waiting ? `, 열지 않은 상자 ${unopened}개` : ''}`}
               testID={`today-task-${t.id}`}
               // 끝낸 일은 누를 게 없다. 상자는 남은 게 있으면 다 연 뒤에도 목록을 연다
               onPress={t.done && !waiting ? undefined : actions[t.id]}

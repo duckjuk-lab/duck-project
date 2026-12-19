@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Art } from './Art';
@@ -15,6 +16,15 @@ export function DuckFootStamp({ size = 26 }: { size?: number }) {
 }
 
 export type StampState = 'done' | 'upcoming' | 'gift';
+
+/** 도장 한 줄(7일). 하루씩 일곱 번 넘기지 않게 한 번에 읽는다 */
+export function StampRow({ done, total, children }: { done: number; total: number; children: ReactNode }) {
+  return (
+    <View accessible accessibilityLabel={`${total}일 중 ${done}일 출석했어요`} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      {children}
+    </View>
+  );
+}
 
 /** 출석 도장 원 (도장 / 남은 날 / 7일째 선물) */
 export function AttendanceStamp({ state, label, size = 40 }: { state: StampState; label: string; size?: number }) {

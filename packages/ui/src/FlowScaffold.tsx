@@ -30,15 +30,16 @@ export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }
   const hostHasBack = useHostNavigation();
   return (
     <View style={{ height: size.header, justifyContent: 'center', alignItems: 'center' }}>
-      {title ? (
-        <Text size="subtitle" weight="bold" compact accessibilityRole="header">
-          {title}
-        </Text>
-      ) : null}
+      {/* 뒤로 버튼을 제목보다 먼저 둔다: 화면 낭독기가 이 순서로 읽는다 */}
       {leading !== 'none' && onLeading && !hostHasBack ? (
         <View style={{ position: 'absolute', left: space.s8 }}>
           <HeaderIconButton icon={leading} label={leading === 'back' ? '뒤로' : '닫기'} onPress={onLeading} />
         </View>
+      ) : null}
+      {title ? (
+        <Text size="subtitle" weight="bold" compact accessibilityRole="header">
+          {title}
+        </Text>
       ) : null}
       {trailing ? <View style={{ position: 'absolute', right: space.s12 }}>{trailing}</View> : null}
     </View>

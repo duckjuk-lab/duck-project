@@ -41,7 +41,7 @@ export function TermsScreen() {
           onPress={s.toggleAllTerms}
           accessibilityRole="checkbox"
           accessibilityLabel="모두 동의, 선택 항목도 함께 동의해요"
-          selected={allAgreed(s.agreed)}
+          checked={allAgreed(s.agreed)}
           style={{ marginTop: space.s28, minHeight: allRowHeight, paddingVertical: space.s12, borderRadius: radius.tile, backgroundColor: colors.bg, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
         >
           <SquareCheck checked={allAgreed(s.agreed)} />
@@ -59,7 +59,7 @@ export function TermsScreen() {
                   onPress={() => s.toggle(t.id)}
                   accessibilityRole="checkbox"
                   accessibilityLabel={`${t.required ? '필수' : '선택'}, ${t.label}`}
-                  selected={s.agreed.has(t.id)}
+                  checked={s.agreed.has(t.id)}
                   style={{ flex: 1, paddingVertical: rowPadY, paddingHorizontal: space.s4, flexDirection: 'row', alignItems: 'center' }}
                 >
                   <SquareCheck checked={s.agreed.has(t.id)} />
@@ -101,7 +101,7 @@ export function TermsScreen() {
             <Icon name="chevronRight" size="sm" color="chevron" />
           </Tap>
           {step === 'tooYoung' ? (
-            <Text size="label" color="danger" accessibilityLiveRegion="polite">
+            <Text size="label" color="danger" announce="show">
               아직 가입할 수 없는 나이예요
             </Text>
           ) : null}

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Art, type ArtName } from './Art';
 import { Icon } from './Icon';
-import { Tap } from './Tap';
+import { Tap, TapOrView } from './Tap';
 import { Text } from './Text';
 import { colors, radius, size, space, stroke, type ColorName, type FontSize, type Weight } from './tokens';
 
@@ -39,7 +39,13 @@ export function TitleSub({
 export function DividedRow({ children, onPress, showDivider = true, accessibilityLabel }: { children: ReactNode; onPress?: () => void; showDivider?: boolean; accessibilityLabel?: string }) {
   const style = { paddingVertical: space.s14, borderBottomWidth: showDivider ? 1 : 0, borderBottomColor: colors.line };
   // 누를 수 없는 줄은 버튼으로 감싸지 않는다. 웹은 꺼진 <button> 안의 버튼(줄 끝 '열기' 등)도 눌리지 않는다
-  if (!onPress) return <View style={style}>{children}</View>;
+  if (!onPress) {
+    return (
+      <View style={style} accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel}>
+        {children}
+      </View>
+    );
+  }
   return (
     <Tap
       onPress={onPress}
@@ -129,7 +135,8 @@ export function MissionRow({
   testID?: string;
 }) {
   return (
-    <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={`${title}, ${sub}`}>
+    // 줄 끝에 따로 누를 버튼이 있으면 묶지 않는다 (묶으면 화면 낭독기가 버튼에 닿지 못한다)
+    <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={onPress || !trailing ? `${title}, ${sub}` : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }} testID={testID}>
         <ArtTile art={art} color={tile} />
         <View style={{ flex: 1, marginLeft: space.s14 }}>
@@ -166,17 +173,10 @@ export function TaskRow({ title, done, trailing, accessibilityLabel, onPress, te
       {onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
     </View>
   );
-  if (!onPress) {
-    return (
-      <View accessible accessibilityLabel={accessibilityLabel} testID={testID}>
-        {row}
-      </View>
-    );
-  }
   return (
-    <Tap onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
+    <TapOrView onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
       {row}
-    </Tap>
+    </TapOrView>
   );
 }
 

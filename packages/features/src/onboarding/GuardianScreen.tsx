@@ -24,7 +24,7 @@ export function GuardianScreen() {
                 onPress={() => selectGuardian(g.id)}
                 accessibilityRole="radio"
                 accessibilityLabel={g.label}
-                selected={on}
+                checked={on}
                 style={[{ minHeight: size.listRow, paddingVertical: space.s12, borderRadius: radius.tile, paddingHorizontal: space.s20, flexDirection: 'row', alignItems: 'center' }, selectedStyle(on)]}
               >
                 <Text size="subtitle" weight="bold" keepAll style={{ flex: 1 }}>

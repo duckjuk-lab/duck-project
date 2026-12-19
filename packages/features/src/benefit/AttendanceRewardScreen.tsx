@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, isGiftDay, isSameDay, koreanDays, speciesInfo, daysToAttendanceGift } from '@dukbune/core';
-import { AttendanceStamp, colors, DuckFootStamp, FlowScaffold, PetArt, PrimaryCta, radius, space, Text } from '@dukbune/ui';
+import { AttendanceStamp, colors, DuckFootStamp, FlowScaffold, PetArt, PrimaryCta, radius, space, StampRow, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { useNavigator } from '../app/navigation';
 import { useAttendance, usePet } from '../app/server';
@@ -39,7 +39,7 @@ export function AttendanceRewardScreen() {
             {protectedToday ? `${day - 1}일 연속을 지켰어요. 오늘로 ${day}일째!` : `${day}일째 출석했어요`}
           </Text>
         </View>
-        <Text size="display" weight="bold" style={{ marginTop: space.s8 }} testID="attendance-points">
+        <Text size="display" weight="bold" accessibilityRole="header" style={{ marginTop: space.s8 }} testID="attendance-points">
           {`${gift ? attendancePoints + attendanceGiftPoints : attendancePoints}P 받았어요`}
         </Text>
         <Text size="body" color="sub" align="center" keepAll style={{ marginTop: space.s8 }}>
@@ -47,12 +47,12 @@ export function AttendanceRewardScreen() {
         </Text>
 
         <View style={{ alignSelf: 'stretch', marginTop: space.s32, paddingTop: space.s24, borderTopWidth: 1, borderTopColor: colors.line }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <StampRow done={inCycle} total={attendanceCycle}>
             {Array.from({ length: attendanceCycle }, (_, i) => {
               const d = i + 1;
               return <AttendanceStamp key={d} size={dayStampSize} label={`${d}일`} state={d <= inCycle ? 'done' : d === attendanceCycle ? 'gift' : 'upcoming'} />;
             })}
-          </View>
+          </StampRow>
           <Text weight="bold" align="center" style={{ marginTop: space.s16 }}>
             {gift ? `선물 상자에서 ${attendanceGiftPoints}P가 나왔어요` : left <= 0 ? '오늘 선물 상자를 열 수 있어요' : `${koreanDays(left)}만 더 오면 선물 상자를 열 수 있어요`}
           </Text>

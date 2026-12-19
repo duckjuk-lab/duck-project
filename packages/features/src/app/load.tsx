@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { colors, EmptyState, PrimaryCta, space, Text } from '@dukbune/ui';
+import { Announce, colors, EmptyState, PrimaryCta, space, Text } from '@dukbune/ui';
 
 /** 이만큼 지나도 답이 없으면 느리다고 알린다 */
 const slowAfterMs = 5000;
@@ -43,7 +43,7 @@ function Loading() {
     <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.s48 }} testID="loading">
       <ActivityIndicator color={colors.primary} accessibilityLabel="불러오는 중" />
       {slow ? (
-        <Text size="label" color="sub" align="center" keepAll accessibilityLiveRegion="polite" style={{ marginTop: space.s16 }}>
+        <Text size="label" color="sub" align="center" keepAll announce="show" style={{ marginTop: space.s16 }}>
           연결이 느려요. 조금만 기다려 주세요
         </Text>
       ) : null}
@@ -54,6 +54,7 @@ function Loading() {
 function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <View style={{ flexGrow: 1, justifyContent: 'center' }} accessibilityLiveRegion="polite" testID="load-error">
+      <Announce text="잠시 연결이 안 돼요. 인터넷 연결을 확인하고 다시 시도해 주세요" />
       <EmptyState
         art="deogi"
         title="잠시 연결이 안 돼요"

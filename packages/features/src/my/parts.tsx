@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Art, colors, Icon, space, Tap, Text, type ArtName } from '@dukbune/ui';
+import { Art, colors, Icon, space, Tap, TapOrView, Text, type ArtName } from '@dukbune/ui';
 
 /** 설정·MY 메뉴 한 줄: 제목 · (값) · 화살표. art 를 주면 카드 안에 두는 줄(그림 + 좌우 여백 없음)이 된다 */
 export function MenuRow({ art, title, value, onPress, danger, testID }: { art?: ArtName; title: string; value?: string; onPress?: () => void; danger?: boolean; testID?: string }) {
   return (
-    <Tap
+    <TapOrView
       onPress={onPress}
       testID={testID}
       accessibilityLabel={value ? `${title}, ${value}` : title}
@@ -25,13 +25,13 @@ export function MenuRow({ art, title, value, onPress, danger, testID }: { art?: 
         </Text>
       ) : null}
       {onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
-    </Tap>
+    </TapOrView>
   );
 }
 
 export function GroupTitle({ children }: { children: string }) {
   return (
-    <Text size="label" weight="bold" color="sub" style={{ paddingHorizontal: space.s20, paddingTop: space.s24, paddingBottom: space.s8 }}>
+    <Text size="label" weight="bold" color="sub" accessibilityRole="header" style={{ paddingHorizontal: space.s20, paddingTop: space.s24, paddingBottom: space.s8 }}>
       {children}
     </Text>
   );
@@ -49,7 +49,7 @@ export function Expandable({ title, meta, children, testID }: { title: string; m
       <Tap
         onPress={() => setOpen((o) => !o)}
         testID={testID}
-        accessibilityLabel={title}
+        accessibilityLabel={meta ? `${title}, ${meta.replace(' · ', ', ')}` : title}
         expanded={open}
         style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, paddingVertical: space.s16 }}
       >

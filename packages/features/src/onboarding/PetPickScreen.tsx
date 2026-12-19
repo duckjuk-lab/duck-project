@@ -26,7 +26,7 @@ export function PetPickScreen() {
                   onPress={() => selectSpecies(s.id)}
                   accessibilityRole="radio"
                   accessibilityLabel={s.label}
-                  selected={on}
+                  checked={on}
                   style={[{ borderRadius: radius.card, paddingTop: space.s18, paddingBottom: space.s14, alignItems: 'center' }, selectedStyle(on)]}
                 >
                   <PetArt species={s.id} variant="face" size={faceArtSize} />

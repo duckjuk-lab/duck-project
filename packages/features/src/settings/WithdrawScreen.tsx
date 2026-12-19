@@ -31,6 +31,8 @@ export function WithdrawScreen() {
 
   const lost = [wallet.data ? `포인트 ${formatNumber(wallet.data.points)}P` : '모은 포인트', ...(redemption ? ['기프티콘 (받기 전·쓰기 전 것 포함)'] : []), '키우던 펫과 먹이'];
 
+  const understoodLabel = redemption ? '포인트와 기프티콘이 모두 사라지는 걸 확인했어요' : '포인트와 펫이 모두 사라지는 걸 확인했어요';
+
   return (
     <FlowScaffold
       title="탈퇴하기"
@@ -38,12 +40,12 @@ export function WithdrawScreen() {
       bottom={<PrimaryCta label={withdraw.isPending ? '탈퇴하는 중…' : '탈퇴하기'} testID="withdraw-next" onPress={understood && !withdraw.isPending ? () => setAsking(true) : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20, paddingBottom: space.s32 }}>
-        <Text size="title" weight="bold">
+        <Text size="title" weight="bold" accessibilityRole="header">
           탈퇴하면 사라져요
         </Text>
         <View style={{ marginTop: space.s16, padding: space.s20, borderRadius: radius.card, backgroundColor: colors.bg, gap: space.s8 }}>
           {lost.map((l) => (
-            <Text key={l} weight="semibold">
+            <Text key={l} weight="semibold" accessibilityLabel={l}>
               {`· ${l}`}
             </Text>
           ))}
@@ -52,7 +54,7 @@ export function WithdrawScreen() {
           {redemption ? '포인트는 탈퇴 전에 교환해 주세요. 같은 계정으로 다시 가입해도 돌아오지 않아요.' : '같은 계정으로 다시 가입해도 포인트와 펫은 돌아오지 않아요.'}
         </Text>
 
-        <Text size="body" weight="bold" style={{ marginTop: space.s32 }}>
+        <Text size="body" weight="bold" accessibilityRole="header" style={{ marginTop: space.s32 }}>
           떠나는 이유를 알려 주세요 (선택)
         </Text>
         <Text size="caption" color="sub" style={{ marginTop: space.s4 }}>
@@ -63,7 +65,7 @@ export function WithdrawScreen() {
             <Tap
               key={r.id}
               onPress={() => setReason((cur) => (cur === r.id ? null : r.id))}
-              selected={reason === r.id}
+              checked={reason === r.id}
               accessibilityRole="radio"
               accessibilityLabel={r.label}
               style={{ paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, ...selectedStyle(reason === r.id) }}
@@ -77,24 +79,24 @@ export function WithdrawScreen() {
           onPress={() => setUnderstood((u) => !u)}
           accessibilityRole="checkbox"
           checked={understood}
-          accessibilityLabel="포인트와 펫이 모두 사라지는 걸 확인했어요"
+          accessibilityLabel={understoodLabel}
           testID="withdraw-understood"
           style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s28 }}
         >
           <SquareCheck checked={understood} />
           <Text weight="semibold" style={{ marginLeft: space.s10, flex: 1 }}>
-            {redemption ? '포인트와 기프티콘이 모두 사라지는 걸 확인했어요' : '포인트와 펫이 모두 사라지는 걸 확인했어요'}
+            {understoodLabel}
           </Text>
         </Tap>
         {withdraw.isError ? (
-          <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+          <Text size="label" color="danger" style={{ marginTop: space.s12 }} announce="show">
             탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요
           </Text>
         ) : null}
       </ScrollView>
 
       <Sheet visible={asking} onClose={() => setAsking(false)}>
-        <Text size="title" weight="bold">
+        <Text size="title" weight="bold" accessibilityRole="header">
           정말 탈퇴할까요?
         </Text>
         <Text color="sub" style={{ marginTop: space.s8 }}>

@@ -22,6 +22,7 @@ export function PetArt({ species, variant = 'body', size, label }: { species: Pe
   return (
     <Text
       accessible={!!label}
+      accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
       importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
       allowFontScaling={false}

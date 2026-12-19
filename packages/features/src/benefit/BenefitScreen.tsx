@@ -11,7 +11,7 @@ import {
   quizFood,
   quizPoints,
 } from '@dukbune/core';
-import { Art, AttendanceStamp, Card, colors, GrayWideButton, MissionRow, PrimaryCta, radius, space, Text } from '@dukbune/ui';
+import { Art, AttendanceStamp, Card, colors, GrayWideButton, MissionRow, PrimaryCta, radius, space, StampRow, Text } from '@dukbune/ui';
 import { loadOf, LoadView } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
@@ -65,17 +65,19 @@ export function BenefitScreen() {
 
       {/* 출석체크: 이 탭의 주인공. 채운 버튼은 여기 하나만 */}
       <Card>
-        <Text size="subtitle" weight="bold">
+        <Text size="subtitle" weight="bold" accessibilityRole="header">
           출석체크
         </Text>
         <Text size="label" color="sub" style={{ marginTop: space.s4 }}>
           {giftLine}
         </Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s20, marginBottom: space.s20 }}>
-          {Array.from({ length: attendanceCycle }, (_, i) => {
-            const d = i + 1;
-            return <AttendanceStamp key={d} size={38} label={`${d}일`} state={d <= shownCycle ? 'done' : d === attendanceCycle ? 'gift' : 'upcoming'} />;
-          })}
+        <View style={{ marginTop: space.s20, marginBottom: space.s20 }}>
+          <StampRow done={shownCycle} total={attendanceCycle}>
+            {Array.from({ length: attendanceCycle }, (_, i) => {
+              const d = i + 1;
+              return <AttendanceStamp key={d} size={38} label={`${d}일`} state={d <= shownCycle ? 'done' : d === attendanceCycle ? 'gift' : 'upcoming'} />;
+            })}
+          </StampRow>
         </View>
         {state.attendedToday ? (
           <GrayWideButton label="오늘 출석 완료" onPress={() => nav.push(routes.attendance)} />
@@ -83,7 +85,7 @@ export function BenefitScreen() {
           <PrimaryCta inCard label={attendFlow.pending ? '출석하는 중…' : '출석하기'} onPress={attendFlow.ready && !attendFlow.pending ? attendFlow.start : null} />
         )}
         {attendFlow.error ? (
-          <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+          <Text size="label" color="danger" style={{ marginTop: space.s12 }} announce="show">
             {attendFlow.error}
           </Text>
         ) : null}
@@ -91,7 +93,7 @@ export function BenefitScreen() {
 
       {/* 더 받기 */}
       <Card style={{ paddingBottom: space.s6 }}>
-        <Text size="subtitle" weight="bold">
+        <Text size="subtitle" weight="bold" accessibilityRole="header">
           더 받기
         </Text>
         <View style={{ marginTop: space.s8 }}>
@@ -119,7 +121,7 @@ export function BenefitScreen() {
 
       {/* 오늘 받은 것 */}
       <Card>
-        <Text size="subtitle" weight="bold">
+        <Text size="subtitle" weight="bold" accessibilityRole="header">
           오늘 받은 것
         </Text>
         {(
@@ -140,7 +142,7 @@ export function BenefitScreen() {
 
       {notice ? (
         <View style={{ padding: space.s14, backgroundColor: colors.ink, borderRadius: radius.tile }}>
-          <Text weight="semibold" color="onFill" accessibilityLiveRegion="polite">
+          <Text weight="semibold" color="onFill" announce="show">
             {notice}
           </Text>
         </View>

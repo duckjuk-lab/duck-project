@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { adDailyLimit, adFood, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub } from '@dukbune/ui';
+import { Announce, colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
 import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
 import { loadOf, LoadView } from '../app/load';
@@ -78,6 +78,9 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     });
   const showBonus = offersQuizBonus(state) && bonusAvailable && snacksUsed < adDailyLimit;
 
+  const resultTitle = correct ? `정답이에요, ${quizPoints}P와 먹이 ${quizFood}개!` : showAnswer && state.answerIndex !== null ? `정답은 ${state.answerIndex + 1}번 ${q.options[state.answerIndex] ?? ''}` : '아쉽게 틀렸어요';
+  const resultSub = showAnswer ? (state.explanation ?? '') : adsAvailable ? '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.' : '정답과 풀이를 볼 수 있어요.';
+
   const bottom = showBonus ? (
     <View>
       <PrimaryCta label={`광고 보고 먹이 ${adFood}개 더 받기`} testID="quiz-bonus" onPress={watchBonus.isPending ? undefined : takeBonus} />
@@ -120,12 +123,12 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
           })}
         </View>
         {quiz.reveal.isError ? (
-          <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+          <Text size="label" color="danger" style={{ marginTop: space.s12 }} announce="show">
             정답을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요
           </Text>
         ) : null}
         {quiz.answer.isError ? (
-          <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+          <Text size="label" color="danger" style={{ marginTop: space.s12 }} announce="show">
             채점하지 못했어요. 잠시 뒤 다시 골라 주세요
           </Text>
         ) : null}
@@ -135,9 +138,10 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
           </View>
         ) : answered ? (
           <View style={{ marginTop: space.s20, padding: space.s20, borderRadius: radius.card, backgroundColor: correct ? colors.primaryTint : colors.bg }} accessibilityLiveRegion="polite">
+            <Announce text={`${resultTitle}. ${resultSub}`} />
             <TitleSub
-              title={correct ? `정답이에요, ${quizPoints}P와 먹이 ${quizFood}개!` : showAnswer && state.answerIndex !== null ? `정답은 ${state.answerIndex + 1}번 ${q.options[state.answerIndex] ?? ''}` : '아쉽게 틀렸어요'}
-              sub={showAnswer ? (state.explanation ?? '') : adsAvailable ? '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.' : '정답과 풀이를 볼 수 있어요.'}
+              title={resultTitle}
+              sub={resultSub}
               titleSize="subtitle"
               titleWeight="bold"
               subSize="label"
@@ -165,7 +169,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
           </Tap>
         ) : null}
         {notice ? (
-          <Text size="label" weight="semibold" color="sub" align="center" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+          <Text size="label" weight="semibold" color="sub" align="center" style={{ marginTop: space.s12 }} announce="show">
             {notice}
           </Text>
         ) : null}
@@ -180,7 +184,7 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
   return (
     <Tap
       onPress={onPress}
-      accessibilityLabel={`${index + 1}번 ${label}${mark === 'right' ? ', 정답' : mark === 'wrong' ? ', 고른 답' : ''}`}
+      accessibilityLabel={`${index + 1}번 ${label}${mark === 'right' ? ', 정답' : mark === 'wrong' ? ', 고른 답, 틀렸어요' : ''}`}
       testID={`quiz-option-${index}`}
       style={{
         minHeight: optionHeight,
