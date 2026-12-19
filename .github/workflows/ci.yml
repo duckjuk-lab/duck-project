@@ -56,6 +56,9 @@ jobs:
       - name: Build toss mini app bundle
         run: pnpm --filter @dukbune/toss build
 
+      - name: Build admin CMS
+        run: pnpm --filter @dukbune/admin build
+
   database:
     name: Supabase migrations & tests
     runs-on: ubuntu-latest
