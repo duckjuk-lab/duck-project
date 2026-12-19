@@ -32,7 +32,7 @@ export function AttendanceStamp({ state, label, size = 40 }: { state: StampState
       }}
     >
       {state === 'done' ? <DuckFootStamp size={size * 0.55} /> : state === 'gift' ? <Art name="gift" size={size * 0.62} /> : (
-        <Text size="caption" weight="bold" color="sub">
+        <Text size="caption" weight="bold" color="sub" compact>
           {label}
         </Text>
       )}

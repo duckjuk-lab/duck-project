@@ -21,6 +21,10 @@
 - 'react-native' 는 `apps/web/src/react-native-shim.tsx` 로 바꿔 쓴다: react-native-web + react-native-svg 가 찾는 `Touchable` + 폰 틀 안에 뜨는 `Modal`
 - 웹에서만 깨지는 화면이 있으면 먼저 `Tap` 처럼 공용 부품을 의심한다 (예: 누르는 영역의 `flex` 는 바깥에 있어야 줄 안에서 늘어난다)
 
+### 큰 글자로 보기
+
+주소의 `#` 앞에 `?font=1.6` 처럼 붙이면 휴대폰 글자 크기를 키운 것처럼 보여 준다 (1~2, 예: `/?font=2#/gallery/home`). 웹은 휴대폰 글자 설정을 따르지 않아 미리보기에서 흉내 낸다.
+
 ### 로컬에서 보기
 
 ```bash

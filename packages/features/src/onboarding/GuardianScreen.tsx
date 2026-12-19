@@ -25,9 +25,9 @@ export function GuardianScreen() {
                 accessibilityRole="radio"
                 accessibilityLabel={g.label}
                 selected={on}
-                style={[{ height: size.listRow, borderRadius: radius.tile, paddingHorizontal: space.s20, flexDirection: 'row', alignItems: 'center' }, selectedStyle(on)]}
+                style={[{ minHeight: size.listRow, paddingVertical: space.s12, borderRadius: radius.tile, paddingHorizontal: space.s20, flexDirection: 'row', alignItems: 'center' }, selectedStyle(on)]}
               >
-                <Text size="subtitle" weight="bold" style={{ flex: 1 }}>
+                <Text size="subtitle" weight="bold" keepAll style={{ flex: 1 }}>
                   {g.label}
                 </Text>
                 {on ? <Icon name="check" size="md" color="primary" strokeWidth="bold" /> : null}

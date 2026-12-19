@@ -13,10 +13,10 @@ export function BirthYearSheet({ visible, selected, onPick, onClose }: { visible
   const years = birthYearChoices(clock());
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <Text size="title" weight="bold" accessibilityRole="header">
+      <Text size="title" weight="bold" accessibilityRole="header" keepAll>
         출생연도를 골라 주세요
       </Text>
-      <Text size="label" color="sub" style={{ marginTop: space.s6 }}>
+      <Text size="label" color="sub" style={{ marginTop: space.s6 }} keepAll>
         나이에 맞는 미션만 보여 드리려고 연도만 받아요
       </Text>
       <FlatList
@@ -33,9 +33,9 @@ export function BirthYearSheet({ visible, selected, onPick, onClose }: { visible
             accessibilityLabel={`${item}년생`}
             selected={item === selected}
             // 마지막 줄이 네 칸을 못 채워도 칸 너비는 같게
-            style={{ flex: 1 / columns, height: size.buttonMd, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', ...selectedStyle(item === selected) }}
+            style={{ flex: 1 / columns, minHeight: size.buttonMd, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', ...selectedStyle(item === selected) }}
           >
-            <Text size="body" weight="semibold">
+            <Text size="body" weight="semibold" compact>
               {item}
             </Text>
           </Tap>

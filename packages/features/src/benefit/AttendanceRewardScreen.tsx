@@ -42,7 +42,7 @@ export function AttendanceRewardScreen() {
         <Text size="display" weight="bold" style={{ marginTop: space.s8 }} testID="attendance-points">
           {`${gift ? attendancePoints + attendanceGiftPoints : attendancePoints}P 받았어요`}
         </Text>
-        <Text size="body" color="sub" style={{ marginTop: space.s8 }}>
+        <Text size="body" color="sub" align="center" keepAll style={{ marginTop: space.s8 }}>
           {`${info.petName} 먹이도 ${attendanceFood}개 함께 들어왔어요`}
         </Text>
 

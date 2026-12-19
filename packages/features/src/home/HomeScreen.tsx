@@ -108,17 +108,19 @@ export function HomeScreen() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Art name="coin" size={coinArtSize} />
-          <Text weight="semibold" style={{ marginLeft: space.s12, flex: 1 }}>
-            내 포인트
-          </Text>
-          {pointsToday > 0 ? (
-            <Text size="caption" weight="semibold" color="successText" style={{ marginRight: space.s8 }}>
-              {`오늘 +${formatNumber(pointsToday)}P`}
-            </Text>
-          ) : null}
-          <Text size="title" weight="bold" style={{ marginRight: space.s4 }} testID="home-points">
-            {`${points}P`}
-          </Text>
+          <View style={{ flex: 1, marginLeft: space.s12, marginRight: space.s4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s8 }}>
+            <Text weight="semibold">내 포인트</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s8 }}>
+              {pointsToday > 0 ? (
+                <Text size="caption" weight="semibold" color="successText">
+                  {`오늘 +${formatNumber(pointsToday)}P`}
+                </Text>
+              ) : null}
+              <Text size="title" weight="bold" testID="home-points">
+                {`${points}P`}
+              </Text>
+            </View>
+          </View>
           <Icon name="chevronRight" size="sm" color="chevron" />
         </View>
       </Tap>

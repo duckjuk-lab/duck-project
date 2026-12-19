@@ -42,7 +42,7 @@ export function TermsScreen() {
           accessibilityRole="checkbox"
           accessibilityLabel="모두 동의, 선택 항목도 함께 동의해요"
           selected={allAgreed(s.agreed)}
-          style={{ marginTop: space.s28, height: allRowHeight, borderRadius: radius.tile, backgroundColor: colors.bg, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
+          style={{ marginTop: space.s28, minHeight: allRowHeight, paddingVertical: space.s12, borderRadius: radius.tile, backgroundColor: colors.bg, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
         >
           <SquareCheck checked={allAgreed(s.agreed)} />
           <View style={{ marginLeft: space.s12, flex: 1 }}>
@@ -66,7 +66,7 @@ export function TermsScreen() {
                   <Text size="body" weight="bold" color={t.required ? 'primaryStrong' : 'sub'} style={{ marginLeft: space.s12 }}>
                     {t.required ? '필수' : '선택'}
                   </Text>
-                  <Text size="body" style={{ marginLeft: space.s6, flex: 1 }}>
+                  <Text size="body" keepAll style={{ marginLeft: space.s6, flex: 1 }}>
                     {t.label}
                   </Text>
                 </Tap>

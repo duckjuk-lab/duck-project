@@ -146,7 +146,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
             accessibilityLabel="이 퀴즈 유익했어요"
             testID="quiz-helpful"
             hitSlop={12}
-            style={{ alignSelf: 'center', marginTop: space.s16, paddingHorizontal: space.s14, height: helpfulHeight, borderRadius: radius.pill, borderWidth: 1, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
+            style={{ alignSelf: 'center', marginTop: space.s16, paddingHorizontal: space.s14, minHeight: helpfulHeight, paddingVertical: space.s6, borderRadius: radius.pill, borderWidth: 1, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
           >
             <Text size="label" weight="bold" color={state.helpful ? 'primary' : 'sub'}>
               {state.helpful ? '유익했다고 남겼어요' : '이 퀴즈 유익했어요'}
@@ -178,12 +178,13 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
         borderColor: border,
         backgroundColor: bg,
         paddingHorizontal: space.s16,
+        paddingVertical: space.s12,
         flexDirection: 'row',
         alignItems: 'center',
       }}
     >
       <View style={{ width: markSize, height: markSize, borderRadius: radius.pill, backgroundColor: mark === 'none' ? colors.bg : border, alignItems: 'center', justifyContent: 'center' }}>
-        <Text size="caption" weight="bold" color={mark === 'none' ? 'ink' : 'onFill'}>
+        <Text size="caption" weight="bold" color={mark === 'none' ? 'ink' : 'onFill'} compact>
           {String(index + 1)}
         </Text>
       </View>

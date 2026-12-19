@@ -53,7 +53,7 @@ export function FirstFeedScreen() {
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s32 }}>
         <OnboardingTitle title={`${info.petName}에게\n첫 먹이를 줘 볼까요?`} description={`먹이 ${formatNumber(petGrowFood)}개를 먹으면 다 자라고 기프티콘을 받아요`} />
         <View style={{ alignItems: 'center', marginTop: space.s24 }}>
-          <View style={{ height: bubbleHeight, justifyContent: 'center' }}>
+          <View style={{ minHeight: bubbleHeight, justifyContent: 'center' }}>
             {fed ? (
               <View style={{ backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: space.s16, paddingVertical: space.s6 }}>
                 <Text size="title" weight="bold" color="primaryStrong" accessibilityLiveRegion="polite">
@@ -61,7 +61,7 @@ export function FirstFeedScreen() {
                 </Text>
               </View>
             ) : (
-              <Text color="sub">아래 버튼을 눌러 먹이를 줘요</Text>
+              <Text color="sub" align="center" keepAll>아래 버튼을 눌러 먹이를 줘요</Text>
             )}
           </View>
           <View style={{ alignSelf: 'stretch', height: roomHeight, borderRadius: radius.cardLg, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space.s20, marginTop: space.s12 }}>

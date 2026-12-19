@@ -94,8 +94,8 @@ export function PetScreen() {
         <Room species={info.id} name={info.petName} news={petNews} />
 
         <View style={{ padding: space.cardPad }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s8, alignItems: 'flex-end' }}>
+            <View style={{ flexGrow: 1 }}>
               <Text size="label" weight="semibold" color="primaryStrong">
                 {info.petName}
               </Text>
@@ -132,8 +132,8 @@ export function PetScreen() {
           ) : null}
 
           {/* 밥 시간: 먹은 끼니는 체크, 지금 끼니는 진한 글자 */}
-          <View style={{ marginTop: space.s20, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
-            <Text weight="semibold" style={{ flex: 1 }}>
+          <View style={{ marginTop: space.s20, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, alignItems: 'center' }}>
+            <Text weight="semibold" style={{ flexGrow: 1 }}>
               오늘 밥
             </Text>
             <View style={{ flexDirection: 'row', gap: space.s14 }}>
@@ -144,9 +144,9 @@ export function PetScreen() {
           </View>
 
           {/* 애정도: 먹이 성장(주황)과 구분되는 분홍 하트 */}
-          <View style={{ marginTop: space.s16, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ marginTop: space.s16, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, alignItems: 'center' }}>
             <View
-              style={{ flex: 1 }}
+              style={{ flexGrow: 1 }}
               accessible
               accessibilityLabel={`애정도 ${level.level}레벨 ${level.title}, ${level.maxLevel ? '최고 레벨' : `다음 레벨까지 ${level.toNext}`}`}
             >
@@ -162,7 +162,7 @@ export function PetScreen() {
               testID="pet-play"
               accessibilityLabel={playsLeft > 0 ? `놀아주기 ${playsLeft}/${affectionDailyPlays}` : '내일 또 놀아요'}
               hitSlop={space.s4}
-              style={{ height: 40, paddingHorizontal: space.s14, borderRadius: radius.chip, backgroundColor: playsLeft > 0 ? colors.affectionTint : colors.bg, justifyContent: 'center' }}
+              style={{ minHeight: 40, paddingVertical: space.s8, paddingHorizontal: space.s14, borderRadius: radius.chip, backgroundColor: playsLeft > 0 ? colors.affectionTint : colors.bg, justifyContent: 'center' }}
             >
               <Text size="label" weight="bold" color={playsLeft > 0 ? 'wrongText' : 'sub'}>
                 {playsLeft > 0 ? `놀아주기 ${playsLeft}/${affectionDailyPlays}` : '내일 또 놀아요'}

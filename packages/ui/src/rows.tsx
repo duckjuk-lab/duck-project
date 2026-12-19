@@ -24,11 +24,11 @@ export function TitleSub({
 }) {
   return (
     <View style={{ flexShrink: 1 }}>
-      <Text size={titleSize} weight={titleWeight}>
+      <Text size={titleSize} weight={titleWeight} keepAll>
         {title}
       </Text>
       <View style={{ height: gap }} />
-      <Text size={subSize} color="sub">
+      <Text size={subSize} color="sub" keepAll>
         {sub}
       </Text>
     </View>
@@ -155,11 +155,14 @@ const taskRowHeight = 48;
 /** 할 일 한 줄: 이름 + 받는 것 + 화살표. 끝낸 일은 흐리게. 줄 전체를 눌러 바로 하러 간다 */
 export function TaskRow({ title, done, trailing, accessibilityLabel, onPress, testID }: { title: string; done: boolean; trailing?: ReactNode; accessibilityLabel: string; onPress?: () => void; testID?: string }) {
   const row = (
-    <View style={{ minHeight: taskRowHeight, flexDirection: 'row', alignItems: 'center' }}>
-      <Text weight="semibold" color={done ? 'sub' : 'ink'} style={{ marginRight: space.s12, flex: 1 }}>
-        {title}
-      </Text>
-      {trailing}
+    <View style={{ minHeight: taskRowHeight, paddingVertical: space.s4, flexDirection: 'row', alignItems: 'center' }}>
+      {/* 글자가 커서 한 줄에 안 들어가면 받는 것이 아래로 내려간다 */}
+      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s12 }}>
+        <Text weight="semibold" color={done ? 'sub' : 'ink'} keepAll>
+          {title}
+        </Text>
+        {trailing}
+      </View>
       {onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
     </View>
   );
@@ -190,7 +193,7 @@ export function ChipTabs<T extends string>({ items, value, onChange }: { items: 
             selected={on}
             accessibilityRole="tab"
             accessibilityLabel={it.label}
-            style={{ height: size.chip, paddingHorizontal: space.s14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.bg }}
+            style={{ minHeight: size.chip, paddingVertical: space.s6, paddingHorizontal: space.s14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.bg }}
           >
             <Text size="label" weight="bold" color={on ? 'onFill' : 'sub'}>
               {it.label}
