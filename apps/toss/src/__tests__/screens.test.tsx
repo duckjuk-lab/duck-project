@@ -17,12 +17,16 @@ beforeEach(() => act(() => useOnboarding.getState().reset()));
 describe('온보딩', () => {
   it('처음 온 사람은 약관부터 본다. 필수 동의와 출생연도가 있어야 다음으로 간다', async () => {
     const { moves } = setup(<RootScreen />);
-    await screen.findByText('필수 항목 모두 동의');
+    await screen.findByText('모두 동의');
     fireEvent.press(screen.getByTestId('terms-next'));
     expect(moves).toEqual([]);
 
-    fireEvent.press(screen.getByLabelText('필수 항목 모두 동의'));
-    fireEvent.press(screen.getByLabelText('필수, 출생연도 고르기'));
+    fireEvent.press(screen.getByLabelText('모두 동의, 선택 항목도 함께 동의해요'));
+    expect([...useOnboarding.getState().agreed]).toEqual(expect.arrayContaining(['adPersonalization', 'benefitPush']));
+    // 출생연도만 남으면 아래 버튼에서 바로 고른다
+    expect(screen.getByText('출생연도 고르기')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('terms-next'));
+    expect(moves).toEqual([]);
     fireEvent.press(await screen.findByLabelText('2000년생'));
     expect(screen.getByText('2000년생')).toBeTruthy();
     fireEvent.press(screen.getByTestId('terms-next'));
@@ -38,11 +42,11 @@ describe('온보딩', () => {
 
   it('만 14세 미만일 수 있는 해를 고르면 안내하고 막는다', async () => {
     const { moves } = setup(<RootScreen />);
-    await screen.findByText('필수 항목 모두 동의');
-    fireEvent.press(screen.getByLabelText('필수 항목 모두 동의'));
+    await screen.findByText('모두 동의');
+    fireEvent.press(screen.getByLabelText('모두 동의, 선택 항목도 함께 동의해요'));
     fireEvent.press(screen.getByLabelText('필수, 출생연도 고르기'));
     fireEvent.press(await screen.findByLabelText('2012년생'));
-    expect(screen.getByText('만 14세부터 가입할 수 있어요')).toBeTruthy();
+    expect(screen.getByText('아직 가입할 수 없는 나이예요')).toBeTruthy();
     fireEvent.press(screen.getByTestId('terms-next'));
     expect(moves).toEqual([]);
   });
@@ -75,7 +79,7 @@ describe('온보딩', () => {
 
   it('시작하기를 누르면 약관 동의를 남기고 첫 출석을 한 뒤, 토스에서는 알림을 묻지 않고 처음 화면으로 간다', async () => {
     act(() => {
-      useOnboarding.getState().toggleAllRequired();
+      useOnboarding.getState().toggleAllTerms();
       useOnboarding.getState().setBirthYear(2000, now);
     });
     const { moves, api } = setup(<FirstPointScreen />);
@@ -88,7 +92,7 @@ describe('온보딩', () => {
 
   it('첫 출석이 실패해도 가입은 마친다', async () => {
     act(() => {
-      useOnboarding.getState().toggleAllRequired();
+      useOnboarding.getState().toggleAllTerms();
       useOnboarding.getState().setBirthYear(2000, now);
     });
     const api = createMockApi({ clock: () => now });
