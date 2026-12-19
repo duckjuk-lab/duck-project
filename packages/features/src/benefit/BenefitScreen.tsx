@@ -12,9 +12,10 @@ import {
   quizPoints,
 } from '@dukbune/core';
 import { Art, AttendanceStamp, Card, colors, GrayWideButton, MissionRow, PrimaryCta, radius, space, Text } from '@dukbune/ui';
+import { loadOf, LoadView } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
-import { adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useAttendance, useWallet, useWatchAd } from '../app/server';
+import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useAttendance, useWallet, useWatchAd } from '../app/server';
 import { useAttendanceFlow } from './useAttendanceFlow';
 
 /**
@@ -50,8 +51,11 @@ export function BenefitScreen() {
   const showAd = () =>
     watchAd.mutate(undefined, {
       onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : adMissMessage(r.reason)),
-      onError: () => setNotice('지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요'),
+      onError: (e) => setNotice(adErrorMessage(e)),
     });
+
+  const load = loadOf(wallet, attendance);
+  if (load.state !== 'ready') return <LoadView load={load} />;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, gap: space.s12 }} testID="benefit">
@@ -76,7 +80,7 @@ export function BenefitScreen() {
         {state.attendedToday ? (
           <GrayWideButton label="오늘 출석 완료" onPress={() => nav.push(routes.attendance)} />
         ) : (
-          <PrimaryCta inCard label="출석하기" onPress={attendFlow.ready ? attendFlow.start : null} />
+          <PrimaryCta inCard label={attendFlow.pending ? '출석하는 중…' : '출석하기'} onPress={attendFlow.ready && !attendFlow.pending ? attendFlow.start : null} />
         )}
         {attendFlow.error ? (
           <Text size="label" color="danger" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
@@ -96,7 +100,7 @@ export function BenefitScreen() {
               art="video"
               tile="tileSky"
               title={`광고 보고 먹이 ${adFood}개`}
-              sub={adDone ? '오늘은 다 봤어요' : `오늘 ${adDailyLimit}번 중 ${adsWatched}번 봤어요`}
+              sub={watchAd.isPending ? '잠시만 기다려 주세요…' : adDone ? '오늘은 다 봤어요' : `오늘 ${adDailyLimit}번 중 ${adsWatched}번 봤어요`}
               onPress={adDone || watchAd.isPending ? undefined : showAd}
               testID="benefit-watch-ad"
             />

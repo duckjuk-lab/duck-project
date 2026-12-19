@@ -27,12 +27,13 @@ export function useQuiz(kind: QuizKind) {
   const dayKey = ['quiz', 'day', key] as const;
 
   const question = useQuery({ queryKey: queryKeys.quiz(kind), queryFn: () => api.quiz.today(kind) });
-  const day = useQuery({ queryKey: dayKey, queryFn: async () => decodeQuizDay(await storage.getItem(key)), staleTime: Infinity });
+  const day = useQuery({ queryKey: dayKey, queryFn: async () => decodeQuizDay(await storage.getItem(key).catch(() => null)), staleTime: Infinity });
   const state: QuizDayState = day.data ?? emptyQuizDay;
 
   const save = async (next: QuizDayState) => {
     qc.setQueryData(dayKey, next);
-    await storage.setItem(key, encodeQuizDay(next));
+    // 기기에 못 적어도 채점은 서버에 남았다
+    await storage.setItem(key, encodeQuizDay(next)).catch(() => undefined);
   };
 
   const answer = useMutation({
@@ -58,8 +59,8 @@ export function useQuiz(kind: QuizKind) {
 
   return {
     question,
+    day,
     state,
-    ready: day.isSuccess,
     answer,
     reveal,
     retry: () => save(retryQuiz(state)),

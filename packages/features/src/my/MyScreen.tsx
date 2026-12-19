@@ -1,8 +1,9 @@
 import { ScrollView, View } from 'react-native';
 import { daysTogether, formatNumber, josa, petGrowth, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Art, Card, colors, HeaderIconButton, Icon, PetArt, radius, space, Tap, Text, TitleSub } from '@dukbune/ui';
+import { Art, Card, colors, HeaderIconButton, Icon, PetArt, radius, SmallPrimaryButton, space, Tap, Text, TitleSub } from '@dukbune/ui';
 import { useClock } from '../app/api';
+import { loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useTabs } from '../app/tabs';
 import { useEarnedPoints, usePet, useWallet } from '../app/server';
@@ -31,7 +32,9 @@ export function MyScreen() {
   const days = pet.data ? daysTogether(pet.data.adoptedAt, now) : null;
 
   const openPet = () => (tabs ? tabs.select('pet') : nav.push(routes.pet));
-  const points = `${formatNumber(wallet.data?.points ?? 0)}P`;
+  const points = wallet.data ? `${formatNumber(wallet.data.points)}P` : '-';
+  // 설정·고객센터는 연결이 안 돼도 열 수 있어야 해서 화면을 막지 않고 카드로 알린다
+  const load = loadOf(pet, wallet);
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, paddingBottom: space.s24, gap: space.s12 }} testID="my">
@@ -41,6 +44,15 @@ export function MyScreen() {
         </Text>
         <HeaderIconButton icon="settings" label="설정" onPress={() => nav.push(routes.settings)} />
       </View>
+
+      {load.state === 'error' ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center' }} testID="my-load-error">
+          <View style={{ flex: 1, marginRight: space.s12 }}>
+            <TitleSub title="잠시 연결이 안 돼요" sub="포인트와 펫은 그대로 있어요" />
+          </View>
+          <SmallPrimaryButton label="다시 시도" onPress={load.retry} />
+        </Card>
+      ) : null}
 
       {/* 프로필: 함께 키우는 펫이 얼굴이 된다 */}
       <Tap
@@ -66,7 +78,7 @@ export function MyScreen() {
       </Tap>
 
       <Card style={{ paddingVertical: space.s10 }}>
-        <Tap onPress={() => nav.push(routes.points)} testID="my-points-row" accessibilityLabel={`내 포인트 ${points}, 포인트 내역 보기`}>
+        <Tap onPress={() => nav.push(routes.points)} testID="my-points-row" accessibilityLabel={`내 포인트 ${wallet.data ? points : '불러오지 못함'}, 포인트 내역 보기`}>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
             <Art name="coin" size={28} />
             <View style={{ marginLeft: space.s12, flex: 1 }}>

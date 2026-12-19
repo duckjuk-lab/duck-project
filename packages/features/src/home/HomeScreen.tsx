@@ -4,10 +4,11 @@ import { adDailyLimit, adFood, formatNumber, hungerAt, hungerLabels, mealStatusL
 import { usePlatform } from '@dukbune/platform';
 import { Art, Card, colors, HeaderIconButton, Icon, MascotAvatar, MissionRow, radius, space, Tap, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
+import { loadOf, LoadView } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useTabs } from '../app/tabs';
 import { useQuiz } from '../app/quiz';
-import { adMissMessage, snackAdPlacement as homePlacement, useAdAvailable, useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
+import { adErrorMessage, adMissMessage, snackAdPlacement as homePlacement, useAdAvailable, useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
 import { usePetNews, useToday } from '../app/today';
 import { PetHero } from './PetHero';
@@ -37,8 +38,8 @@ export function HomeScreen() {
   const adsWatched = useAdUsed(homePlacement);
   const adsAvailable = useAdAvailable(homePlacement);
   const food = wallet.data?.food ?? 0;
-  const feeder = useFeedBatch(food);
   const [notice, setNotice] = useState<string | null>(null);
+  const feeder = useFeedBatch(food, () => setNotice('먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요'));
   const today = useToday();
   const petNews = usePetNews(today);
 
@@ -46,7 +47,7 @@ export function HomeScreen() {
   const showAd = () =>
     watchAd.mutate(undefined, {
       onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : adMissMessage(r.reason)),
-      onError: () => setNotice('지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요'),
+      onError: (e) => setNotice(adErrorMessage(e)),
     });
   const feed = () => {
     if (!feeder.feedOnce()) setNotice(adsAvailable ? `먹이가 없어요. 광고 하나 보면 먹이 ${adFood}개가 생겨요` : '먹이가 없어요. 출석하고 퀴즈를 맞히면 생겨요');
@@ -62,6 +63,9 @@ export function HomeScreen() {
   const openPet = () => (tabs ? tabs.select('pet') : nav.push(routes.pet));
   const points = formatNumber(wallet.data?.points ?? 0);
   const pointsToday = wallet.data?.pointsToday ?? 0;
+
+  const load = loadOf(pet, wallet, attendance);
+  if (load.state !== 'ready') return <LoadView load={load} />;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingHorizontal: space.s16, paddingTop: space.s12, paddingBottom: space.s24, gap: space.s12 }} testID="home">
@@ -125,7 +129,7 @@ export function HomeScreen() {
         </View>
       </Tap>
 
-      <TodayCard today={today} onNotice={setNotice} onAttend={attendFlow.ready ? attend : undefined} onMeal={openPet} onQuiz={() => nav.push(routes.quiz)} />
+      <TodayCard today={today} onNotice={setNotice} onAttend={attendFlow.ready ? attend : undefined} attending={attendFlow.pending} onMeal={openPet} onQuiz={() => nav.push(routes.quiz)} />
 
       {adsAvailable || capabilities.steps ? (
         <Card style={{ paddingVertical: space.s6 }}>
@@ -134,7 +138,7 @@ export function HomeScreen() {
               art="food"
               tile="primaryTint"
               title={`더기 간식 받기 ${adsWatched}/${adDailyLimit}`}
-              sub={adDone ? '오늘 간식을 다 받았어요. 내일 또 만나요' : `광고 1번 보면 먹이 ${adFood}개`}
+              sub={watchAd.isPending ? '잠시만 기다려 주세요…' : adDone ? '오늘 간식을 다 받았어요. 내일 또 만나요' : `광고 1번 보면 먹이 ${adFood}개`}
               onPress={adDone || watchAd.isPending ? undefined : showAd}
               showDivider={capabilities.steps}
               testID="home-watch-ad"

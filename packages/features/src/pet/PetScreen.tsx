@@ -21,6 +21,7 @@ import { rejectReason } from '@dukbune/api';
 import { Art, Card, colors, Icon, PetArt, PrimaryCta, ProgressBar, radius, space, Tap, Text, TitleSub } from '@dukbune/ui';
 import { usePetNews, useToday } from '../app/today';
 import { useClock } from '../app/api';
+import { loadOf, LoadView } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useTabs } from '../app/tabs';
 import { useAffection, usePet, usePlay, useWallet } from '../app/server';
@@ -47,8 +48,8 @@ export function PetScreen() {
   const affection = useAffection();
   const play = usePlay();
   const food = wallet.data?.food ?? 0;
-  const feeder = useFeedBatch(food);
   const [notice, setNotice] = useState<string | null>(null);
+  const feeder = useFeedBatch(food, () => setNotice('먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요'));
   const petNews = usePetNews(useToday());
   const nav = useNavigator();
   const tabs = useTabs();
@@ -83,6 +84,9 @@ export function PetScreen() {
       onError: (e) => setNotice(rejectReason(e) === 'no_plays_left' ? '오늘은 충분히 놀았어요. 내일 또 놀아요' : '잠시 뒤 다시 놀아 주세요'),
     });
   };
+
+  const load = loadOf(pet, wallet);
+  if (load.state !== 'ready') return <LoadView load={load} />;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, paddingBottom: space.s24, gap: space.s12 }} testID="pet">

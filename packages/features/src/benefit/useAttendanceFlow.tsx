@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { addDays, canProtectStreak, startOfDay, streakProtectEveryDays, streakProtectMinDays } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
@@ -26,10 +26,15 @@ export function useAttendanceFlow() {
   const adsAvailable = useAdAvailable(protectPlacement);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 지키기 광고를 봤는데 출석을 못 남겼으면, 다시 누를 때 광고를 또 보지 않는다 */
+  const adWatched = useRef(false);
 
   const send = (protect: boolean) =>
     checkIn.mutate(protect, {
-      onSuccess: () => nav.push(routes.attendance),
+      onSuccess: () => {
+        adWatched.current = false;
+        nav.push(routes.attendance);
+      },
       onError: () => setError('출석을 남기지 못했어요. 잠시 뒤 다시 눌러 주세요'),
     });
 
@@ -38,7 +43,8 @@ export function useAttendanceFlow() {
     if (!attendance.isSuccess || state.attendedToday || checkIn.isPending) return;
     setError(null);
     // 광고를 낼 수 없으면(토스 500명 전 등) 지키기를 묻지 않고 새로 시작한다
-    if (state.brokenStreak === 0 || !adsAvailable) send(false);
+    if (adWatched.current && state.brokenStreak > 0) send(true);
+    else if (state.brokenStreak === 0 || !adsAvailable) send(false);
     else setAsking(true);
   };
 
@@ -48,6 +54,7 @@ export function useAttendanceFlow() {
       const shown = await platform.ads.showRewarded(protectPlacement).catch(() => ({ rewarded: false }));
       // 광고를 끝까지 못 보면 출석은 아직 안 한 채로 둔다
       if (!shown.rewarded) return;
+      adWatched.current = true;
     }
     send(protect);
   };

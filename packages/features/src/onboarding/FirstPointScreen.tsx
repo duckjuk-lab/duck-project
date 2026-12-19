@@ -46,7 +46,7 @@ export function FirstPointScreen() {
               저장하지 못했어요. 잠시 뒤 다시 눌러 주세요
             </Text>
           ) : null}
-          <PrimaryCta label="시작하기" testID="first-point-start" onPress={save.isPending ? null : start} />
+          <PrimaryCta label={save.isPending ? '시작하는 중…' : '시작하기'} testID="first-point-start" onPress={save.isPending ? null : start} />
         </View>
       }
     >

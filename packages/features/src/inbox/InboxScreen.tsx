@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { inboxKeepDays, inboxTabs, keptInbox, timeAgo, type InboxKind } from '@dukbune/core';
 import { ArtTile, ChipTabs, EmptyState, FlowScaffold, space, Tap, Text, type ArtName, type ColorName } from '@dukbune/ui';
 import { useClock } from '../app/api';
+import { loadOf, LoadView } from '../app/load';
 import { routes, useNavigator, type AppRoute } from '../app/navigation';
 import { useInbox } from '../app/server';
 
@@ -29,13 +30,17 @@ export function InboxScreen() {
   const [tab, setTab] = useState<InboxKind | 'all'>('all');
   const items = keptInbox(inbox.data ?? [], now).filter((i) => tab === 'all' || i.kind === tab);
 
+  const load = loadOf(inbox);
+
   return (
     <FlowScaffold title="알림" onLeading={() => nav.back()}>
       <ScrollView contentContainerStyle={{ paddingBottom: space.s32 }}>
         <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s8 }}>
           <ChipTabs items={inboxTabs} value={tab} onChange={setTab} />
         </View>
-        {inbox.isSuccess && items.length === 0 ? (
+        {load.state !== 'ready' ? (
+          <LoadView load={load} />
+        ) : items.length === 0 ? (
           <EmptyState art="bell" title="새 알림이 없어요" message={'펫이 배고프거나 보상이 생기면\n여기서 알려드릴게요'} />
         ) : (
           items.map((item, i) => {

@@ -12,9 +12,10 @@ const staleTime = 60_000;
 export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
-      queries: { staleTime, retry: 1 },
+      // networkMode: 끊겼을 때 조용히 멈춰 있지 않고 실패로 알린다
+      queries: { staleTime, retry: 1, networkMode: 'always' },
       // 지급 요청은 서버가 idempotency 로 지키지만, 화면이 몰래 다시 보내지 않게 한다
-      mutations: { retry: 0 },
+      mutations: { retry: 0, networkMode: 'always' },
     },
   });
 }

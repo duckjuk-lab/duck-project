@@ -5,6 +5,7 @@ import { createMockApi } from '@dukbune/api';
 import { AppProviders, createQueryClient, type AppRoute, type Navigator } from '@dukbune/features';
 import { createMockPlatform, PlatformProvider } from '@dukbune/platform';
 import { colors } from '@dukbune/ui';
+import { withNetwork } from './network';
 import type { Scenario } from './scenarios';
 import { ModalHostContext } from './react-native-shim';
 import { screenFor, tabRoot } from './screens';
@@ -17,6 +18,8 @@ const zeroInsets = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { t
  */
 export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; onRouteChange?: (route: AppRoute) => void }) {
   const [api] = useState(() => createMockApi({ onboarded: scenario.onboarded, latency: 150, seedLedger: scenario.seedLedger }));
+  // 예시 데이터는 api 로 바로 만들고, 화면은 느림·끊김 흉내를 거친다
+  const [netApi] = useState(() => withNetwork(api));
   const [platform] = useState(() => {
     const p = createMockPlatform({ channel: scenario.channel, appVersion: '웹 미리보기' });
     if (scenario.adsBlocked) {
@@ -70,7 +73,7 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
   return (
     <SafeAreaProvider initialMetrics={zeroInsets} style={{ flex: 1 }}>
       <PlatformProvider platform={platform}>
-        <AppProviders api={api} useNavigator={useNav} queryClient={queryClient}>
+        <AppProviders api={netApi} useNavigator={useNav} queryClient={queryClient}>
           <View style={{ flex: 1, backgroundColor: colors.surface }}>
             <ModalHost>
             {scenario.channel === 'toss' ? <TossNavBar canGoBack={stack.length > 1} onBack={nav.back} /> : null}
