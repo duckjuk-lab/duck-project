@@ -17,7 +17,7 @@ export function useIsWide() {
 
 export function PhoneFrame({ children }: { children: ReactNode }) {
   const wide = useIsWide();
-  if (!wide) return <div style={{ flex: 1, display: 'flex', minHeight: '100dvh' }}>{children}</div>;
+  if (!wide) return <div style={{ flex: 1, minWidth: 0, display: 'flex', minHeight: '100dvh' }}>{children}</div>;
   const height = Math.min(phone.height, window.innerHeight - 48);
   return (
     <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>

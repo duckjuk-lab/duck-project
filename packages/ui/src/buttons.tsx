@@ -26,15 +26,16 @@ export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize =
       testID={testID}
       accessibilityLabel={accessibilityLabel}
       style={{
-        height: inCard ? size.buttonMd : size.ctaHeight,
+        minHeight: inCard ? size.buttonMd : size.ctaHeight,
         borderRadius: inCard ? radius.button : radius.cta,
         backgroundColor: enabled ? colors.primary : colors.bg,
         paddingHorizontal: space.s12,
+        paddingVertical: space.s8,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text size={fontSize} weight="bold" color={enabled ? 'onPrimary' : 'sub'} numberOfLines={1} adjustsFontSizeToFit>
+      <Text size={fontSize} weight="bold" color={enabled ? 'onPrimary' : 'sub'} align="center" keepAll>
         {label}
       </Text>
       {caption ? (
@@ -49,7 +50,7 @@ export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize =
 /** 주 버튼 아래 회색 글씨 버튼 */
 export function SubtleButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Tap onPress={onPress} accessibilityLabel={label} style={{ height: size.buttonMd, borderRadius: radius.buttonSm, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ minHeight: size.buttonMd, borderRadius: radius.buttonSm, alignItems: 'center', justifyContent: 'center' }}>
       <Text size="body" weight="bold" color="sub">
         {label}
       </Text>
@@ -63,7 +64,7 @@ export function GrayWideButton({ label, onPress, accessibilityLabel }: { label: 
     <Tap
       onPress={onPress}
       accessibilityLabel={accessibilityLabel ?? label}
-      style={{ height: size.buttonMd, borderRadius: radius.button, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
+      style={{ minHeight: size.buttonMd, paddingVertical: space.s8, borderRadius: radius.button, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
     >
       <Text weight="semibold">
         {label}
@@ -81,7 +82,7 @@ export function SmallPrimaryButton({ label, onPress, muted, height = 36, accessi
       testID={testID}
       // 보이는 높이는 36 이지만 누르는 영역은 48
       hitSlop={(size.iconButton - height) / 2}
-      style={{ height, borderRadius: radius.chip, backgroundColor: muted ? colors.bg : colors.primary, paddingHorizontal: space.s14, justifyContent: 'center' }}
+      style={{ minHeight: height, paddingVertical: space.s6, borderRadius: radius.chip, backgroundColor: muted ? colors.bg : colors.primary, paddingHorizontal: space.s14, justifyContent: 'center' }}
     >
       {/* 흰 글자가 밝은 브랜드색에서도 '큰 글자'로 판정되도록 굵게 */}
       <Text size="label" weight="bold" color={muted ? 'sub' : 'onPrimary'}>

@@ -196,6 +196,13 @@ export const fontSize = {
   display: 30,
 } as const;
 
+/**
+ * 휴대폰 글자 크기 설정을 따라 커지는 한도 (배).
+ * 본문은 끝까지 따라가고, 이미 큰 글자(headline·display)는 1.5, 자리가 정해진 곳(탭 이름, 머리 제목, 출석 도장)은 토스 부품과 같은 1.35 에서 멈춘다.
+ * 글자가 든 칸은 height 대신 minHeight 로 잡아 글자와 함께 늘어나게 한다.
+ */
+export const maxFontScale = { compact: 1.35, headline: 1.5 } as const;
+
 /** 줄 높이 (글자 크기에 곱하는 배수) */
 export const leading = { display: 1.2, tight: 1.35, normal: 1.45, relaxed: 1.6 } as const;
 

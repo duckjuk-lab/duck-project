@@ -143,7 +143,7 @@ function BoxListSheet({ visible, onClose, today, openBox }: { visible: boolean; 
               sub={opened ? '열었어요' : `광고 보면 먹이 ${adFood}개`}
               showDivider={i < today.earned.length - 1}
               testID={`box-${b}`}
-              trailing={opened ? undefined : <SmallPrimaryButton label="광고 보고 열기" onPress={() => openBox(b, onClose)} />}
+              trailing={opened ? undefined : <SmallPrimaryButton label="열기" accessibilityLabel={`${boxName(b)} 광고 보고 열기`} onPress={() => openBox(b, onClose)} />}
             />
           );
         })}

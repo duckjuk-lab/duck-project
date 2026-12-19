@@ -196,7 +196,7 @@ describe('공지·고객센터', () => {
   it('공지는 종류로 거르고 눌러서 펼친다', async () => {
     renderApp(<NoticesScreen />, { api: member() });
     fireEvent.press(await screen.findByLabelText('오늘의 퀴즈가 열렸어요'));
-    expect(screen.getAllByLabelText('하루 한 문제, 맞히면 1P와 먹이 5개를 받아요.').length).toBeGreaterThan(0);
+    expect(screen.getByText('하루 한 문제, 맞히면 1P와 먹이 5개를 받아요.')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('이벤트'));
     await screen.findByText('아직 이벤트 공지가 없어요');
   });

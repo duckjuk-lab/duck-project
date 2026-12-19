@@ -23,7 +23,7 @@ describe('오늘 할 일 · 미션 상자', () => {
     expect(screen.queryByText('오늘 받은 미션 상자')).toBeNull();
     fireEvent.press(await screen.findByTestId('today-unopened'));
     await screen.findByText('오늘 받은 미션 상자');
-    fireEvent.press(within(screen.getByTestId('box-attendance')).getByLabelText('광고 보고 열기'));
+    fireEvent.press(within(screen.getByTestId('box-attendance')).getByLabelText('출석 상자 광고 보고 열기'));
 
     await screen.findByText('출석 상자에서 먹이 10개가 나왔어요');
     const after = await api.wallet.snapshot();
@@ -103,12 +103,11 @@ describe('펫 오늘 소식', () => {
   it('홈과 펫 방에 펫이 한 줄을 건다 (종 울음소리로 끝난다)', async () => {
     const api = createMockApi({ clock, onboarded: true });
     renderApp(<HomeScreen />, { api, clock });
-    // keepAll 이 끼운 보이지 않는 줄바꿈 방지 문자를 뺀다
-    const line = ((await screen.findByTestId('pet-news')).props.children as string).replace(/\u2060/g, '');
+    const line = (await screen.findByTestId('pet-news')).props.children as string;
     expect(line).toMatch(/멍!$/);
     screen.unmount();
 
     renderApp(<PetScreen />, { api, clock });
-    await waitFor(() => expect((screen.getByTestId('pet-news').props.children as string).replace(/\u2060/g, '')).toBe(line));
+    await waitFor(() => expect(screen.getByTestId('pet-news').props.children).toBe(line));
   });
 });

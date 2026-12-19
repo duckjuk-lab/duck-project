@@ -19,7 +19,7 @@ export function TabBar<T extends string>({ tabs, value, onChange, floating = fal
     return (
       <Tap key={t.id} onPress={() => onChange(t.id)} selected={on} accessibilityRole="tab" accessibilityLabel={t.label} testID={`tab-${t.id}`} style={{ flex: 1, alignItems: 'center' }}>
         <Icon name={t.icon} size="xl" color="tabInactive" filled={on} />
-        <Text size="caption" weight="semibold" color="tabInactive" leading="normal" style={{ marginTop: space.s4 }}>
+        <Text size="caption" weight="semibold" color="tabInactive" leading="normal" compact style={{ marginTop: space.s4 }}>
           {t.label}
         </Text>
       </Tap>

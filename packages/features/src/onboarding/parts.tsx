@@ -24,7 +24,7 @@ export function StepHeader({ step }: { step: number }) {
           <View key={i} style={{ flex: 1, height: stepBarHeight, borderRadius: radius.pill, backgroundColor: i < step ? colors.primary : colors.line }} />
         ))}
       </View>
-      <Text size="label" weight="semibold" color="sub" style={{ marginLeft: space.s12 }} accessibilityLabel={`${onboardingSteps}단계 중 ${step}단계`}>
+      <Text size="label" weight="semibold" color="sub" compact style={{ marginLeft: space.s12 }} accessibilityLabel={`${onboardingSteps}단계 중 ${step}단계`}>
         {`${step} / ${onboardingSteps}`}
       </Text>
     </View>
