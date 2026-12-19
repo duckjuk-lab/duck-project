@@ -67,7 +67,7 @@ export function useAttendanceFlow() {
       <View style={{ alignItems: 'center' }}>
         <Art name="calendar" size={64} />
       </View>
-      <Text size="title" weight="heavy" leading="tight" style={{ marginTop: space.s16 }}>
+      <Text size="title" weight="bold" leading="tight" style={{ marginTop: space.s16 }}>
         {title}
       </Text>
       <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s8 }}>

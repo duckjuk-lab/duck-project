@@ -199,8 +199,8 @@ export const fontSize = {
 /** 줄 높이 (글자 크기에 곱하는 배수) */
 export const leading = { display: 1.2, tight: 1.35, normal: 1.45, relaxed: 1.6 } as const;
 
-/** CSS font-weight 와 같은 이름 */
-export const weight = { regular: '400', medium: '500', semibold: '600', bold: '700', heavy: '800' } as const;
+/** 글자 굵기. 제목은 bold, 목록·버튼은 semibold 까지만 쓴다 (800 은 화면이 무거워 보여 뺐다) */
+export const weight = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const;
 
 export type FontSize = keyof typeof fontSize;
 export type Weight = keyof typeof weight;

@@ -38,7 +38,7 @@ export function WithdrawScreen() {
       bottom={<PrimaryCta label="탈퇴하기" testID="withdraw-next" onPress={understood && !withdraw.isPending ? () => setAsking(true) : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20, paddingBottom: space.s32 }}>
-        <Text size="title" weight="heavy">
+        <Text size="title" weight="bold">
           탈퇴하면 사라져요
         </Text>
         <View style={{ marginTop: space.s16, padding: space.s20, borderRadius: radius.card, backgroundColor: colors.bg, gap: space.s8 }}>
@@ -94,7 +94,7 @@ export function WithdrawScreen() {
       </ScrollView>
 
       <Sheet visible={asking} onClose={() => setAsking(false)}>
-        <Text size="title" weight="heavy">
+        <Text size="title" weight="bold">
           정말 탈퇴할까요?
         </Text>
         <Text color="sub" style={{ marginTop: space.s8 }}>

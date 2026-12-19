@@ -34,7 +34,7 @@ export function SupportScreen() {
             {notice}
           </Text>
         ) : null}
-        <Text size="subtitle" weight="heavy" style={{ paddingHorizontal: space.s20, paddingBottom: space.s8 }}>
+        <Text size="subtitle" weight="bold" style={{ paddingHorizontal: space.s20, paddingBottom: space.s8 }}>
           자주 묻는 질문
         </Text>
         {topics.flatMap((topic) =>
@@ -63,7 +63,7 @@ function ChannelTile({ art, title, sub, onPress, testID }: { art: ArtName; title
     >
       <Art name={art} size={28} />
       <View style={{ marginLeft: space.s10, flexShrink: 1 }}>
-        <Text size="body" weight="heavy">
+        <Text size="body" weight="bold">
           {title}
         </Text>
         <Text size="caption" color="sub" style={{ marginTop: space.s2 }}>

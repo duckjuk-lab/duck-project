@@ -30,7 +30,7 @@ export function PetPickScreen() {
                   style={[{ borderRadius: radius.card, paddingTop: space.s18, paddingBottom: space.s14, alignItems: 'center' }, selectedStyle(on)]}
                 >
                   <PetArt species={s.id} variant="face" size={faceArtSize} />
-                  <Text size="body" weight="heavy" style={{ marginTop: space.s6 }}>
+                  <Text size="body" weight="bold" style={{ marginTop: space.s6 }}>
                     {s.label}
                   </Text>
                 </Tap>

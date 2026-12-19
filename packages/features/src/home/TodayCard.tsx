@@ -119,7 +119,7 @@ export function TodayCard({ today, onNotice, onAttend, onMeal, onQuiz }: { today
 function BoxListSheet({ visible, onClose, today, openBox }: { visible: boolean; onClose: () => void; today: Today; openBox: OpenBox }) {
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <Text size="title" weight="heavy" accessibilityRole="header">
+      <Text size="title" weight="bold" accessibilityRole="header">
         오늘 받은 미션 상자
       </Text>
       <Text size="label" color="sub" style={{ marginTop: space.s6 }} keepAll>

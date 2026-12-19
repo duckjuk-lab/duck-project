@@ -37,7 +37,7 @@ export function TermsScreen() {
           style={{ marginTop: space.s28, height: allRowHeight, borderRadius: radius.tile, backgroundColor: colors.bg, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
         >
           <SquareCheck checked={requiredAgreed(s.agreed)} />
-          <Text size="subtitle" weight="heavy" style={{ marginLeft: space.s12 }}>
+          <Text size="subtitle" weight="bold" style={{ marginLeft: space.s12 }}>
             필수 항목 모두 동의
           </Text>
         </Tap>

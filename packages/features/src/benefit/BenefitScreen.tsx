@@ -55,7 +55,7 @@ export function BenefitScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, gap: space.s12 }} testID="benefit">
-      <Text size="headline" weight="heavy" accessibilityRole="header" style={{ paddingTop: space.s4 }}>
+      <Text size="headline" weight="bold" accessibilityRole="header" style={{ paddingTop: space.s4 }}>
         혜택
       </Text>
 

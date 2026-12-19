@@ -31,7 +31,7 @@ export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }
   return (
     <View style={{ height: size.header, justifyContent: 'center', alignItems: 'center' }}>
       {title ? (
-        <Text size="subtitle" weight="heavy" accessibilityRole="header">
+        <Text size="subtitle" weight="bold" accessibilityRole="header">
           {title}
         </Text>
       ) : null}

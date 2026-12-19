@@ -34,7 +34,7 @@ export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize =
         justifyContent: 'center',
       }}
     >
-      <Text size={fontSize} weight="heavy" color={enabled ? 'onPrimary' : 'sub'} numberOfLines={1} adjustsFontSizeToFit>
+      <Text size={fontSize} weight="bold" color={enabled ? 'onPrimary' : 'sub'} numberOfLines={1} adjustsFontSizeToFit>
         {label}
       </Text>
       {caption ? (

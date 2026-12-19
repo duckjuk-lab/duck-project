@@ -6,11 +6,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@dukbune/api';
 import { useApi } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
+import { RoomScene } from '../pet/RoomScene';
 import { OnboardingTitle, StepHeader } from './parts';
 import { useOnboarding } from './store';
 
-const artSize = 184;
-const petArtSize = 136;
+const roomHeight = 260;
+const petArtSize = 150;
 const bubbleHeight = 36;
 
 /**
@@ -51,11 +52,11 @@ export function FirstFeedScreen() {
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s32 }}>
         <OnboardingTitle title={`${info.petName}에게\n첫 먹이를 줘 볼까요?`} description={`먹이 ${formatNumber(petGrowFood)}개를 먹으면 다 자라고 기프티콘을 받아요`} />
-        <View style={{ alignItems: 'center', marginTop: space.s40 }}>
+        <View style={{ alignItems: 'center', marginTop: space.s24 }}>
           <View style={{ height: bubbleHeight, justifyContent: 'center' }}>
             {fed ? (
               <View style={{ backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: space.s16, paddingVertical: space.s6 }}>
-                <Text size="title" weight="heavy" color="primaryStrong" accessibilityLiveRegion="polite">
+                <Text size="title" weight="bold" color="primaryStrong" accessibilityLiveRegion="polite">
                   {`냠냠! 고마워요 ${info.cry}`}
                 </Text>
               </View>
@@ -63,7 +64,10 @@ export function FirstFeedScreen() {
               <Text color="sub">아래 버튼을 눌러 먹이를 줘요</Text>
             )}
           </View>
-          <View style={{ width: artSize, height: artSize, borderRadius: radius.art, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', marginTop: space.s12 }}>
+          <View style={{ alignSelf: 'stretch', height: roomHeight, borderRadius: radius.cardLg, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space.s20, marginTop: space.s12 }}>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+              <RoomScene />
+            </View>
             <PetArt species={info.id} size={petArtSize} label={info.petName} />
           </View>
         </View>

@@ -45,7 +45,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     return (
       <FlowScaffold title={title} leading="close" onLeading={close} bottom={<PrimaryCta label="닫기" onPress={close} />}>
         <View style={{ padding: space.s20 }}>
-          <TitleSub title={quiz.question.isError ? '문제를 불러오지 못했어요' : '오늘은 문제가 없어요'} sub="잠시 뒤 다시 열어 주세요" titleSize="subtitle" titleWeight="heavy" subSize="label" />
+          <TitleSub title={quiz.question.isError ? '문제를 불러오지 못했어요' : '오늘은 문제가 없어요'} sub="잠시 뒤 다시 열어 주세요" titleSize="subtitle" titleWeight="bold" subSize="label" />
         </View>
       </FlowScaffold>
     );
@@ -94,7 +94,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
         <Text size="label" weight="bold" color="sub">
           {kind === 'brand' ? `${q.category} · 광고` : q.category}
         </Text>
-        <Text size="headline" weight="heavy" leading="tight" style={{ marginTop: space.s8 }} accessibilityRole="header">
+        <Text size="headline" weight="bold" leading="tight" style={{ marginTop: space.s8 }} accessibilityRole="header">
           {q.question}
         </Text>
         <View style={{ marginTop: space.s28, gap: space.s10 }}>
@@ -120,7 +120,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
         ) : null}
         {state.doneElsewhere ? (
           <View style={{ marginTop: space.s20, padding: space.s20, borderRadius: radius.card, backgroundColor: colors.bg }}>
-            <TitleSub title="오늘 퀴즈는 이미 풀었어요" sub="내일 새 문제가 열려요" titleSize="subtitle" titleWeight="heavy" subSize="label" />
+            <TitleSub title="오늘 퀴즈는 이미 풀었어요" sub="내일 새 문제가 열려요" titleSize="subtitle" titleWeight="bold" subSize="label" />
           </View>
         ) : answered ? (
           <View style={{ marginTop: space.s20, padding: space.s20, borderRadius: radius.card, backgroundColor: correct ? colors.primaryTint : colors.bg }} accessibilityLiveRegion="polite">
@@ -128,7 +128,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
               title={correct ? `정답이에요, ${quizPoints}P와 먹이 ${quizFood}개!` : showAnswer && state.answerIndex !== null ? `정답은 ${state.answerIndex + 1}번 ${q.options[state.answerIndex] ?? ''}` : '아쉽게 틀렸어요'}
               sub={showAnswer ? (state.explanation ?? '') : adsAvailable ? '광고를 보면 이 문제를 한 번 더 풀 수 있어요. 맞히면 정답과 똑같이 받아요.' : '정답과 풀이를 볼 수 있어요.'}
               titleSize="subtitle"
-              titleWeight="heavy"
+              titleWeight="bold"
               subSize="label"
               gap={6}
             />
@@ -183,7 +183,7 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
       }}
     >
       <View style={{ width: markSize, height: markSize, borderRadius: radius.pill, backgroundColor: mark === 'none' ? colors.bg : border, alignItems: 'center', justifyContent: 'center' }}>
-        <Text size="caption" weight="heavy" color={mark === 'none' ? 'ink' : 'onFill'}>
+        <Text size="caption" weight="bold" color={mark === 'none' ? 'ink' : 'onFill'}>
           {String(index + 1)}
         </Text>
       </View>

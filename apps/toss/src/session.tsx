@@ -58,7 +58,7 @@ export function TossSessionGate({ client, children }: PropsWithChildren<{ client
     <View style={{ flex: 1, padding: space.s20, backgroundColor: colors.surface }} testID="toss-intro">
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <Art name="deogi" size={72} />
-        <Text size="headline" weight="heavy" accessibilityRole="header" style={{ marginTop: space.s16 }}>
+        <Text size="headline" weight="bold" accessibilityRole="header" style={{ marginTop: space.s16 }}>
           덕분에
         </Text>
         <View style={{ marginTop: space.s12, gap: space.s8 }}>

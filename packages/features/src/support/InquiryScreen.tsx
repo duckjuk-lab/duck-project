@@ -27,7 +27,7 @@ export function InquiryScreen() {
     return (
       <FlowScaffold title="1:1 문의" onLeading={() => nav.back()} bottom={<PrimaryCta label="확인" testID="inquiry-done" onPress={() => nav.back()} />}>
         <View style={{ padding: space.s20 }}>
-          <Text size="title" weight="heavy" accessibilityLiveRegion="polite">
+          <Text size="title" weight="bold" accessibilityLiveRegion="polite">
             문의를 보냈어요
           </Text>
           <Text color="sub" style={{ marginTop: space.s8 }}>
@@ -59,7 +59,7 @@ export function InquiryScreen() {
           onChangeText={setBody}
           multiline
           maxLength={inquiryMaxLength}
-          placeholder="언제, 어떤 화면에서 무슨 일이 있었는지 알려 주세요"
+          placeholder={'언제, 어떤 화면에서 생긴 일인지\n알려 주세요'}
           placeholderTextColor={colors.sub}
           accessibilityLabel="문의 내용"
           testID="inquiry-body"
