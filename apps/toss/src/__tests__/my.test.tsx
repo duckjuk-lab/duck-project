@@ -133,9 +133,9 @@ describe('MY·설정', () => {
     await api.pet.choose('cat');
     await api.attendance.checkIn();
     const { moves } = renderApp(<MyScreen />, { api });
-    await screen.findByLabelText('함께한 날 1일');
-    await screen.findByLabelText('모은 포인트 1P');
-    expect(screen.getByText('토스로 시작했어요')).toBeTruthy();
+    await screen.findByText('인절미와 함께한 지 1일');
+    await screen.findByText('지금까지 모은 포인트 1P');
+    expect(screen.getByText('고양이 1단계 · 토스로 시작했어요')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('설정'));
     fireEvent.press(screen.getByTestId('my-support'));
     expect(moves).toEqual(['push /settings', 'push /support']);
