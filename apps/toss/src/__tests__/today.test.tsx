@@ -17,7 +17,7 @@ describe('오늘 할 일 · 미션 상자', () => {
     const before = await api.wallet.snapshot();
     renderApp(<HomeScreen />, { api, clock });
 
-    expect(await screen.findByText('오늘 할 일 1/4')).toBeTruthy();
+    expect(await screen.findByLabelText('오늘 할 일 1/4')).toBeTruthy();
     // 시트로 막지 않고 카드 안에서 알린다
     await screen.findByText('출석 상자가 도착했어요');
     expect(screen.queryByText('오늘 받은 미션 상자')).toBeNull();
@@ -52,7 +52,7 @@ describe('오늘 할 일 · 미션 상자', () => {
     platform.ads.isAvailable = async () => false;
     await api.attendance.checkIn();
     renderApp(<HomeScreen />, { api, clock, platform });
-    await screen.findByText('오늘 할 일 1/3');
+    await screen.findByLabelText('오늘 할 일 1/3');
     expect(screen.queryByTestId('box-arrived')).toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe('오늘 할 일 · 미션 상자', () => {
     const api = createMockApi({ clock, onboarded: true });
     await api.attendance.checkIn();
     const { moves } = renderApp(<HomeScreen />, { api, clock });
-    await screen.findByText('오늘 할 일 1/4');
+    await screen.findByLabelText('오늘 할 일 1/4');
     fireEvent.press(screen.getByTestId('today-task-attend'));
     fireEvent.press(screen.getByTestId('today-task-quiz'));
     fireEvent.press(screen.getByTestId('today-task-meal'));
@@ -77,7 +77,7 @@ describe('오늘 할 일 · 미션 상자', () => {
     const before = (await api.wallet.snapshot()).food;
     renderApp(<HomeScreen />, { api, clock, platform });
 
-    expect(await screen.findByText('오늘 할 일 4/4')).toBeTruthy();
+    expect(await screen.findByLabelText('오늘 할 일 4/4')).toBeTruthy();
     fireEvent.press(await screen.findByLabelText('오늘 상자 열기'));
     await screen.findByText('먹이 5개를 받았어요. 내일 또 만나요!');
     await screen.findByText('오늘 상자를 열었어요. 내일 또 만나요!');
@@ -93,7 +93,7 @@ describe('오늘 할 일 · 미션 상자', () => {
     await api.attendance.checkIn();
     renderApp(<HomeScreen />, { api, clock, platform });
 
-    expect(await screen.findByText('오늘 할 일 1/3')).toBeTruthy();
+    expect(await screen.findByLabelText('오늘 할 일 1/3')).toBeTruthy();
     expect(screen.queryByTestId('today-task-boxes')).toBeNull();
     expect(screen.queryByTestId('today-unopened')).toBeNull();
   });
