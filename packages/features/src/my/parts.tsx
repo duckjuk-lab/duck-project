@@ -1,16 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { colors, Icon, space, Tap, Text } from '@dukbune/ui';
+import { Art, colors, Icon, space, Tap, Text, type ArtName } from '@dukbune/ui';
 
-/** 설정·MY 메뉴 한 줄: 제목 · (값) · 화살표 */
-export function MenuRow({ title, value, onPress, danger, testID }: { title: string; value?: string; onPress?: () => void; danger?: boolean; testID?: string }) {
+/** 설정·MY 메뉴 한 줄: 제목 · (값) · 화살표. art 를 주면 카드 안에 두는 줄(그림 + 좌우 여백 없음)이 된다 */
+export function MenuRow({ art, title, value, onPress, danger, testID }: { art?: ArtName; title: string; value?: string; onPress?: () => void; danger?: boolean; testID?: string }) {
   return (
     <Tap
       onPress={onPress}
       testID={testID}
       accessibilityLabel={value ? `${title}, ${value}` : title}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, minHeight: 56 }}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: art ? 0 : space.s20, minHeight: 56 }}
     >
+      {art ? (
+        <View style={{ marginRight: space.s12 }}>
+          <Art name={art} size={28} />
+        </View>
+      ) : null}
       <Text size="body" weight="semibold" color={danger ? 'sub' : 'ink'} style={{ flex: 1 }}>
         {title}
       </Text>

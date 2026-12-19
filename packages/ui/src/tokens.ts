@@ -76,10 +76,11 @@ export const colors = {
   tileLilac: '#F1ECF8',
   tileSage: '#EDF6EE',
   tileLatte: '#EFE6DD',
-  // 그림용 색: 펫 방 (벽 아래 나무 바닥, 바닥 경계선, 러그)
+  // 그림용 색: 펫 방 (벽 아래 나무 바닥, 바닥 경계선, 러그, 화분 잎)
   roomFloor: '#E9C9A0',
   roomFloorEdge: '#D6B086',
   roomRug: '#F4A38C',
+  roomPlant: '#6DB58C',
 } as const;
 
 export type ColorName = keyof typeof colors;

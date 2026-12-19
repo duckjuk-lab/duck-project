@@ -119,7 +119,14 @@ describe('펫 방', () => {
     renderApp(<PetScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
     fireEvent.press(await screen.findByLabelText('놀아주기 5/5'));
     await screen.findByLabelText('놀아주기 4/5');
-    expect(screen.getByText('콩떡가 좋아해요 · 애정도 +1')).toBeTruthy();
+    expect(screen.getByText('콩떡이 좋아해요 · 애정도 +1')).toBeTruthy();
+  });
+
+  it('먹이가 없으면 먹이를 모을 수 있는 곳으로 보낸다', async () => {
+    const { moves } = renderApp(<PetScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
+    fireEvent.press(await screen.findByTestId('pet-gather'));
+    expect(screen.queryByTestId('pet-feed')).toBeNull();
+    expect(moves).toEqual(['reset /']);
   });
 
   it('먹이를 주면 끼니와 오늘 먹인 양이 바뀐다', async () => {
