@@ -28,4 +28,5 @@ rsync -a --delete --exclude .vercel --exclude .gitignore "$DIST/" "$DEPLOY_DIR/"
 
 # 처음 배포하면 폴더 이름(= $NAME)으로 Vercel 프로젝트가 만들어진다
 cd "$DEPLOY_DIR"
-vercel deploy --yes "$@"
+# 설치된 CLI 가 오래되면 Vercel 이 배포를 거절한다 → 늘 최신 버전으로 올린다 (로그인은 `vercel login` 한 것을 같이 쓴다)
+npx --yes vercel@latest deploy --yes "$@"
