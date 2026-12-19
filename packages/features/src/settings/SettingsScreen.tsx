@@ -55,7 +55,7 @@ export function SettingsScreen() {
         <MenuRow title="탈퇴하기" danger onPress={() => nav.push(routes.withdraw)} testID="settings-withdraw" />
       </ScrollView>
       <Sheet visible={askLogout} onClose={() => setAskLogout(false)}>
-        <Text size="title" weight="bold">
+        <Text size="title" weight="bold" accessibilityRole="header">
           로그아웃할까요?
         </Text>
         <Text color="sub" style={{ marginTop: space.s8 }}>

@@ -56,12 +56,12 @@ export function FirstFeedScreen() {
           <View style={{ minHeight: bubbleHeight, justifyContent: 'center' }}>
             {fed ? (
               <View style={{ backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: space.s16, paddingVertical: space.s6 }}>
-                <Text size="title" weight="bold" color="primaryStrong" accessibilityLiveRegion="polite">
+                <Text size="title" weight="bold" color="primaryStrong" announce="show">
                   {`냠냠! 고마워요 ${info.cry}`}
                 </Text>
               </View>
             ) : (
-              <Text color={feed.isError ? 'danger' : 'sub'} align="center" keepAll accessibilityLiveRegion="polite">
+              <Text color={feed.isError ? 'danger' : 'sub'} align="center" keepAll announce={feed.isError ? 'show' : undefined}>
                 {feed.isError ? '먹이를 주지 못했어요. 다시 눌러 주세요' : '아래 버튼을 눌러 먹이를 줘요'}
               </Text>
             )}

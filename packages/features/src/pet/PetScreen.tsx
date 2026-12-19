@@ -18,7 +18,7 @@ import {
   speciesInfo,
 } from '@dukbune/core';
 import { rejectReason } from '@dukbune/api';
-import { Art, Card, colors, Icon, PetArt, PrimaryCta, ProgressBar, radius, space, Tap, Text, TitleSub } from '@dukbune/ui';
+import { announce, Art, Card, colors, Icon, PetArt, PrimaryCta, ProgressBar, radius, space, Tap, Text, TitleSub } from '@dukbune/ui';
 import { usePetNews, useToday } from '../app/today';
 import { useClock } from '../app/api';
 import { loadOf, LoadView } from '../app/load';
@@ -103,7 +103,7 @@ export function PetScreen() {
               <Text size="label" weight="semibold" color="primaryStrong">
                 {info.petName}
               </Text>
-              <Text size="headline" weight="bold" style={{ marginTop: space.s2 }} accessibilityLiveRegion="polite">
+              <Text size="headline" weight="bold" style={{ marginTop: space.s2 }} announce="change">
                 {feeder.pending > 0 ? '냠냠!' : hungerLabels[hungerAt(lastFedAt, now)]}
               </Text>
             </View>
@@ -130,7 +130,7 @@ export function PetScreen() {
             )}
           </View>
           {notice ? (
-            <Text size="label" weight="semibold" color="primaryStrong" align="center" style={{ marginTop: space.s12 }} accessibilityLiveRegion="polite">
+            <Text size="label" weight="semibold" color="primaryStrong" align="center" style={{ marginTop: space.s12 }} announce="show">
               {notice}
             </Text>
           ) : null}
@@ -152,7 +152,7 @@ export function PetScreen() {
             <View
               style={{ flexGrow: 1 }}
               accessible
-              accessibilityLabel={`애정도 ${level.level}레벨 ${level.title}, ${level.maxLevel ? '최고 레벨' : `다음 레벨까지 ${level.toNext}`}`}
+              accessibilityLabel={`애정도 ${level.level}레벨 ${level.title}, ${level.maxLevel ? '최고 레벨' : `다음 레벨까지 ${level.toNext} 남았어요`}`}
             >
               <Text weight="semibold">{`애정도 ${level.title}`}</Text>
               <View style={{ flexDirection: 'row', gap: space.s2, marginTop: space.s4 }}>
@@ -227,6 +227,7 @@ function MealMark({ label, fed, isNow }: { label: string; fed: boolean; isNow: b
 function Room({ species, name, news }: { species: PetSpecies; name: string; news: string | null }) {
   const heart = useRef(new Animated.Value(0)).current;
   const pat = () => {
+    announce(`${josa(name, '가', '이')} 좋아해요`);
     heart.setValue(1);
     Animated.timing(heart, { toValue: 0, duration: heartMs, useNativeDriver: true }).start();
   };

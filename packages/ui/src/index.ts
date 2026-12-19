@@ -1,5 +1,6 @@
 export * from './tokens';
 export * from './Text';
+export * from './announce';
 export * from './Tap';
 export * from './Icon';
 export * from './Art';

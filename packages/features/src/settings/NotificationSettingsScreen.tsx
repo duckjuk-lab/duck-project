@@ -65,7 +65,11 @@ export function NotificationSettingsScreen() {
 
 function PushRow({ info, on, onToggle }: { info: PushKindInfo; on: boolean; onToggle: () => void }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, paddingVertical: space.s12, minHeight: 64 }}>
+    <View
+      accessible={info.locked}
+      accessibilityLabel={info.locked ? `${info.title}, 항상 켜짐, ${info.description}` : undefined}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, paddingVertical: space.s12, minHeight: 64 }}
+    >
       <View style={{ flex: 1, marginRight: space.s12 }}>
         <Text size="body" weight="semibold">
           {info.title}

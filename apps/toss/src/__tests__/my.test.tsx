@@ -63,7 +63,7 @@ describe('포인트 내역', () => {
     renderApp(<PointsScreen />, { api });
     await screen.findByText('12월 18일 오늘');
     expect(screen.getByTestId('points-balance')).toHaveTextContent('1P');
-    expect(screen.getByLabelText('출석 +1P, 오후 12:00')).toBeTruthy();
+    expect(screen.getByLabelText(/^출석, 1P 적립, 오후 12:00/)).toBeTruthy();
     fireEvent.press(screen.getByLabelText('사용'));
     await screen.findByText('아직 쓴 포인트가 없어요');
   });
@@ -195,7 +195,7 @@ describe('MY·설정', () => {
 describe('공지·고객센터', () => {
   it('공지는 종류로 거르고 눌러서 펼친다', async () => {
     renderApp(<NoticesScreen />, { api: member() });
-    fireEvent.press(await screen.findByLabelText('오늘의 퀴즈가 열렸어요'));
+    fireEvent.press(await screen.findByLabelText(/^오늘의 퀴즈가 열렸어요, /));
     expect(screen.getByText('하루 한 문제, 맞히면 1P와 먹이 5개를 받아요.')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('이벤트'));
     await screen.findByText('아직 이벤트 공지가 없어요');
@@ -203,7 +203,7 @@ describe('공지·고객센터', () => {
 
   it('미니앱에서는 교환·충전소 질문을 숨긴다', async () => {
     renderApp(<SupportScreen />, { api: member() });
-    await screen.findByLabelText('펫을 다 키우면 어떻게 돼요?');
+    await screen.findByLabelText(/^펫을 다 키우면 어떻게 돼요\?, /);
     await waitFor(() => expect(screen.queryByLabelText('기프티콘은 언제 와요?')).toBeNull());
     expect(screen.queryByLabelText('충전소 미션을 했는데 포인트가 안 들어와요')).toBeNull();
   });

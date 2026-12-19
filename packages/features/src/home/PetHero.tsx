@@ -17,7 +17,7 @@ export function PetHero({ info, mood, mealStatus, news, food, onOpen, onFeed }: 
             <Text size="label" weight="semibold" color="primaryStrong">
               {info.petName}
             </Text>
-            <Text size="headline" weight="bold" style={{ marginTop: space.s2 }} accessibilityLiveRegion="polite">
+            <Text size="headline" weight="bold" style={{ marginTop: space.s2 }} announce="change">
               {mood}
             </Text>
             <Text size="label" color="sub" keepAll style={{ marginTop: space.s4 }}>

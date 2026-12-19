@@ -63,7 +63,12 @@ export function PointsScreen() {
           <Text size="display" weight="bold" style={{ marginTop: space.s4 }} testID="points-balance">
             {`${formatNumber(wallet.data?.points ?? 0)}P`}
           </Text>
-          <Text size="label" color="sub" style={{ marginTop: space.s6 }}>
+          <Text
+            size="label"
+            color="sub"
+            style={{ marginTop: space.s6 }}
+            accessibilityLabel={`${now.getMonth() + 1}월에 ${formatNumber(wallet.data?.monthEarned ?? 0)}P 적립, ${formatNumber(wallet.data?.monthSpent ?? 0)}P 사용`}
+          >
             {`${now.getMonth() + 1}월 적립 +${formatNumber(wallet.data?.monthEarned ?? 0)}P · 사용 −${formatNumber(wallet.data?.monthSpent ?? 0)}P`}
           </Text>
           <Text size="caption" color="sub" style={{ marginTop: space.s4 }}>
@@ -71,7 +76,7 @@ export function PointsScreen() {
           </Text>
         </View>
         {expiring ? (
-          <View style={{ marginHorizontal: space.s20, marginBottom: space.s16, padding: space.s16, borderRadius: radius.card, backgroundColor: colors.wrongTint }} testID="points-expiring" accessibilityLiveRegion="polite">
+          <View style={{ marginHorizontal: space.s20, marginBottom: space.s16, padding: space.s16, borderRadius: radius.card, backgroundColor: colors.wrongTint }} testID="points-expiring">
             <Text weight="bold" color="danger">
               {`${formatNumber(expiring.points)}P가 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일부터 사라져요`}
             </Text>
@@ -94,14 +99,14 @@ export function PointsScreen() {
         ) : (
           groups.map((g) => (
             <View key={g.heading} style={{ paddingHorizontal: space.s20, paddingTop: space.s20 }}>
-              <Text size="label" weight="bold" color="sub">
+              <Text size="label" weight="bold" color="sub" accessibilityRole="header">
                 {g.heading}
               </Text>
               {g.items.map((e, i) => (
                 <View
                   key={`${e.at.getTime()}-${i}`}
                   accessible
-                  accessibilityLabel={`${e.title} ${e.points > 0 ? '+' : '−'}${formatNumber(Math.abs(e.points))}P, ${clockLabel(e.at)}`}
+                  accessibilityLabel={`${e.title}, ${formatNumber(Math.abs(e.points))}P ${e.points > 0 ? '적립' : '사용'}, ${clockLabel(e.at)}${e.detail ? `, ${e.detail}` : ''}`}
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: i === g.items.length - 1 ? 0 : 1, borderBottomColor: colors.line }}
                 >
                   <View style={{ flex: 1 }}>

@@ -92,13 +92,13 @@ export function HomeScreen() {
       />
 
       {attendFlow.error ? (
-        <Text size="label" color="danger" accessibilityLiveRegion="polite">
+        <Text size="label" color="danger" announce="show">
           {attendFlow.error}
         </Text>
       ) : null}
       {notice ? (
         <View style={{ padding: space.s14, backgroundColor: colors.ink, borderRadius: radius.tile }}>
-          <Text size="label" weight="semibold" color="onFill" accessibilityLiveRegion="polite" onPress={() => setNotice(null)}>
+          <Text size="label" weight="semibold" color="onFill" announce="show" onPress={() => setNotice(null)}>
             {notice}
           </Text>
         </View>
@@ -106,7 +106,7 @@ export function HomeScreen() {
 
       <Tap
         onPress={() => nav.push(routes.points)}
-        accessibilityLabel={`내 포인트 ${points}P, 포인트 내역 보기`}
+        accessibilityLabel={`내 포인트 ${points}P${pointsToday > 0 ? `, 오늘 ${formatNumber(pointsToday)}P 받음` : ''}, 포인트 내역 보기`}
         testID="home-points-card"
         style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.cardPad, paddingVertical: space.s16 }}
       >
