@@ -18,7 +18,7 @@ export function LicensesScreen() {
         </Text>
         {list.map((l) => (
           <View key={l.name} style={{ paddingHorizontal: space.s20, paddingVertical: space.s14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-            <Text size="bodyLarge" weight="semibold">
+            <Text size="body" weight="semibold">
               {l.name}
             </Text>
             <Text size="caption" color="sub" style={{ marginTop: space.s2 }}>

@@ -13,7 +13,7 @@ export function BirthYearSheet({ visible, onPick, onClose }: { visible: boolean;
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: colors.scrim }} onPress={onClose} accessibilityLabel="닫기" />
       <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: radius.cardLg, borderTopRightRadius: radius.cardLg, padding: space.s20 }}>
-        <Text size="title3" weight="heavy">
+        <Text size="title" weight="heavy">
           출생연도를 골라 주세요
         </Text>
         <Text size="label" color="sub" style={{ marginTop: space.s6 }}>
@@ -26,7 +26,7 @@ export function BirthYearSheet({ visible, onPick, onClose }: { visible: boolean;
           initialNumToRender={20}
           renderItem={({ item }) => (
             <Tap onPress={() => onPick(item)} accessibilityLabel={`${item}년생`} style={{ minHeight: size.buttonMd, alignItems: 'center', justifyContent: 'center' }}>
-              <Text size="bodyLarge" weight="bold">{`${item}년`}</Text>
+              <Text size="body" weight="bold">{`${item}년`}</Text>
             </Tap>
           )}
         />

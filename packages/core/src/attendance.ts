@@ -72,7 +72,7 @@ export function nextAttendanceDay(s: AttendanceState): number {
   return s.attendedToday ? s.streak : s.streak + 1;
 }
 
-/** 7일째 선물 상자까지 남은 날 (오늘 출석을 포함해 센다) */
+/** 7일째 선물 상자까지 남은 날 (오늘 출석을 포함해 센다). 상자를 받은 다음 날부터 다시 센다 */
 export function daysToAttendanceGift(s: AttendanceState): number {
-  return attendanceCycle - nextAttendanceDay(s);
+  return (attendanceCycle - (nextAttendanceDay(s) % attendanceCycle)) % attendanceCycle;
 }

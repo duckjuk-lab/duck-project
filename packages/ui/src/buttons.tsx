@@ -9,21 +9,25 @@ export interface PrimaryCtaProps {
   onPress?: (() => void) | null;
   caption?: string;
   fontSize?: FontSize;
+  /** 카드 안에 둘 때 (높이 48) */
+  inCard?: boolean;
+  /** 보이는 글자와 다르게 읽어야 할 때 */
+  accessibilityLabel?: string;
   testID?: string;
 }
 
 /** 화면 아래 고정 주 버튼 (한 화면에 하나) */
-export function PrimaryCta({ label, onPress, caption, fontSize = 'title4', testID }: PrimaryCtaProps) {
+export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize = inCard ? 'body' : 'subtitle', accessibilityLabel = label, testID }: PrimaryCtaProps) {
   const enabled = !!onPress;
   return (
     <Tap
       onPress={onPress}
       scaleOnPress
       testID={testID}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       style={{
-        height: size.ctaHeight,
-        borderRadius: radius.cta,
+        height: inCard ? size.buttonMd : size.ctaHeight,
+        borderRadius: inCard ? radius.button : radius.cta,
         backgroundColor: enabled ? colors.primary : colors.bg,
         paddingHorizontal: space.s12,
         alignItems: 'center',
@@ -34,7 +38,7 @@ export function PrimaryCta({ label, onPress, caption, fontSize = 'title4', testI
         {label}
       </Text>
       {caption ? (
-        <Text size="caption2" weight="bold" color="onPrimarySub">
+        <Text size="caption" weight="bold" color="onPrimarySub">
           {caption}
         </Text>
       ) : null}
@@ -46,7 +50,7 @@ export function PrimaryCta({ label, onPress, caption, fontSize = 'title4', testI
 export function SubtleButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Tap onPress={onPress} accessibilityLabel={label} style={{ height: size.buttonMd, borderRadius: radius.buttonSm, alignItems: 'center', justifyContent: 'center' }}>
-      <Text size="bodyLarge" weight="bold" color="sub">
+      <Text size="body" weight="bold" color="sub">
         {label}
       </Text>
     </Tap>
@@ -59,9 +63,9 @@ export function GrayWideButton({ label, onPress, accessibilityLabel }: { label: 
     <Tap
       onPress={onPress}
       accessibilityLabel={accessibilityLabel ?? label}
-      style={{ height: size.buttonHeight, borderRadius: radius.tile, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
+      style={{ height: size.buttonMd, borderRadius: radius.button, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text size="subtitle" weight="bold">
+      <Text weight="semibold">
         {label}
       </Text>
     </Tap>
@@ -69,11 +73,12 @@ export function GrayWideButton({ label, onPress, accessibilityLabel }: { label: 
 }
 
 /** 작은 주 버튼 (출석하기, 받기, 교환하기). muted: 지금 못 하는 일 */
-export function SmallPrimaryButton({ label, onPress, muted, height = 36 }: { label: string; onPress: () => void; muted?: boolean; height?: number }) {
+export function SmallPrimaryButton({ label, onPress, muted, height = 36, accessibilityLabel = label, testID }: { label: string; onPress: () => void; muted?: boolean; height?: number; accessibilityLabel?: string; testID?: string }) {
   return (
     <Tap
       onPress={onPress}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
       // 보이는 높이는 36 이지만 누르는 영역은 48
       hitSlop={(size.iconButton - height) / 2}
       style={{ height, borderRadius: radius.chip, backgroundColor: muted ? colors.bg : colors.primary, paddingHorizontal: space.s14, justifyContent: 'center' }}

@@ -50,7 +50,7 @@ export function PointsScreen() {
           <Text weight="bold" color="sub">
             내 포인트
           </Text>
-          <Text size="display2" weight="heavy" style={{ marginTop: space.s4 }} testID="points-balance">
+          <Text size="display" weight="heavy" style={{ marginTop: space.s4 }} testID="points-balance">
             {`${formatNumber(wallet.data?.points ?? 0)}P`}
           </Text>
           <Text size="label" color="sub" style={{ marginTop: space.s6 }}>
@@ -76,7 +76,7 @@ export function PointsScreen() {
         </View>
         {wallet.isSuccess && groups.length === 0 ? (
           <EmptyState
-            emoji="money-bag"
+            art="coin"
             title={filter === 'spent' ? '아직 쓴 포인트가 없어요' : '아직 내역이 없어요'}
             message={filter === 'spent' ? undefined : '출석·퀴즈로 포인트를 모아 보세요'}
             action={filter === 'spent' ? undefined : <PrimaryCta label="포인트 모으러 가기" onPress={goEarn} />}
@@ -95,14 +95,14 @@ export function PointsScreen() {
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: i === g.items.length - 1 ? 0 : 1, borderBottomColor: colors.line }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text size="bodyLarge" weight="bold">
+                    <Text size="body" weight="bold">
                       {e.title}
                     </Text>
                     <Text size="caption" color="sub" style={{ marginTop: space.s2 }}>
                       {e.detail ? `${clockLabel(e.at)} · ${e.detail}` : clockLabel(e.at)}
                     </Text>
                   </View>
-                  <Text size="bodyLarge" weight="heavy" color={e.points > 0 ? 'primaryStrong' : 'ink'}>
+                  <Text size="body" weight="heavy" color={e.points > 0 ? 'primaryStrong' : 'ink'}>
                     {`${e.points > 0 ? '+' : '−'}${formatNumber(Math.abs(e.points))}P`}
                   </Text>
                 </View>

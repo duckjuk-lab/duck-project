@@ -38,7 +38,7 @@ export function WithdrawScreen() {
       bottom={<PrimaryCta label="탈퇴하기" testID="withdraw-next" onPress={understood && !withdraw.isPending ? () => setAsking(true) : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20, paddingBottom: space.s32 }}>
-        <Text size="title3" weight="heavy">
+        <Text size="title" weight="heavy">
           탈퇴하면 사라져요
         </Text>
         <View style={{ marginTop: space.s16, padding: space.s20, borderRadius: radius.card, backgroundColor: colors.bg, gap: space.s8 }}>
@@ -52,7 +52,7 @@ export function WithdrawScreen() {
           {redemption ? '포인트는 탈퇴 전에 교환해 주세요. 같은 계정으로 다시 가입해도 돌아오지 않아요.' : '같은 계정으로 다시 가입해도 포인트와 펫은 돌아오지 않아요.'}
         </Text>
 
-        <Text size="bodyLarge" weight="bold" style={{ marginTop: space.s32 }}>
+        <Text size="body" weight="bold" style={{ marginTop: space.s32 }}>
           떠나는 이유를 알려 주세요 (선택)
         </Text>
         <Text size="caption" color="sub" style={{ marginTop: space.s4 }}>
@@ -94,7 +94,7 @@ export function WithdrawScreen() {
       </ScrollView>
 
       <Sheet visible={asking} onClose={() => setAsking(false)}>
-        <Text size="title3" weight="heavy">
+        <Text size="title" weight="heavy">
           정말 탈퇴할까요?
         </Text>
         <Text color="sub" style={{ marginTop: space.s8 }}>

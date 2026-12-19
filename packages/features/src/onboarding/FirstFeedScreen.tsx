@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { formatNumber, petGrowFood, speciesInfo } from '@dukbune/core';
-import { colors, Emoji, FlowScaffold, isEmojiName, PrimaryCta, radius, space, Text } from '@dukbune/ui';
+import { colors, FlowScaffold, PetArt, PrimaryCta, radius, space, Text } from '@dukbune/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@dukbune/api';
 import { useApi } from '../app/api';
@@ -10,7 +10,7 @@ import { OnboardingTitle, StepHeader } from './parts';
 import { useOnboarding } from './store';
 
 const artSize = 184;
-const petEmojiSize = 136;
+const petArtSize = 136;
 const bubbleHeight = 36;
 
 /**
@@ -55,7 +55,7 @@ export function FirstFeedScreen() {
           <View style={{ height: bubbleHeight, justifyContent: 'center' }}>
             {fed ? (
               <View style={{ backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: space.s16, paddingVertical: space.s6 }}>
-                <Text size="title4" weight="heavy" color="primaryStrong" accessibilityLiveRegion="polite">
+                <Text size="title" weight="heavy" color="primaryStrong" accessibilityLiveRegion="polite">
                   {`냠냠! 고마워요 ${info.cry}`}
                 </Text>
               </View>
@@ -64,7 +64,7 @@ export function FirstFeedScreen() {
             )}
           </View>
           <View style={{ width: artSize, height: artSize, borderRadius: radius.art, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', marginTop: space.s12 }}>
-            {isEmojiName(info.body) ? <Emoji name={info.body} size={petEmojiSize} label={info.petName} /> : null}
+            <PetArt species={info.id} size={petArtSize} label={info.petName} />
           </View>
         </View>
       </View>

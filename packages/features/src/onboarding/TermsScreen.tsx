@@ -49,10 +49,10 @@ export function TermsScreen() {
             style={{ paddingVertical: rowPadY, paddingHorizontal: space.s4, flexDirection: 'row', alignItems: 'center' }}
           >
             <SquareCheck checked={ageOk} />
-            <Text size="bodyLarge" weight="bold" color="primaryStrong" style={{ marginLeft: space.s12 }}>
+            <Text size="body" weight="bold" color="primaryStrong" style={{ marginLeft: space.s12 }}>
               필수
             </Text>
-            <Text size="bodyLarge" style={{ marginLeft: space.s6, flex: 1 }}>
+            <Text size="body" style={{ marginLeft: space.s6, flex: 1 }}>
               {s.birthYear === null ? '출생연도 고르기 (만 14세 이상)' : `${s.birthYear}년생`}
             </Text>
           </Tap>
@@ -74,10 +74,10 @@ export function TermsScreen() {
                 style={{ flex: 1, paddingVertical: rowPadY, paddingHorizontal: space.s4, flexDirection: 'row', alignItems: 'center' }}
               >
                 <SquareCheck checked={s.agreed.has(t.id)} />
-                <Text size="bodyLarge" weight="bold" color={t.required ? 'primaryStrong' : 'sub'} style={{ marginLeft: space.s12 }}>
+                <Text size="body" weight="bold" color={t.required ? 'primaryStrong' : 'sub'} style={{ marginLeft: space.s12 }}>
                   {t.required ? '필수' : '선택'}
                 </Text>
-                <Text size="bodyLarge" style={{ marginLeft: space.s6, flex: 1 }}>
+                <Text size="body" style={{ marginLeft: space.s6, flex: 1 }}>
                   {t.label}
                 </Text>
               </Tap>

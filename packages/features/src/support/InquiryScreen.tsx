@@ -27,7 +27,7 @@ export function InquiryScreen() {
     return (
       <FlowScaffold title="1:1 문의" onLeading={() => nav.back()} bottom={<PrimaryCta label="확인" testID="inquiry-done" onPress={() => nav.back()} />}>
         <View style={{ padding: space.s20 }}>
-          <Text size="title3" weight="heavy" accessibilityLiveRegion="polite">
+          <Text size="title" weight="heavy" accessibilityLiveRegion="polite">
             문의를 보냈어요
           </Text>
           <Text color="sub" style={{ marginTop: space.s8 }}>
@@ -45,13 +45,13 @@ export function InquiryScreen() {
       bottom={<PrimaryCta label="보내기" testID="inquiry-send" onPress={inquiryReady(body) && !send.isPending ? () => send.mutate() : null} />}
     >
       <ScrollView contentContainerStyle={{ padding: space.s20 }} keyboardShouldPersistTaps="handled">
-        <Text size="bodyLarge" weight="bold">
+        <Text size="body" weight="bold">
           어떤 문의인가요?
         </Text>
         <View style={{ marginTop: space.s12 }}>
           <ChipTabs items={inquiryKinds} value={kind} onChange={setKind} />
         </View>
-        <Text size="bodyLarge" weight="bold" style={{ marginTop: space.s28 }}>
+        <Text size="body" weight="bold" style={{ marginTop: space.s28 }}>
           내용
         </Text>
         <TextInput

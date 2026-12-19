@@ -23,7 +23,7 @@ export function NoticesScreen() {
           <ChipTabs items={filters} value={kind} onChange={setKind} />
         </View>
         {notices.isSuccess && items.length === 0 ? (
-          <EmptyState emoji="loudspeaker" title={kind === 'all' ? '아직 공지가 없어요' : `아직 ${kindLabel} 공지가 없어요`} />
+          <EmptyState art="megaphone" title={kind === 'all' ? '아직 공지가 없어요' : `아직 ${kindLabel} 공지가 없어요`} />
         ) : (
           items.map((n, i) => (
             <Expandable

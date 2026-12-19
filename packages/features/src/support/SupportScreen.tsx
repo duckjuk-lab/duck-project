@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { usePlatform } from '@dukbune/platform';
 import { visibleFaqs, type FaqTopic } from '@dukbune/core';
-import { colors, Emoji, FlowScaffold, radius, space, Tap, Text, type EmojiName } from '@dukbune/ui';
+import { Art, colors, FlowScaffold, radius, space, Tap, Text, type ArtName } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { useFlags } from '../app/server';
 import { Expandable } from '../my/parts';
@@ -24,9 +24,9 @@ export function SupportScreen() {
     <FlowScaffold title="고객센터" onLeading={() => nav.back()}>
       <ScrollView contentContainerStyle={{ paddingBottom: space.s32 }}>
         <View style={{ padding: space.s20, flexDirection: 'row', gap: space.s10 }}>
-          <ChannelTile emoji="speech-balloon" title="1:1 문의하기" sub="답변은 알림함으로" onPress={() => nav.push(routes.inquiry)} testID="support-inquiry" />
+          <ChannelTile art="chat" title="1:1 문의하기" sub="답변은 알림함으로" onPress={() => nav.push(routes.inquiry)} testID="support-inquiry" />
           {capabilities.externalLinks ? (
-            <ChannelTile emoji="bell" title="카카오톡 채널" sub="평일 10~18시" onPress={() => setNotice('카카오톡 채널은 곧 열어요. 지금은 1:1 문의를 이용해 주세요')} testID="support-kakao" />
+            <ChannelTile art="bell" title="카카오톡 채널" sub="평일 10~18시" onPress={() => setNotice('카카오톡 채널은 곧 열어요. 지금은 1:1 문의를 이용해 주세요')} testID="support-kakao" />
           ) : null}
         </View>
         {notice ? (
@@ -34,7 +34,7 @@ export function SupportScreen() {
             {notice}
           </Text>
         ) : null}
-        <Text size="title5" weight="heavy" style={{ paddingHorizontal: space.s20, paddingBottom: space.s8 }}>
+        <Text size="subtitle" weight="heavy" style={{ paddingHorizontal: space.s20, paddingBottom: space.s8 }}>
           자주 묻는 질문
         </Text>
         {topics.flatMap((topic) =>
@@ -53,7 +53,7 @@ export function SupportScreen() {
   );
 }
 
-function ChannelTile({ emoji, title, sub, onPress, testID }: { emoji: EmojiName; title: string; sub: string; onPress: () => void; testID: string }) {
+function ChannelTile({ art, title, sub, onPress, testID }: { art: ArtName; title: string; sub: string; onPress: () => void; testID: string }) {
   return (
     <Tap
       onPress={onPress}
@@ -61,9 +61,9 @@ function ChannelTile({ emoji, title, sub, onPress, testID }: { emoji: EmojiName;
       accessibilityLabel={`${title}, ${sub}`}
       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', padding: space.s16, borderRadius: radius.card, backgroundColor: colors.bg }}
     >
-      <Emoji name={emoji} size={28} />
+      <Art name={art} size={28} />
       <View style={{ marginLeft: space.s10, flexShrink: 1 }}>
-        <Text size="bodyLarge" weight="heavy">
+        <Text size="body" weight="heavy">
           {title}
         </Text>
         <Text size="caption" color="sub" style={{ marginTop: space.s2 }}>

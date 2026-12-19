@@ -13,18 +13,19 @@ import {
   meals,
   mealsFedToday,
   petGiftWon,
+  type PetSpecies,
   petGrowth,
   speciesInfo,
 } from '@dukbune/core';
 import { rejectReason } from '@dukbune/api';
-import { colors, Emoji, Icon, isEmojiName, PetNewsBubble, ProgressBar, radius, space, Tap, Text } from '@dukbune/ui';
+import { Art, colors, Icon, PetArt, PetNewsBubble, ProgressBar, radius, space, Tap, Text } from '@dukbune/ui';
 import { usePetNews, useToday } from '../app/today';
 import { useClock } from '../app/api';
 import { useAffection, usePet, usePlay, useWallet } from '../app/server';
 import { useFeedBatch } from '../home/useFeedBatch';
 
 const roomHeight = 260;
-const petEmojiSize = 150;
+const petArtSize = 150;
 const mealChipHeight = 40;
 const mealDotSize = 8;
 const hearts = 5;
@@ -80,7 +81,7 @@ export function PetScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} testID="pet">
       <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s20, paddingBottom: space.s24, gap: space.s12 }}>
-        <Text size="headline2" weight="heavy" accessibilityRole="header">
+        <Text size="headline" weight="heavy" accessibilityRole="header">
           내 펫의 방
         </Text>
 
@@ -115,10 +116,10 @@ export function PetScreen() {
           })}
         </View>
 
-        {petNews ? <PetNewsBubble face={info.face} line={petNews} petName={info.petName} /> : null}
+        {petNews ? <PetNewsBubble species={info.id} line={petNews} petName={info.petName} /> : null}
 
         <Room
-          emoji={info.body}
+          species={info.id}
           name={info.petName}
           stage={growth.stage}
           stageName={growth.stageName}
@@ -172,7 +173,7 @@ export function PetScreen() {
           <Text size="subtitle" weight="heavy" color="onPrimary">
             먹이 주기
           </Text>
-          <Text size="caption2" weight="bold" color="onPrimarySub" style={{ marginTop: space.s2 }}>
+          <Text size="caption" weight="bold" color="onPrimarySub" style={{ marginTop: space.s2 }}>
             {food - feeder.pending > 0 ? `${formatNumber(food - feeder.pending)}개 남음` : '먹이 없음'}
           </Text>
         </Tap>
@@ -181,7 +182,7 @@ export function PetScreen() {
       {/* 다 키우면 받는 기프티콘 */}
       <View style={{ margin: space.s16, marginTop: space.s24, padding: space.cardPad, borderRadius: radius.cardLg, borderWidth: 1, borderColor: colors.line }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Emoji name="wrapped-gift" size={44} />
+          <Art name="gift" size={44} />
           <View style={{ marginLeft: space.s12, flex: 1 }}>
             <Text size="caption" color="sub">
               {growth.grown ? '다 키웠어요' : '다 키우면'}
@@ -208,7 +209,7 @@ export function PetScreen() {
 
 /** 펫 방. 펫을 누르면 쓰다듬기 하트가 뜬다 (기획서 P0-5, 보상 없음) */
 function Room({
-  emoji,
+  species,
   name,
   stage,
   stageName,
@@ -216,7 +217,7 @@ function Room({
   foodLeft,
   hunger,
 }: {
-  emoji: string;
+  species: PetSpecies;
   name: string;
   stage: number;
   stageName: string;
@@ -253,7 +254,7 @@ function Room({
       </View>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: space.s20, alignItems: 'center' }}>
         <Tap onPress={pat} accessibilityLabel={`${name} 쓰다듬기`} accessibilityRole="button">
-          {isEmojiName(emoji) ? <Emoji name={emoji} size={petEmojiSize} /> : null}
+          <PetArt species={species} size={petArtSize} />
         </Tap>
         <Animated.View
           pointerEvents="none"

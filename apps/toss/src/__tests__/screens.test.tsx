@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createMockApi, type Api } from '@dukbune/api';
 import { createMockPlatform } from '@dukbune/platform';
 import { FirstFeedScreen, FirstPointScreen, GuardianScreen, HomeScreen, PetPickScreen, RootScreen, useOnboarding } from '@dukbune/features';
+import { pressAttend } from '../testing/pressAttend';
 import { renderApp } from '../testing/renderApp';
 
 const now = new Date(2026, 11, 18, 12);
@@ -104,8 +105,8 @@ describe('홈', () => {
     setup(<RootScreen />, createMockApi({ clock: () => now, onboarded: true }));
     await screen.findByTestId('home');
     expect(screen.getAllByLabelText('출석하면 먹이 5개, 오늘도 와 줘서 고마워요').length).toBeGreaterThan(0);
-    fireEvent.press(await screen.findByLabelText('출석하기'));
-    await screen.findByText('1일째 출석했어요');
+    await pressAttend();
+    await screen.findByLabelText('출석하기, 완료');
     await waitFor(() => expect(screen.getByTestId('home-points')).toHaveTextContent('1P'));
   });
 
@@ -113,7 +114,7 @@ describe('홈', () => {
     const api = createMockApi({ clock: () => now, onboarded: true });
     setup(<HomeScreen />, api);
     await screen.findByText('더기 간식 받기 0/10');
-    fireEvent.press(screen.getByLabelText('광고 보기, 먹이 10개 받기'));
+    fireEvent.press(screen.getByTestId('home-watch-ad'));
     await screen.findByText('더기 간식 받기 1/10');
     await screen.findByText('먹이 10개를 받았어요');
     fireEvent.press(screen.getByTestId('home-feed'));

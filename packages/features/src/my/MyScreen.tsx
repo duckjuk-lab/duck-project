@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { daysTogether, formatNumber, petGrowth, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { colors, Emoji, HeaderIconButton, isEmojiName, radius, SmallPrimaryButton, space, Tap, Text } from '@dukbune/ui';
+import { Art, colors, HeaderIconButton, PetArt, radius, SmallPrimaryButton, space, Tap, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useTabs } from '../app/tabs';
@@ -31,7 +31,7 @@ export function MyScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ paddingBottom: space.s32 }} testID="my">
       <View style={{ backgroundColor: colors.bg, padding: space.s16, gap: space.s12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text size="headline2" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>
+          <Text size="headline" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>
             MY
           </Text>
           <HeaderIconButton icon="settings" label="설정" onPress={() => nav.push(routes.settings)} />
@@ -40,10 +40,10 @@ export function MyScreen() {
         <View style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.s20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
-              <Emoji name="duck" size={28} />
+              <Art name="deogi" size={32} />
             </View>
             <View style={{ marginLeft: space.s12 }}>
-              <Text size="title5" weight="heavy">
+              <Text size="subtitle" weight="heavy">
                 덕분 회원
               </Text>
               <Text size="label" color="sub" style={{ marginTop: space.s2 }}>
@@ -57,7 +57,7 @@ export function MyScreen() {
               <Text size="label" color="sub">
                 내 포인트
               </Text>
-              <Text size="title2" weight="heavy" style={{ marginTop: space.s2 }} testID="my-points">
+              <Text size="title" weight="heavy" style={{ marginTop: space.s2 }} testID="my-points">
                 {`${formatNumber(wallet.data?.points ?? 0)}P`}
               </Text>
             </View>
@@ -87,15 +87,15 @@ export function MyScreen() {
             accessibilityLabel={`우리 아이들, ${info.petName}, 덕분에에서 키우는 ${info.label}, ${growth.stage}단계`}
             style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.s20 }}
           >
-            <Text size="title5" weight="heavy">
+            <Text size="subtitle" weight="heavy">
               우리 아이들
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s12 }}>
               <View style={{ width: 52, height: 52, borderRadius: radius.tile, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
-                {isEmojiName(info.body) ? <Emoji name={info.body} size={34} /> : null}
+                <PetArt species={info.id} size={34} />
               </View>
               <View style={{ marginLeft: space.s12 }}>
-                <Text size="bodyLarge" weight="bold">
+                <Text size="body" weight="bold">
                   {info.petName}
                 </Text>
                 <Text size="caption" color="sub" style={{ marginTop: space.s2 }}>
