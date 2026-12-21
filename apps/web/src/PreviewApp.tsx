@@ -1,16 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useState } from 'react';
 import { createMockApi } from '@dukbune/api';
-import { AppProviders, createQueryClient, routes, type AppRoute, type Navigator } from '@dukbune/features';
-import { createMockPlatform, PlatformProvider } from '@dukbune/platform';
-import { colors } from '@dukbune/ui';
+import type { AppRoute } from '@dukbune/features';
+import { createMockPlatform } from '@dukbune/platform';
+import { AppShell } from './AppShell';
 import { withNetwork } from './network';
 import { baseSeed, type Scenario } from './scenarios';
-import { ModalHostContext } from './react-native-shim';
-import { screenFor, tabRoot } from './screens';
-
-const zeroInsets = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 
 /**
  * 앱 하나. 칸마다 예시 데이터(가짜 API)와 화면 쌓기가 따로라 서로 영향을 주지 않는다.
@@ -40,85 +34,5 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
     }
     return p;
   });
-  const [queryClient] = useState(() => createQueryClient());
-  const [stack, setStack] = useState<AppRoute[]>([scenario.route]);
-  const stackRef = useRef(stack);
-  stackRef.current = stack;
-
-  useEffect(() => {
-    const top = stack[stack.length - 1];
-    if (top) onRouteChange?.(top);
-  }, [stack, onRouteChange]);
-
-  const nav = useMemo<Navigator>(
-    () => ({
-      push: (r) => setStack((s) => [...s, r]),
-      reset: (r) => setStack([r]),
-      // 화면 하나만 연 칸에서 닫으면 앱의 첫 화면으로 간다
-      back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : scenario.onboarded ? [routes.root] : s)),
-      canGoBack: () => stackRef.current.length > 1,
-    }),
-    [scenario.onboarded],
-  );
-  const useNav = useMemo(() => () => nav, [nav]);
-
-  const screenAt = (route: AppRoute, i: number): ComponentType => (i === 0 && scenario.tab ? tabRoot(scenario.tab) : screenFor[route]);
-  const [roots] = useState(() => new Map<string, ComponentType>());
-  const component = (route: AppRoute, i: number) => {
-    const key = `${i}:${route}`;
-    if (!roots.has(key)) roots.set(key, screenAt(route, i));
-    return roots.get(key)!;
-  };
-
-  return (
-    <SafeAreaProvider initialMetrics={zeroInsets} style={{ flex: 1 }}>
-      <PlatformProvider platform={platform}>
-        <AppProviders api={netApi} useNavigator={useNav} queryClient={queryClient} clock={clock} sample={seed?.sample}>
-          <View style={{ flex: 1, backgroundColor: colors.surface }}>
-            <ModalHost>
-              {scenario.channel === 'toss' ? <TossNavBar canGoBack={stack.length > 1} onBack={nav.back} /> : null}
-              {stack.map((route, i) => {
-                const Screen = component(route, i);
-                // 아래 화면은 숨겨 두고 상태를 유지한다 (앱에서 뒤로 오면 그대로인 것처럼)
-                return (
-                  <View key={`${i}:${route}`} style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}>
-                    <Screen />
-                  </View>
-                );
-              })}
-            </ModalHost>
-          </View>
-        </AppProviders>
-      </PlatformProvider>
-    </SafeAreaProvider>
-  );
-}
-
-/** 토스 앱이 미니앱 위에 그리는 내비게이션 바 흉내 (모양은 대략) */
-function TossNavBar({ canGoBack, onBack }: { canGoBack: boolean; onBack: () => void }) {
-  return (
-    <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="토스 뒤로가기" onPress={onBack} disabled={!canGoBack} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: canGoBack ? 1 : 0.25 }}>
-        <Text style={{ fontSize: 22, color: colors.ink }}>‹</Text>
-      </Pressable>
-      <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.ink }}>덕분에</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 10, height: 30, gap: 12 }}>
-        <Text style={{ fontSize: 16, color: colors.ink }}>⋯</Text>
-        <Text style={{ fontSize: 14, color: colors.ink }}>✕</Text>
-      </View>
-    </View>
-  );
-}
-
-/** 시트·확인 창이 폰 틀 안에 뜨도록 화면 위에 자리를 둔다 (react-native-shim 의 Modal) */
-function ModalHost({ children }: { children: ReactNode }) {
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  return (
-    <ModalHostContext.Provider value={host}>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', minHeight: 0 }}>
-        {children}
-        <div ref={setHost} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1000 }} />
-      </div>
-    </ModalHostContext.Provider>
-  );
+  return <AppShell platform={platform} api={netApi} clock={clock} sample={seed?.sample} route={scenario.route} tab={scenario.tab} onboarded={scenario.onboarded} onRouteChange={onRouteChange} />;
 }

@@ -52,6 +52,26 @@ tool/deploy_rn_preview.sh --prod
 - 빌드 결과에 서버 주소·키(`supabase.co`·`sb_publishable`·`sb_secret`·`service_role`)가 보이면 배포를 멈춘다
 - 링크 공개 범위·내리는 법은 5장과 같다
 
+### 테스트 사이트 (개발 DB 에 붙은 앱)
+
+https://dukbune-test.vercel.app — 화면 모음과 같은 화면 코드에 **개발 DB(`duck-dev`)** 를 붙였다. 테스트 계정으로 로그인해 며칠씩 써 보는 용도.
+
+| 항목 | 내용 |
+| --- | --- |
+| 로그인 | 이메일·비밀번호. 사이트에 가입은 없다. 계정은 Supabase `duck-dev` → Authentication → Users → **Add user** 에서 만들고 **Auto Confirm User** 를 켠다 |
+| 저장되는 것 | 동의·펫·출석·퀴즈·먹이·미션 상자·애정도·관심 등록·문의 (전부 서버 RPC). 목표 상품과 연 상자 표시는 그 브라우저에만 |
+| 광고 | 가짜. 누르면 끝까지 봤는지 묻고, 봤다고 하면 서버가 먹이를 실제로 준다 |
+| 준비 중 | 룰렛·충전소·광고 포인트·기프티콘 발급 |
+| 탈퇴 | 진짜로 지운다. 계정도 사라지므로 처음부터 다시 보려면 계정을 새로 만든다 |
+
+```bash
+tool/deploy_rn_test.sh --prod
+```
+
+- 서버 주소와 공개 키는 `app/env/dev.json` 에서 읽는다. 개발 환경이 아니거나 공개 키가 아니면 멈춘다. 비밀 키는 절대 넣지 않는다
+- 화면 모음(`dukbune-preview`)에는 여전히 서버 주소·키가 들어가지 않는다
+- 로컬에서 볼 때: `BUILD_ONLY=1 tool/deploy_rn_test.sh` 뒤 `pnpm --filter @dukbune/web exec vite preview --outDir dist-test`
+
 ---
 
 ## Flutter 판

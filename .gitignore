@@ -16,6 +16,7 @@
 # RN 모노레포
 node_modules/
 dist/
+dist-test/
 coverage/
 .granite/
 .swc/
