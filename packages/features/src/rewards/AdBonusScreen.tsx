@@ -45,22 +45,24 @@ export function AdBonusScreen() {
           </PopIn>
         </View>
         <Text size="bodyLarge" weight="bold" color="primaryStrong" style={{ marginTop: space.s20 }}>
-          보너스 상자를 열었어요
+          {bonus > 0 ? '보너스 상자를 열었어요' : '광고를 다 봤어요'}
         </Text>
-        <CountUp value={bonus} begin={0}>
+        {/* 포인트 없이 먹이만 주는 설정이면 '+0P' 대신 받은 먹이를 크게 보여 준다 */}
+        <CountUp value={bonus > 0 ? bonus : adFood} begin={0}>
           {(n) => (
-            <Text size="hero" weight="heavy" leading="display" accessibilityRole="header" accessibilityLabel={`${bonus}포인트`} style={{ marginVertical: space.s6 }} testID="ad-bonus-points">
-              {`+${n}P`}
+            <Text size="hero" weight="heavy" leading="display" accessibilityRole="header" accessibilityLabel={bonus > 0 ? `${bonus}포인트` : `먹이 ${adFood}개`} style={{ marginVertical: space.s6 }} testID="ad-bonus-points">
+              {bonus > 0 ? `+${n}P` : `먹이 +${n}`}
             </Text>
           )}
         </CountUp>
-        <Text size="bodyLarge" color="sub" align="center" keepAll>{`${name} 먹이 ${adFood}개도 함께 받았어요`}</Text>
+        <Text size="bodyLarge" color="sub" align="center" keepAll>{bonus > 0 ? `${name} 먹이 ${adFood}개도 함께 받았어요` : `${name}에게 바로 줄 수 있어요`}</Text>
         <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginVertical: space.s20, paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, backgroundColor: colors.bg }}>
           <Text weight="bold" style={{ flex: 1 }}>
             오늘 본 광고
           </Text>
           <Text weight="bold">{`${watched} / ${adDailyLimit}`}</Text>
         </View>
+        {bonus > 0 ? (
         <View style={{ alignSelf: 'stretch' }}>
           <Text size="subtitle" weight="heavy" accessibilityRole="header">
             보너스 확률
@@ -70,6 +72,7 @@ export function AdBonusScreen() {
           </Text>
           <OddsTable rows={adBonusOdds} />
         </View>
+        ) : null}
       </View>
     </FlowScaffold>
   );

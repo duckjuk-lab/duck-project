@@ -3,7 +3,7 @@ import { TextInput, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import { rejectReason } from '@dukbune/api';
 import { inquiryKinds, inquiryMaxLength, inquiryReady, type InquiryKind } from '@dukbune/core';
-import { ChipTabs, FlowScaffold, PrimaryCta, SubtleButton, Text, colors, fontSize, leading, radius, showComingSoon, showToast, space } from '@dukbune/ui';
+import { ChipTabs, FlowScaffold, PrimaryCta, Text, colors, fontSize, leading, radius, showToast, space } from '@dukbune/ui';
 import { useApi } from '../app/api';
 import { useNavigator } from '../app/navigation';
 
@@ -62,9 +62,7 @@ export function InquiryScreen() {
             {error}
           </Text>
         ) : null}
-        <View style={{ marginTop: space.s12, marginBottom: space.s24 }}>
-          <SubtleButton label="스크린샷 첨부" onPress={showComingSoon} />
-        </View>
+        <View style={{ height: space.s24 }} />
       </View>
     </FlowScaffold>
   );

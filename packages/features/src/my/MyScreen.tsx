@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { expiringPoints, formatNumber, formatPoint, isExpiringSoon, notificationSummary, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { AdBannerSlot, Announce, Circle, CountUp, DashedBox, DividedRow, HeaderIconButton, Icon, PetArt, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, showComingSoon, size, space, stroke, type IconName } from '@dukbune/ui';
+import { AdBannerSlot, Announce, Badge, FitBox, Circle, CountUp, DashedBox, DividedRow, HeaderIconButton, Icon, PetArt, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, size, space, stroke, type IconName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { loadOf } from '../app/load';
 import { routes, useNavigator, type AppRoute } from '../app/navigation';
@@ -66,15 +66,14 @@ export function MyScreen() {
           </Padded>
         ) : null}
         <Padded>
-          <Tap onPress={showComingSoon} accessibilityLabel={`${name}, ${joined}`} testID="my-profile" style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s20 }}>
+          <View accessible accessibilityLabel={`${name}, ${joined}`} testID="my-profile" style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s20 }}>
             <Circle diameter={avatarCircle} color="primarySoft">
               <PetArt species={species} variant="face" size={avatarFaceSize} />
             </Circle>
             <View style={{ flex: 1, marginLeft: space.s16 }}>
               <TitleSub title={name} sub={joined} titleSize="title3" titleWeight="heavy" subSize="body" />
             </View>
-            <Icon name="chevronRight" />
-          </Tap>
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.cardPad, borderRadius: radius.cardLg, backgroundColor: colors.bg }}>
             <View style={{ flex: 1, marginRight: space.s8 }} accessible accessibilityLabel={`내 포인트 ${points === undefined ? '불러오는 중' : `${formatNumber(points)}포인트`}`}>
               <Text weight="semibold" color="sub">
@@ -82,9 +81,13 @@ export function MyScreen() {
               </Text>
               <CountUp value={points ?? 0}>
                 {(n) => (
-                  <Text size="display2" weight="heavy" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: space.s2 }} testID="my-points">
-                    {points === undefined ? '-' : formatPoint(n)}
-                  </Text>
+                  <View style={{ marginTop: space.s2 }}>
+                    <FitBox always>
+                      <Text size="display2" weight="heavy" testID="my-points">
+                        {points === undefined ? '-' : formatPoint(n)}
+                      </Text>
+                    </FitBox>
+                  </View>
                 )}
               </CountUp>
               {expiring ? (
@@ -152,16 +155,19 @@ function Pets({ species, stage, known }: { species: PetSpecies; stage: number; k
           <Icon name="chevronRight" size="sm" color="sub" />
         </Tap>
       ) : null}
-      <Tap plain onPress={showComingSoon} accessibilityLabel="함께 사는 반려동물 등록하고 맞춤 상품 받기">
+      <View accessible accessibilityLabel="함께 사는 반려동물 등록하고 맞춤 상품 받기, 준비 중">
         <DashedBox>
           <View style={{ minHeight: size.listRow, paddingHorizontal: space.s18, flexDirection: 'row', alignItems: 'center' }}>
             <Icon name="plus" size="md" color="placeholder" />
             <Text weight="semibold" color="sub" keepAll style={{ flex: 1, marginLeft: space.s8 }}>
               함께 사는 반려동물 등록하고 맞춤 상품 받기
             </Text>
+            <View style={{ alignSelf: 'center', marginLeft: space.s8 }}>
+              <Badge label="준비 중" />
+            </View>
           </View>
         </DashedBox>
-      </Tap>
+      </View>
     </View>
   );
 }
