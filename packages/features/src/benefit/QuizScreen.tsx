@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { View } from 'react-native';
-import { adDailyLimit, adFood, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
+import { adDailyLimit, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Announce, colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub } from '@dukbune/ui';
-import { useNavigator } from '../app/navigation';
+import { Announce, colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub, Icon, showToast } from '@dukbune/ui';
+import { routes, useNavigator } from '../app/navigation';
+import { useSampleStore } from '../sample/store';
 import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
 import { loadOf, LoadView } from '../app/load';
 import { useQuiz } from '../app/quiz';
@@ -29,7 +29,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const bonusAvailable = useAdAvailable(snackAdPlacement);
   const snacksUsed = useAdUsed(snackAdPlacement);
   const watchBonus = useWatchAd(snackAdPlacement);
-  const [notice, setNotice] = useState<string | null>(null);
+  const store = useSampleStore();
   const { state } = quiz;
   const q = quiz.question.data;
   const title = kind === 'daily' ? '오늘의 퀴즈' : '브랜드 퀴즈';
@@ -47,7 +47,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     return (
       <FlowScaffold title={title} leading="close" onLeading={close} bottom={<PrimaryCta label="닫기" onPress={close} />}>
         <View style={{ padding: space.s20 }}>
-          <TitleSub title="오늘은 문제가 없어요" sub="잠시 뒤 다시 열어 주세요" titleSize="subtitle" titleWeight="bold" subSize="label" />
+          <TitleSub title="오늘은 문제가 없어요" sub="잠시 뒤 다시 열어 주세요" titleSize="title5" titleWeight="heavy" subSize="label" />
         </View>
       </FlowScaffold>
     );
@@ -69,12 +69,12 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const takeBonus = () =>
     watchBonus.mutate(undefined, {
       onSuccess: (r) => {
-        if (r.kind === 'rewarded') {
-          setNotice(`먹이 ${r.food}개를 더 받았어요`);
-          void quiz.bonusTaken();
-        } else setNotice(adMissMessage(r.reason));
+        if (r.kind !== 'rewarded') return showToast(adMissMessage(r.reason));
+        void quiz.bonusTaken();
+        store.setState({ lastAdBonus: r.pointsPending });
+        nav.push(routes.adBonus);
       },
-      onError: (e) => setNotice(adErrorMessage(e)),
+      onError: (e) => showToast(adErrorMessage(e)),
     });
   const showBonus = offersQuizBonus(state) && bonusAvailable && snacksUsed < adDailyLimit;
 
@@ -83,14 +83,16 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
 
   const bottom = showBonus ? (
     <View>
-      <PrimaryCta label={`광고 보고 먹이 ${adFood}개 더 받기`} testID="quiz-bonus" onPress={watchBonus.isPending ? undefined : takeBonus} />
-      <SubtleButton label="닫기" onPress={close} />
+      <PrimaryCta label="광고 보고 보너스 받기" caption="1~10P 더, 확률 공개" fontSize="title5" testID="quiz-bonus" onPress={watchBonus.isPending ? null : takeBonus} />
+      <View style={{ height: space.s10 }} />
+      <SubtleButton label="다음에 할게요" onPress={close} />
     </View>
   ) : state.doneElsewhere || showAnswer ? (
-    <PrimaryCta label="확인" testID="quiz-close" onPress={close} />
+    <PrimaryCta label="확인" fontSize="title5" testID="quiz-close" onPress={close} />
   ) : answered && canRetryQuiz(state) && adsAvailable ? (
     <View>
-      <PrimaryCta label="광고 보고 다시 풀기" testID="quiz-retry" onPress={() => void retry()} />
+      <PrimaryCta label="광고 보고 다시 풀기" fontSize="title5" testID="quiz-retry" onPress={() => void retry()} />
+      <View style={{ height: space.s10 }} />
       <SubtleButton label="정답 볼게요" onPress={reveal} />
     </View>
   ) : answered && canRetryQuiz(state) ? (
@@ -103,10 +105,10 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
         <Text size="label" weight="bold" color="sub">
           {kind === 'brand' ? `${q.category} · 광고` : q.category}
         </Text>
-        <Text size="headline" weight="bold" leading="tight" style={{ marginTop: space.s8 }} accessibilityRole="header">
+        <Text size="headline2" weight="heavy" leading="tight" style={{ marginTop: space.s6 }} accessibilityRole="header">
           {q.question}
         </Text>
-        <View style={{ marginTop: space.s28, gap: space.s10 }}>
+        <View style={{ marginTop: space.s22, gap: space.s10 }}>
           {q.options.map((label, i) => {
             const isAnswer = showAnswer && i === state.answerIndex;
             const wrongPick = answered && i === state.selected && !correct;
@@ -133,22 +135,22 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
           </Text>
         ) : null}
         {state.doneElsewhere ? (
-          <View style={{ marginTop: space.s20, padding: space.s20, borderRadius: radius.card, backgroundColor: colors.bg }}>
-            <TitleSub title="오늘 퀴즈는 이미 풀었어요" sub="내일 새 문제가 열려요" titleSize="subtitle" titleWeight="bold" subSize="label" />
+          <View style={{ marginTop: space.s20, padding: space.s18, borderRadius: radius.cardSm, backgroundColor: colors.bg }}>
+            <TitleSub title="오늘 퀴즈는 이미 풀었어요" sub="내일 새 문제가 열려요" titleSize="title5" titleWeight="heavy" subSize="label" />
           </View>
         ) : answered ? (
-          <View style={{ marginTop: space.s20, padding: space.s20, borderRadius: radius.card, backgroundColor: correct ? colors.primaryTint : colors.bg }} accessibilityLiveRegion="polite">
+          <View style={{ marginTop: space.s20, padding: space.s18, borderRadius: radius.cardSm, backgroundColor: correct ? colors.primaryTint : colors.bg }} accessibilityLiveRegion="polite">
             <Announce text={`${resultTitle}. ${resultSub}`} />
             <TitleSub
               title={resultTitle}
               sub={resultSub}
-              titleSize="subtitle"
-              titleWeight="bold"
+              titleSize="title5"
+              titleWeight="heavy"
               subSize="label"
               gap={6}
             />
             {showAnswer && q.source ? (
-              <Text size="caption" color="sub" style={{ marginTop: space.s10 }}>
+              <Text size="caption2" color="sub" style={{ marginTop: space.s6 }}>
                 {`출처: ${q.source}`}
               </Text>
             ) : null}
@@ -161,22 +163,20 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
             accessibilityLabel="이 퀴즈 유익했어요"
             testID="quiz-helpful"
             hitSlop={12}
-            style={{ alignSelf: 'center', marginTop: space.s16, paddingHorizontal: space.s14, minHeight: helpfulHeight, paddingVertical: space.s6, borderRadius: radius.pill, borderWidth: 1, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
+            style={{ alignSelf: 'flex-start', marginTop: space.s12, paddingHorizontal: space.s14, minHeight: helpfulHeight, borderRadius: radius.pill, backgroundColor: state.helpful ? colors.primaryTint : colors.surface, borderWidth: 1, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
           >
-            <Text size="label" weight="bold" color={state.helpful ? 'primary' : 'sub'}>
+            <Text size="label" weight="bold" color={state.helpful ? 'primaryStrong' : 'sub'}>
               {state.helpful ? '유익했다고 남겼어요' : '이 퀴즈 유익했어요'}
             </Text>
           </Tap>
-        ) : null}
-        {notice ? (
-          <Text size="label" weight="semibold" color="sub" align="center" style={{ marginTop: space.s12 }} announce="show">
-            {notice}
-          </Text>
         ) : null}
       </View>
     </FlowScaffold>
   );
 }
+
+/** 브랜드 퀴즈 (주소에 값을 넘기지 않으려고 화면을 따로 둔다) */
+export const BrandQuizScreen = () => <QuizScreen kind="brand" />;
 
 function QuizOption({ index, label, mark, onPress }: { index: number; label: string; mark: 'right' | 'wrong' | 'none'; onPress?: () => void }) {
   const border = mark === 'right' ? colors.success : mark === 'wrong' ? colors.wrong : colors.border;
@@ -188,7 +188,7 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
       testID={`quiz-option-${index}`}
       style={{
         minHeight: optionHeight,
-        borderRadius: radius.tile,
+        borderRadius: radius.button,
         borderWidth: mark === 'none' ? 1 : stroke.selected,
         borderColor: border,
         backgroundColor: bg,
@@ -199,11 +199,15 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
       }}
     >
       <View style={{ width: markSize, height: markSize, borderRadius: radius.pill, backgroundColor: mark === 'none' ? colors.bg : border, alignItems: 'center', justifyContent: 'center' }}>
-        <Text size="caption" weight="bold" color={mark === 'none' ? 'ink' : 'onFill'} compact>
-          {String(index + 1)}
-        </Text>
+        {mark === 'none' ? (
+          <Text size="caption" weight="heavy" compact>
+            {String(index + 1)}
+          </Text>
+        ) : (
+          <Icon name={mark === 'right' ? 'check' : 'close'} size={mark === 'right' ? 16 : 14} color="onFill" strokeWidth="heavy" />
+        )}
       </View>
-      <Text size="subtitle" weight="bold" color={mark === 'right' ? 'rightText' : mark === 'wrong' ? 'wrongText' : 'ink'} style={{ marginLeft: space.s12, flex: 1 }}>
+      <Text size="subtitle" weight={mark === 'right' ? 'heavy' : mark === 'wrong' ? 'bold' : 'regular'} keepAll color={mark === 'right' ? 'rightText' : mark === 'wrong' ? 'wrongText' : 'ink'} style={{ marginLeft: space.s12, flex: 1 }}>
         {label}
       </Text>
     </Tap>

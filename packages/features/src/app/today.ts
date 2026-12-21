@@ -2,76 +2,55 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, rejectReason } from '@dukbune/api';
 import {
-  canOpenTodayBox,
-  decodeOpenedBoxes,
-  earnedBoxes,
   emptyPetNewsLog,
   mealsFedToday,
-  missionBoxStorageKey,
-  openedBoxes,
   petNewsCandidates,
   pickPetNews,
   quizDone,
   recordPetNews,
-  todayTasks,
-  type BoxSource,
   type PetNewsLog,
   type PetSpecies,
 } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { useApi, useClock } from './api';
 import { useQuiz } from './quiz';
-import { useAdAvailable, useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from './server';
+import { snackAdPlacement, useAdAvailable, useAdUsed, useAttendance, usePet, useWallet } from './server';
 
-/** 미션 상자 광고 자리 (20261229000001_mission_box_placement.sql). 간식 광고와 따로 센다 */
-export const missionBoxPlacement = 'mission_box';
+/** 오늘 할 일 4번째 칸: 광고 이만큼 보기 */
+export const todayAdGoal = 3;
+
+export interface TodayTask {
+  id: 'attend' | 'meal' | 'quiz' | 'ads';
+  title: string;
+  done: boolean;
+  current?: number;
+  goal?: number;
+}
 
 /**
- * 오늘 할 일 4칸 · 미션 상자 · 오늘 상자. Flutter: features/today, rewards/application/mission_box.dart
- * - 미션(출석·밥 시간·퀴즈)을 하면 상자가 생기고, 보상형 광고 1번을 보면 열린다. 몇 개 열었는지는 서버가 센다.
- * - 어느 상자를 열었는지는 기기에 하루 단위로 둔다 (퀴즈 화면 상태와 같은 방식).
- * - 상자 보상은 먹이만 (미니앱 광고 정책 ①). 오늘 상자는 claim_food('today_box') 먹이 5개.
+ * 오늘 할 일 4칸과 오늘 상자. Flutter: features/today
+ * 다 하면 오늘 상자를 연다: claim_food('today_box') 먹이 5개 (하루 한 번은 서버가 지킨다).
  */
 export function useToday() {
   const clock = useClock();
-  const now = clock();
-  const { storage } = usePlatform();
   const api = useApi();
   const qc = useQueryClient();
   const attendance = useAttendance();
   const wallet = useWallet();
   const quiz = useQuiz('daily');
-  const boxesAvailable = useAdAvailable(missionBoxPlacement);
-  const serverOpened = useAdUsed(missionBoxPlacement);
-  const watchAd = useWatchAd(missionBoxPlacement);
+  const adsWatched = useAdUsed(snackAdPlacement);
+  const adsAvailable = useAdAvailable(snackAdPlacement);
 
-  const key = missionBoxStorageKey(now);
-  const storedKey = ['today', 'boxes', key] as const;
-  const stored = useQuery({ queryKey: storedKey, queryFn: async () => decodeOpenedBoxes(await storage.getItem(key)), staleTime: Infinity });
-
-  const progress = {
-    attendedToday: attendance.state.attendedToday,
-    mealsToday: mealsFedToday(wallet.data?.feedTimesToday ?? [], now),
-    quizDone: quizDone(quiz.state),
-  };
-  const earned = earnedBoxes(progress);
-  const opened = openedBoxes(earned, stored.data ?? new Set(), serverOpened);
-  const unopened = earned.filter((b) => !opened.has(b));
-  const tasks = todayTasks(progress, opened.size, boxesAvailable);
+  const allTasks: TodayTask[] = [
+    { id: 'attend', title: '출석하기', done: attendance.state.attendedToday },
+    { id: 'meal', title: '밥 시간에 먹이 주기', done: mealsFedToday(wallet.data?.feedTimesToday ?? [], clock()).size > 0 },
+    { id: 'quiz', title: '오늘의 퀴즈 풀기', done: quizDone(quiz.state) },
+    { id: 'ads', title: `광고 ${todayAdGoal}번 보기`, done: adsWatched >= todayAdGoal, current: Math.min(adsWatched, todayAdGoal), goal: todayAdGoal },
+  ];
+  // 광고를 낼 수 없으면 할 수 없는 칸이라 빼고 센다 (안 그러면 오늘 상자를 열 수 없다)
+  const tasks = adsAvailable ? allTasks : allTasks.filter((t) => t.id !== 'ads' || t.done);
+  const done = tasks.filter((t) => t.done).length;
   const todayBoxOpened = wallet.data?.todayBoxOpened ?? false;
-
-  /** 상자 하나 열기: 광고를 끝까지 보면 연 것으로 적는다. 먹이는 서버가 광고 보상으로 준다 */
-  const openBox = useMutation({
-    mutationFn: async (source: BoxSource) => {
-      const r = await watchAd.mutateAsync();
-      if (r.kind === 'rewarded') {
-        const next = new Set(opened).add(source);
-        qc.setQueryData(storedKey, next);
-        await storage.setItem(key, JSON.stringify([...next]));
-      }
-      return r;
-    },
-  });
 
   const openTodayBox = useMutation({
     mutationFn: async () => {
@@ -85,18 +64,7 @@ export function useToday() {
     onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.wallet }),
   });
 
-  return {
-    tasks,
-    done: tasks.filter((t) => t.done).length,
-    earned,
-    opened,
-    unopened,
-    boxesAvailable,
-    todayBoxOpened,
-    canOpenTodayBox: canOpenTodayBox(tasks, todayBoxOpened),
-    openBox,
-    openTodayBox,
-  };
+  return { tasks, done, todayBoxOpened, canOpenTodayBox: done === tasks.length && !todayBoxOpened, openTodayBox };
 }
 
 const petNewsKey = 'petNewsLog';

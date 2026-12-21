@@ -13,7 +13,7 @@ export function BirthYearSheet({ visible, selected, onPick, onClose }: { visible
   const years = birthYearChoices(clock());
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <Text size="title" weight="bold" accessibilityRole="header" keepAll>
+      <Text size="title3" weight="heavy" accessibilityRole="header" keepAll>
         출생연도를 골라 주세요
       </Text>
       <Text size="label" color="sub" style={{ marginTop: space.s6 }} keepAll>

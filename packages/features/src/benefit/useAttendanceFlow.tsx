@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { addDays, canProtectStreak, startOfDay, streakProtectEveryDays, streakProtectMinDays } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Art, PrimaryCta, Sheet, space, SubtleButton, Text } from '@dukbune/ui';
+import { Emoji, PrimaryCta, Sheet, showToast, space, SubtleButton, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useAdAvailable, useAttendance, useCheckIn } from '../app/server';
@@ -25,7 +25,6 @@ export function useAttendanceFlow() {
   const checkIn = useCheckIn();
   const adsAvailable = useAdAvailable(protectPlacement);
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   /** 지키기 광고를 봤는데 출석을 못 남겼으면, 다시 누를 때 광고를 또 보지 않는다 */
   const adWatched = useRef(false);
 
@@ -35,17 +34,18 @@ export function useAttendanceFlow() {
         adWatched.current = false;
         nav.push(routes.attendance);
       },
-      onError: () => setError('출석을 남기지 못했어요. 잠시 뒤 다시 눌러 주세요'),
+      onError: () => showToast('출석을 남기지 못했어요. 잠시 뒤 다시 눌러 주세요'),
     });
 
-  const start = () => {
+  const start = async () => {
     // 서버 기록을 받기 전에는 끊긴 연속을 몰라 지키기를 묻지 못하므로 기다린다
     if (!attendance.isSuccess || state.attendedToday || checkIn.isPending) return;
-    setError(null);
-    // 광고를 낼 수 없으면(토스 500명 전 등) 지키기를 묻지 않고 새로 시작한다
-    if (adWatched.current && state.brokenStreak > 0) send(true);
-    else if (state.brokenStreak === 0 || !adsAvailable) send(false);
-    else setAsking(true);
+    if (state.brokenStreak === 0) return send(false);
+    if (adWatched.current) return send(true);
+    // 광고를 낼 수 없으면(토스 500명 전 등) 지키기를 묻지 않고 새로 시작한다.
+    // 아직 확인 중이면 답을 기다린다 (묻지도 않고 연속을 잃지 않게)
+    if (adsAvailable || (await platform.ads.isAvailable(protectPlacement).catch(() => true))) setAsking(true);
+    else send(false);
   };
 
   const choose = async (protect: boolean) => {
@@ -72,9 +72,9 @@ export function useAttendanceFlow() {
   const sheet = (
     <Sheet visible={asking} onClose={() => setAsking(false)}>
       <View style={{ alignItems: 'center' }}>
-        <Art name="calendar" size={64} />
+        <Emoji name="spiral-calendar" size={64} />
       </View>
-      <Text size="title" weight="bold" leading="tight" accessibilityRole="header" style={{ marginTop: space.s16 }}>
+      <Text size="title3" weight="heavy" leading="tight" accessibilityRole="header" style={{ marginTop: space.s16 }}>
         {title}
       </Text>
       <Text color="sub" leading="normal" keepAll style={{ marginTop: space.s8 }}>
@@ -93,5 +93,5 @@ export function useAttendanceFlow() {
     </Sheet>
   );
 
-  return { start, sheet, ready: attendance.isSuccess, pending: checkIn.isPending, error };
+  return { start: () => void start(), sheet, ready: attendance.isSuccess, pending: checkIn.isPending };
 }

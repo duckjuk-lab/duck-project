@@ -1,6 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { usePlatform } from '@dukbune/platform';
+import { useSample, useSampleStore } from '../sample/store';
+import { routes, useNavigator } from './navigation';
 import { colors, TabBar } from '@dukbune/ui';
 
 export type TabId = 'home' | 'benefit' | 'pet' | 'my';
@@ -19,6 +21,18 @@ export function useTabs() {
   return useContext(TabsContext);
 }
 
+/** 어느 화면에서든 그 탭으로. 위에 쌓인 화면이면 다 닫고 간다 */
+export function useGoTab(): (id: TabId) => void {
+  const inTabs = useTabs();
+  const nav = useNavigator();
+  const sample = useSampleStore();
+  return (id) => {
+    if (inTabs) return inTabs.select(id);
+    sample.setState({ pendingTab: id });
+    nav.reset(routes.root);
+  };
+}
+
 /**
  * 하단 탭: 홈 / 혜택 / 펫 / MY. Flutter: app/shell.dart
  * 탭은 한 화면 안에서 바꾼다 (라우트 이동이 아니라서 뒤로 가기가 쌓이지 않는다). 한 번 연 탭은 상태를 유지한다.
@@ -27,6 +41,14 @@ export function MainTabs({ screens, initial = 'home' }: { screens: Record<TabId,
   const [current, setCurrent] = useState<TabId>(initial);
   const [opened, setOpened] = useState<ReadonlySet<TabId>>(new Set([initial]));
   const { capabilities } = usePlatform();
+  const sample = useSampleStore();
+  const pending = useSample((s) => s.pendingTab);
+  useEffect(() => {
+    if (!pending) return;
+    sample.setState({ pendingTab: null });
+    setCurrent(pending);
+    setOpened((o) => new Set([...o, pending]));
+  }, [pending, sample]);
   const select = (id: TabId) => {
     setCurrent(id);
     setOpened((o) => (o.has(id) ? o : new Set([...o, id])));

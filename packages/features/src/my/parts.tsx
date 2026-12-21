@@ -1,73 +1,62 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Art, colors, Icon, space, Tap, TapOrView, Text, type ArtName } from '@dukbune/ui';
+import { Icon, TapOrView, Text, Tap, colors, space, type ColorName } from '@dukbune/ui';
 
-/** 설정·MY 메뉴 한 줄: 제목 · (값) · 화살표. art 를 주면 카드 안에 두는 줄(그림 + 좌우 여백 없음)이 된다 */
-export function MenuRow({ art, title, value, onPress, danger, testID }: { art?: ArtName; title: string; value?: string; onPress?: () => void; danger?: boolean; testID?: string }) {
+/** 설정 목록 한 줄: 제목 · (값) · 화살표. Flutter: SettingsRow */
+export function SettingsRow({ title, value, onPress, testID }: { title: string; value?: string; onPress?: () => void; testID?: string }) {
   return (
-    <TapOrView
-      onPress={onPress}
-      testID={testID}
-      accessibilityLabel={value ? `${title}, ${value}` : title}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: art ? 0 : space.s20, minHeight: 56 }}
-    >
-      {art ? (
-        <View style={{ marginRight: space.s12 }}>
-          <Art name={art} size={28} />
-        </View>
-      ) : null}
-      <Text size="body" weight="semibold" color={danger ? 'sub' : 'ink'} style={{ flex: 1 }}>
+    <TapOrView onPress={onPress} testID={testID} accessibilityLabel={value ? `${title}, ${value}` : title} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
+      <Text size="subtitle" keepAll style={{ flex: 1 }}>
         {title}
       </Text>
       {value ? (
-        <Text size="label" color="sub" style={{ marginRight: space.s6 }}>
+        <Text size="label" color="sub">
           {value}
         </Text>
       ) : null}
-      {onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
+      {onPress ? (
+        <View style={{ marginLeft: space.s4 }}>
+          <Icon name="chevronRight" size="sm" color="chevron" />
+        </View>
+      ) : null}
     </TapOrView>
   );
 }
 
 export function GroupTitle({ children }: { children: string }) {
   return (
-    <Text size="label" weight="bold" color="sub" accessibilityRole="header" style={{ paddingHorizontal: space.s20, paddingTop: space.s24, paddingBottom: space.s8 }}>
+    <Text size="label" weight="bold" color="sub" accessibilityRole="header" style={{ paddingTop: space.s24, paddingBottom: space.s4 }}>
       {children}
     </Text>
   );
 }
 
-export function GroupGap() {
-  return <View style={{ height: space.s8, backgroundColor: colors.bg, marginTop: space.s12 }} />;
-}
-
-/** 눌러서 펼치는 항목 (공지·자주 묻는 질문·약관) */
-export function Expandable({ title, meta, children, testID }: { title: string; meta?: string; children: ReactNode; testID?: string }) {
+/** 눌러서 펼치는 항목 (공지·자주 묻는 질문). above: 제목 위 작은 글, below: 제목 아래 날짜 */
+export function Expandable({ title, above, below, aboveColor = 'primaryStrong', children, testID }: { title: string; above?: string; below?: string; aboveColor?: ColorName; children: ReactNode; testID?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line }}>
-      <Tap
-        onPress={() => setOpen((o) => !o)}
-        testID={testID}
-        accessibilityLabel={meta ? `${title}, ${meta.replace(' · ', ', ')}` : title}
-        expanded={open}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, paddingVertical: space.s16 }}
-      >
+      <Tap onPress={() => setOpen((o) => !o)} testID={testID} accessibilityLabel={[above, title, below].filter(Boolean).join(', ')} expanded={open} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
         <View style={{ flex: 1 }}>
-          {meta ? (
-            <Text size="caption" weight="bold" color="sub" style={{ marginBottom: space.s4 }}>
-              {meta}
+          {above ? (
+            <Text size="caption" weight="bold" color={aboveColor} style={{ marginBottom: space.s2 }}>
+              {above}
             </Text>
           ) : null}
-          <Text size="body" weight="bold">
+          <Text size="subtitle" weight="semibold" keepAll>
             {title}
           </Text>
+          {below ? (
+            <Text size="caption" color="sub" style={{ marginTop: space.s4 }}>
+              {below}
+            </Text>
+          ) : null}
         </View>
-        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
           <Icon name="chevronRight" size="sm" color="chevron" />
         </View>
       </Tap>
-      {open ? <View style={{ paddingHorizontal: space.s20, paddingBottom: space.s20 }}>{children}</View> : null}
+      {open ? <View style={{ paddingBottom: space.s18 }}>{children}</View> : null}
     </View>
   );
 }

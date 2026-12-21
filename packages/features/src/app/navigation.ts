@@ -7,6 +7,9 @@ import { createContext, useContext } from 'react';
 export const routes = {
   /** 처음 화면: 온보딩을 마쳤으면 홈, 아니면 약관 */
   root: '/',
+  /** 소셜 로그인 (단독 앱만. 토스는 토스 로그인) */
+  login: '/login',
+  agree: '/onboarding/terms',
   guardian: '/onboarding/guardian',
   petPick: '/onboarding/pet-pick',
   firstFeed: '/onboarding/first-feed',
@@ -14,13 +17,26 @@ export const routes = {
   notifyAsk: '/onboarding/notify-ask',
   pet: '/pet',
   quiz: '/quiz',
+  brandQuiz: '/quiz/brand',
   /** 출석 뒤 보상 화면 */
   attendance: '/attendance',
+  adBonus: '/ad-bonus',
+  roulette: '/roulette',
+  odds: '/odds',
+  interstitial: '/ad/interstitial',
+  pointStation: '/point-station',
+  petStageUp: '/pet/stage-up',
+  petGrown: '/pet/grown',
+  products: '/products',
+  exchange: '/exchange',
+  coupon: '/coupon',
+  coupons: '/coupons',
   points: '/points',
   inbox: '/inbox',
   settings: '/settings',
   notices: '/notices',
   terms: '/terms',
+  termsDetail: '/terms/detail',
   /** 알림 설정 (기기 알림을 쓰는 앱만) */
   notificationSettings: '/notification-settings',
   licenses: '/licenses',
