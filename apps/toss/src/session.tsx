@@ -5,6 +5,8 @@ import { usePlatform } from '@dukbune/platform';
 import { Emoji, colors, PrimaryCta, space, Text } from '@dukbune/ui';
 import { TossLoginError } from './adapters/auth';
 
+const logoEmojiSize = 72;
+
 type State = { kind: 'checking' } | { kind: 'intro'; message: string | null } | { kind: 'signing_in' } | { kind: 'ready' };
 
 /** 인트로에서 보여 줄 서비스 소개 (토스 검수: 토스 로그인 전에 어떤 서비스인지 설명한다) */
@@ -57,7 +59,7 @@ export function TossSessionGate({ client, children }: PropsWithChildren<{ client
   return (
     <View style={{ flex: 1, padding: space.s20, backgroundColor: colors.surface }} testID="toss-intro">
       <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Emoji name="baby-chick" size={72} />
+        <Emoji name="baby-chick" size={logoEmojiSize} />
         <Text size="headline1" weight="heavy" accessibilityRole="header" style={{ marginTop: space.s16 }}>
           덕분에
         </Text>

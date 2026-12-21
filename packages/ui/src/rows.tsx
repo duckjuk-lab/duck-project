@@ -7,6 +7,9 @@ import { Tap } from './Tap';
 import { Text } from './Text';
 import { colors, radius, size, space, stroke, type ColorName, type FontSize, type Weight } from './tokens';
 
+const emptyCircle = 96;
+const emptyEmojiSize = 60;
+
 /** 제목 + 보조 글씨 두 줄 */
 export function TitleSub({
   title,
@@ -40,7 +43,7 @@ export function TitleSub({
 
 /** 아래 구분선이 있는 목록 행 */
 export function DividedRow({ children, onPress, showDivider = true, paddingVertical = space.s14, accessibilityLabel }: { children: ReactNode; onPress?: () => void; showDivider?: boolean; paddingVertical?: number; accessibilityLabel?: string }) {
-  const style = { paddingVertical, borderBottomWidth: showDivider ? 1 : 0, borderBottomColor: colors.line };
+  const style = { paddingVertical, borderBottomWidth: showDivider ? stroke.line : 0, borderBottomColor: colors.line };
   // 누를 수 없는 줄은 버튼으로 감싸지 않는다. 웹은 꺼진 <button> 안의 버튼(줄 끝 '열기' 등)도 눌리지 않는다
   if (!onPress) {
     return (
@@ -146,7 +149,7 @@ export function ChipTabs<T extends string>({ items, value, onChange, paddingHori
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: on ? colors.ink : colors.surface,
-                borderWidth: 1,
+                borderWidth: stroke.line,
                 borderColor: on ? colors.ink : colors.border,
               }}
             >
@@ -165,7 +168,7 @@ export function ChipTabs<T extends string>({ items, value, onChange, paddingHori
 export function EmptyState({ emoji, title, message, actionLabel, onAction, actionTestID }: { emoji: EmojiName; title: string; message?: string; actionLabel?: string; onAction?: () => void; actionTestID?: string }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: space.s48, paddingHorizontal: space.s32 }}>
-      <EmojiCircle name={emoji} color="bg" circleSize={96} emojiSize={60} />
+      <EmojiCircle name={emoji} color="bg" circleSize={emptyCircle} emojiSize={emptyEmojiSize} />
       <Text size="title5" weight="heavy" align="center" keepAll style={{ marginTop: space.s20 }}>
         {title}
       </Text>

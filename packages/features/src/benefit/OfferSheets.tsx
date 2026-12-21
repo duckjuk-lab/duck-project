@@ -1,19 +1,25 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { formatNumber } from '@dukbune/core';
-import { Badge, ConfirmSheet, DividedRow, EmojiTile, MascotBubble, PrimaryCta, Sheet, SubtleButton, Text, colors, radius, showComingSoon, showToast, space } from '@dukbune/ui';
+import { formatPoint } from '@dukbune/core';
+import { Badge, ConfirmSheet, DividedRow, EmojiTile, MascotBubble, PrimaryCta, Sheet, SubtleButton, Text, colors, radius, showComingSoon, showToast, size, space } from '@dukbune/ui';
 import { useApi, useClock } from '../app/api';
 import { offerKinds, offerStatuses, participationOf, type Offer, type Participation } from '../sample/offers';
 import { useSample, useSampleActions } from '../sample/store';
 
+const rowTileSize = 64;
+const rowEmojiSize = 40;
+const detailEmojiSize = 44;
+const stepNumberSize = 22;
+const factLabelWidth = 84;
+
 /** 포인트 충전소 한 줄 (혜택 탭·충전소 화면). Flutter: benefit/presentation/offer_row.dart */
 export function OfferRow({ offer, onPress, showDivider = true }: { offer: Offer; onPress: () => void; showDivider?: boolean }) {
   const status = useSample((s) => participationOf(s.participations, offer.id)?.status);
-  const points = `+${formatNumber(offer.points)}P`;
+  const points = `+${formatPoint(offer.points)}`;
   return (
     <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={`광고, ${offer.title}, ${offer.hint}, ${points}${status ? `, ${offerStatuses[status]}` : `, 약 ${offer.minutesLabel}`}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <EmojiTile name={offer.emoji} color={offer.tile} tileSize={64} emojiSize={40} tileRadius={radius.tile} />
+        <EmojiTile name={offer.emoji} color={offer.tile} tileSize={rowTileSize} emojiSize={rowEmojiSize} tileRadius={radius.tile} />
         <View style={{ flex: 1, marginLeft: space.s16 }}>
           {/* 광고주 미션이라 광고임을 밝힌다 */}
           <Text size="label" color="sub">{`광고 · ${offer.hint}`}</Text>
@@ -83,11 +89,11 @@ export function OfferDetailSheet({ offer, onClose }: { offer: Offer | null; onCl
 }
 
 function Detail({ offer, joined, onJoin }: { offer: Offer; joined?: Participation; onJoin: () => void }) {
-  const points = `${formatNumber(offer.points)}P`;
+  const points = formatPoint(offer.points);
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <EmojiTile name={offer.emoji} color={offer.tile} tileSize={72} emojiSize={44} tileRadius={radius.tile} />
+        <EmojiTile name={offer.emoji} color={offer.tile} tileSize={size.listThumb} emojiSize={detailEmojiSize} tileRadius={radius.tile} />
         <View style={{ flex: 1, marginLeft: space.s16 }}>
           <Text size="label" color="sub">{`광고 · ${offerKinds[offer.kind]}`}</Text>
           <Text size="title3" weight="heavy" leading="tight" keepAll accessibilityRole="header" style={{ marginTop: space.s2 }}>
@@ -110,7 +116,7 @@ function Detail({ offer, joined, onJoin }: { offer: Offer; joined?: Participatio
       </Text>
       {offer.steps.map((step, i) => (
         <View key={step} style={{ flexDirection: 'row', marginBottom: space.s10 }}>
-          <View style={{ width: 22, height: 22, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: stepNumberSize, height: stepNumberSize, borderRadius: radius.pill, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Text size="caption2" weight="heavy" color="onFill" compact>
               {i + 1}
             </Text>
@@ -139,7 +145,7 @@ function Detail({ offer, joined, onJoin }: { offer: Offer; joined?: Participatio
 function InfoLine({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flexDirection: 'row' }}>
-      <Text size="label" color="sub" style={{ width: 84 }}>
+      <Text size="label" color="sub" style={{ width: factLabelWidth }}>
         {label}
       </Text>
       <Text size="label" weight="semibold" keepAll style={{ flex: 1 }}>

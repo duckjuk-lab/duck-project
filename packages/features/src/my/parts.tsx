@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { Icon, TapOrView, Text, Tap, colors, space, type ColorName } from '@dukbune/ui';
+import { Icon, TapOrView, Text, Tap, colors, space, stroke, type ColorName } from '@dukbune/ui';
 
 /** 설정 목록 한 줄: 제목 · (값) · 화살표. Flutter: SettingsRow */
 export function SettingsRow({ title, value, onPress, testID }: { title: string; value?: string; onPress?: () => void; testID?: string }) {
@@ -35,7 +35,7 @@ export function GroupTitle({ children }: { children: string }) {
 export function Expandable({ title, above, below, aboveColor = 'primaryStrong', children, testID }: { title: string; above?: string; below?: string; aboveColor?: ColorName; children: ReactNode; testID?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.line }}>
+    <View style={{ borderBottomWidth: stroke.line, borderBottomColor: colors.line }}>
       <Tap onPress={() => setOpen((o) => !o)} testID={testID} accessibilityLabel={[above, title, below].filter(Boolean).join(', ')} expanded={open} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
         <View style={{ flex: 1 }}>
           {above ? (

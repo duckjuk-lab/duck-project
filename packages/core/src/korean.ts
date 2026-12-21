@@ -34,6 +34,11 @@ export function formatNumber(n: number): string {
   return Math.trunc(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+/** 1200 → '1,200P' */
+export function formatPoint(n: number): string {
+  return `${formatNumber(n)}P`;
+}
+
 /**
  * 한국어 줄바꿈을 낱말 단위로. 글자 사이에 줄바꿈 금지 문자(U+2060)를 넣어
  * 낱말 중간에서 끊기지 않고 띄어쓰기에서만 줄을 바꾼다 (RN Android 에는 word-break: keep-all 이 없다).

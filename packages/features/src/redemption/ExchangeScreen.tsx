@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { deliveryBusinessDays, formatNumber, josa } from '@dukbune/core';
-import { ConfirmSheet, EmojiTile, FlowScaffold, Icon, PrimaryCta, SmallPrimaryButton, SubtleButton, Tap, Text, TitleSub, colors, radius, showComingSoon, showToast, size, space, type ColorName } from '@dukbune/ui';
+import { deliveryBusinessDays, formatPoint, josa } from '@dukbune/core';
+import { ConfirmSheet, EmojiTile, FlowScaffold, Icon, PrimaryCta, SmallPrimaryButton, SubtleButton, Tap, Text, TitleSub, colors, radius, showComingSoon, showToast, size, space, stroke, type ColorName } from '@dukbune/ui';
 import { useApi, useClock } from '../app/api';
+import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
 import { useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
@@ -10,6 +11,10 @@ import { OfferDetailSheet, OfferRow } from '../benefit/OfferSheets';
 import { productById } from '../sample/catalog';
 import { offerToCover, sampleOffers, type Offer } from '../sample/offers';
 import { useSample, useSampleActions } from '../sample/store';
+
+const productTileSize = 88;
+const productEmojiSize = 56;
+const sheetEmojiSize = 46;
 
 /** 포인트로 상품 교환. Flutter: redemption/presentation/exchange_screen.dart */
 export function ExchangeScreen() {
@@ -23,8 +28,9 @@ export function ExchangeScreen() {
   const gate = useSample((s) => s.gate);
   const isGoal = useSample((s) => s.goalProductId) === product.id;
   const [asking, setAsking] = useState(false);
+  const haptic = useRewardHaptic();
   const [busy, setBusy] = useState(false);
-  const price = `${formatNumber(product.price)}P`;
+  const price = formatPoint(product.price);
   const after = points - product.price;
   const enough = after >= 0;
   const needAds = enough && gate.gate === 'needAds' ? gate.adsNeeded : 0;
@@ -38,6 +44,7 @@ export function ExchangeScreen() {
     try {
       await api.samples.post(-product.price, 'redeem', product.name);
       const by = actions.exchange(product, clock()).deliverBy;
+      haptic();
       showToast(`${by.getMonth() + 1}월 ${by.getDate()}일까지 기프티콘함으로 보내 드려요`);
       nav.back();
       nav.push(routes.coupons);
@@ -51,7 +58,7 @@ export function ExchangeScreen() {
     actions.setGoal(isGoal ? null : product.id);
     if (!isGoal) showToast('목표로 정했어요. 홈에서 얼마나 모였는지 보여 드려요');
   };
-  const cta = !enough ? `${formatNumber(-after)}P 더 모아야 해요` : needAds ? `광고 ${needAds}번 더 보면 교환할 수 있어요` : verified ? '교환하기' : '본인인증하고 교환하기';
+  const cta = !enough ? `${formatPoint(-after)} 더 모아야 해요` : needAds ? `광고 ${needAds}번 더 보면 교환할 수 있어요` : verified ? '교환하기' : '본인인증하고 교환하기';
 
   return (
     <FlowScaffold
@@ -68,7 +75,7 @@ export function ExchangeScreen() {
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <EmojiTile name={product.emoji} color={product.tile} tileSize={88} emojiSize={56} tileRadius={radius.cardSm} />
+          <EmojiTile name={product.emoji} color={product.tile} tileSize={productTileSize} emojiSize={productEmojiSize} tileRadius={radius.cardSm} />
           <View style={{ flex: 1, marginLeft: space.s16 }}>
             <Text size="label" color="sub">
               {product.category}
@@ -82,9 +89,9 @@ export function ExchangeScreen() {
           </View>
         </View>
         <View style={{ marginTop: space.s24, paddingHorizontal: space.s18, paddingVertical: space.s4, borderRadius: radius.cardSm, backgroundColor: colors.bg }}>
-          <BalanceRow label="지금 내 포인트" value={`${formatNumber(points)}P`} />
+          <BalanceRow label="지금 내 포인트" value={formatPoint(points)} />
           <BalanceRow label="쓸 포인트" value={`−${price}`} color="primaryStrong" />
-          <BalanceRow label="교환하고 남는 포인트" value={enough ? `${formatNumber(after)}P` : '부족해요'} color={enough ? 'ink' : 'danger'} last />
+          <BalanceRow label="교환하고 남는 포인트" value={enough ? formatPoint(after) : '부족해요'} color={enough ? 'ink' : 'danger'} last />
         </View>
         {!enough ? <Shortage shortage={-after} /> : null}
         {needAds ? <NeedAds count={needAds} /> : null}
@@ -97,7 +104,7 @@ export function ExchangeScreen() {
           1P는 1원이에요. 최소 교환 단위 없이 상품 가격만큼 모이면 바로 바꿀 수 있어요.
         </Text>
         {!verified ? (
-          <View style={{ marginTop: space.s20, padding: space.s18, borderRadius: radius.cardSm, borderWidth: 1, borderColor: colors.borderSoft }}>
+          <View style={{ marginTop: space.s20, padding: space.s18, borderRadius: radius.cardSm, borderWidth: stroke.line, borderColor: colors.borderSoft }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Icon name="check" size="sm" color="primary" strokeWidth="bold" />
               <Text size="bodyLarge" weight="heavy" keepAll style={{ flex: 1, marginLeft: space.s8 }}>
@@ -113,7 +120,7 @@ export function ExchangeScreen() {
       <ConfirmSheet
         visible={asking}
         onClose={() => setAsking(false)}
-        leading={<EmojiTile name={product.emoji} color={product.tile} tileSize={size.listThumb} emojiSize={46} tileRadius={radius.tile} />}
+        leading={<EmojiTile name={product.emoji} color={product.tile} tileSize={size.listThumb} emojiSize={sheetEmojiSize} tileRadius={radius.tile} />}
         title={`${price}로\n${josa(product.name, '를', '을')} 받을까요?`}
         message={closedToday ? '포인트는 바로 빠지고, 신청은 내일 순서대로 처리해요.' : `포인트는 바로 빠지고, ${deliveryBusinessDays}영업일 안에 기프티콘함으로 보내 드려요.`}
         confirmLabel="교환하기"
@@ -125,7 +132,7 @@ export function ExchangeScreen() {
 
 function BalanceRow({ label, value, color = 'ink', last }: { label: string; value: string; color?: ColorName; last?: boolean }) {
   return (
-    <View accessible accessibilityLabel={`${label} ${value}`} style={{ flexDirection: 'row', paddingVertical: space.s14, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.borderSoft }}>
+    <View accessible accessibilityLabel={`${label} ${value}`} style={{ flexDirection: 'row', paddingVertical: space.s14, borderBottomWidth: last ? 0 : stroke.line, borderBottomColor: colors.borderSoft }}>
       <Text size="bodyLarge" color="sub" style={{ flex: 1 }}>
         {label}
       </Text>
@@ -163,7 +170,7 @@ function Shortage({ shortage }: { shortage: number }) {
   const [open, setOpen] = useState<Offer | null>(null);
   return (
     <View style={{ marginTop: space.s12, paddingHorizontal: space.s16, paddingTop: space.s16, paddingBottom: space.s4, borderRadius: radius.tile, backgroundColor: colors.primaryTint }}>
-      <TitleSub title={`${formatNumber(shortage)}P가 모자라요`} sub={offer ? '충전소 미션 하나면 바로 채울 수 있어요' : '충전소 미션으로 빠르게 모아 보세요'} titleWeight="heavy" />
+      <TitleSub title={`${formatPoint(shortage)}가 모자라요`} sub={offer ? '충전소 미션 하나면 바로 채울 수 있어요' : '충전소 미션으로 빠르게 모아 보세요'} titleWeight="heavy" />
       {offer ? (
         <View style={{ marginTop: space.s12, paddingHorizontal: space.s14, borderRadius: radius.tileSm, backgroundColor: colors.surface }}>
           <OfferRow offer={offer} onPress={() => setOpen(offer)} showDivider={false} />

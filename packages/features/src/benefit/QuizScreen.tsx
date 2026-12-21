@@ -8,6 +8,7 @@ import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdU
 import { loadOf, LoadView } from '../app/load';
 import { useQuiz } from '../app/quiz';
 
+const markIconSize = { right: 16, wrong: 14 };
 const optionHeight = 58;
 const markSize = 26;
 /** 유익했어요 버튼 높이 (누르는 영역은 hitSlop 으로 48 까지) */
@@ -147,7 +148,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
               titleSize="title5"
               titleWeight="heavy"
               subSize="label"
-              gap={6}
+              gap={space.s6}
             />
             {showAnswer && q.source ? (
               <Text size="caption2" color="sub" style={{ marginTop: space.s6 }}>
@@ -162,8 +163,8 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
             selected={state.helpful}
             accessibilityLabel="이 퀴즈 유익했어요"
             testID="quiz-helpful"
-            hitSlop={12}
-            style={{ alignSelf: 'flex-start', marginTop: space.s12, paddingHorizontal: space.s14, minHeight: helpfulHeight, borderRadius: radius.pill, backgroundColor: state.helpful ? colors.primaryTint : colors.surface, borderWidth: 1, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
+            hitSlop={space.s12}
+            style={{ alignSelf: 'flex-start', marginTop: space.s12, paddingHorizontal: space.s14, minHeight: helpfulHeight, borderRadius: radius.pill, backgroundColor: state.helpful ? colors.primaryTint : colors.surface, borderWidth: stroke.line, borderColor: state.helpful ? colors.primary : colors.border, flexDirection: 'row', alignItems: 'center' }}
           >
             <Text size="label" weight="bold" color={state.helpful ? 'primaryStrong' : 'sub'}>
               {state.helpful ? '유익했다고 남겼어요' : '이 퀴즈 유익했어요'}
@@ -189,7 +190,7 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
       style={{
         minHeight: optionHeight,
         borderRadius: radius.button,
-        borderWidth: mark === 'none' ? 1 : stroke.selected,
+        borderWidth: mark === 'none' ? stroke.line : stroke.selected,
         borderColor: border,
         backgroundColor: bg,
         paddingHorizontal: space.s16,
@@ -204,7 +205,7 @@ function QuizOption({ index, label, mark, onPress }: { index: number; label: str
             {String(index + 1)}
           </Text>
         ) : (
-          <Icon name={mark === 'right' ? 'check' : 'close'} size={mark === 'right' ? 16 : 14} color="onFill" strokeWidth="heavy" />
+          <Icon name={mark === 'right' ? 'check' : 'close'} size={markIconSize[mark === 'right' ? 'right' : 'wrong']} color="onFill" strokeWidth="heavy" />
         )}
       </View>
       <Text size="subtitle" weight={mark === 'right' ? 'heavy' : mark === 'wrong' ? 'bold' : 'regular'} keepAll color={mark === 'right' ? 'rightText' : mark === 'wrong' ? 'wrongText' : 'ink'} style={{ marginLeft: space.s12, flex: 1 }}>

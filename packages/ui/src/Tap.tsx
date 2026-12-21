@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
 import { duration } from './tokens';
 
 export interface TapProps {
@@ -8,6 +8,8 @@ export interface TapProps {
   style?: StyleProp<ViewStyle>;
   /** 누를 때 살짝 줄어든다 (주 버튼) */
   scaleOnPress?: boolean;
+  /** 누르는 동안 회색 막을 깔지 않는다 (글자 링크, 그림 타일). Flutter PlainTap */
+  plain?: boolean;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   selected?: boolean;
@@ -20,6 +22,9 @@ export interface TapProps {
 }
 
 const pressedScale = 0.97;
+/** 누르는 동안 바탕과 내용 사이에 까는 막 (Flutter InkWell 의 기본 강조색) */
+const pressedInk = '#BCBCBC66';
+const easeOut = Easing.bezier(0, 0, 0.58, 1);
 
 /**
  * 바깥(누르는 영역)이 가져가야 하는 배치 속성. 안쪽에 두면 줄(row) 안에서 flex: 1 같은 값이 먹지 않는다
@@ -40,17 +45,21 @@ export function splitTapStyle(style: StyleProp<ViewStyle>): { outer: ViewStyle; 
 }
 
 /** 누를 수 있는 영역. Flutter Pressable / PlainTap. onPress 가 없으면 꺼진 상태로 읽힌다 */
-export function Tap({ onPress, children, style, scaleOnPress, accessibilityLabel, accessibilityRole = 'button', selected, checked, expanded, testID, hitSlop }: TapProps) {
+export function Tap({ onPress, children, style, scaleOnPress, plain, accessibilityLabel, accessibilityRole = 'button', selected, checked, expanded, testID, hitSlop }: TapProps) {
   const scale = useRef(new Animated.Value(1)).current;
-  const to = (value: number) => Animated.timing(scale, { toValue: value, duration: duration.press, useNativeDriver: true }).start();
+  const ink = useRef(new Animated.Value(0)).current;
+  const press = (down: boolean) => {
+    if (scaleOnPress) Animated.timing(scale, { toValue: down ? pressedScale : 1, duration: duration.press, easing: easeOut, useNativeDriver: true }).start();
+    if (!plain) Animated.timing(ink, { toValue: down ? 1 : 0, duration: duration.fast, easing: Easing.linear, useNativeDriver: true }).start();
+  };
   const disabled = !onPress;
   const { outer, inner } = splitTapStyle(style);
   return (
     <Pressable
       onPress={onPress ?? undefined}
       disabled={disabled}
-      onPressIn={scaleOnPress ? () => to(pressedScale) : undefined}
-      onPressOut={scaleOnPress ? () => to(1) : undefined}
+      onPressIn={() => press(true)}
+      onPressOut={() => press(false)}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected, checked, expanded }}
@@ -58,9 +67,10 @@ export function Tap({ onPress, children, style, scaleOnPress, accessibilityLabel
       testID={testID}
       style={outer}
     >
-      {({ pressed }) => (
-        <Animated.View style={[inner, scaleOnPress ? { transform: [{ scale }] } : pressed ? { opacity: 0.85 } : null]}>{children}</Animated.View>
-      )}
+      <Animated.View style={[inner, scaleOnPress ? { transform: [{ scale }] } : null]}>
+        {plain || disabled ? null : <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: pressedInk, borderRadius: inner.borderRadius, opacity: ink }]} />}
+        {children}
+      </Animated.View>
     </Pressable>
   );
 }

@@ -2,10 +2,18 @@ import { View } from 'react-native';
 import { attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, daysToAttendanceGift, isGiftDay, isSameDay, koreanDays, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { AttendanceStamp, DuckFootStamp, FlowScaffold, PetArt, PopIn, SmallPrimaryButton, StampRow, Text, TextLink, colors, radius, showToast, space } from '@dukbune/ui';
 import { useApi, useClock } from '../app/api';
+import { useHapticOnShow, useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
 import { useAttendance, usePet } from '../app/server';
 import { FeedNowCta, useAskReview } from '../rewards/RewardParts';
 import { useSample, useSampleStore } from '../sample/store';
+
+/** 오늘 도장이 튀어나오기까지 */
+const popDelay = 250;
+const badgeStampSize = 22;
+const petBoxWidth = 170;
+const petBoxHeight = 150;
+const petFaceSize = 132;
 
 const dayStampSize = 40;
 /** 이만큼 연속으로 온 날 리뷰를 물을 수 있다 */
@@ -14,6 +22,8 @@ const reviewStreakDay = 14;
 /** 출석 결과. Flutter: rewards/presentation/attendance_reward_screen.dart */
 export function AttendanceRewardScreen() {
   const nav = useNavigator();
+  const haptic = useRewardHaptic();
+  useHapticOnShow();
   const api = useApi();
   const now = useClock()();
   const store = useSampleStore();
@@ -35,6 +45,7 @@ export function AttendanceRewardScreen() {
   const double = async () => {
     await api.samples?.post(attendanceGiftPoints, 'attendance', '선물 상자 2배');
     store.setState({ giftDoubled: true });
+    haptic();
     showToast('상자 포인트를 2배로 받았어요');
   };
 
@@ -53,7 +64,7 @@ export function AttendanceRewardScreen() {
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s60, alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ transform: [{ rotate: '-10deg' }], marginRight: space.s6 }}>
-            <DuckFootStamp size={22} />
+            <DuckFootStamp size={badgeStampSize} />
           </View>
           <Text size="bodyLarge" weight="bold" color="primaryStrong" keepAll style={{ flexShrink: 1 }}>
             {protectedToday ? `${day - 1}일 연속을 지켰어요. 오늘로 ${day}일째!` : `${day}일째 출석했어요`}
@@ -70,7 +81,7 @@ export function AttendanceRewardScreen() {
             {Array.from({ length: attendanceCycle }, (_, i) => {
               const d = i + 1;
               const stamp = <AttendanceStamp size={dayStampSize} label={`${d}일`} state={d === attendanceCycle ? 'gift' : d <= inCycle ? 'done' : 'upcoming'} />;
-              return <View key={d}>{d === inCycle ? <PopIn delay={250}>{stamp}</PopIn> : stamp}</View>;
+              return <View key={d}>{d === inCycle ? <PopIn delay={popDelay}>{stamp}</PopIn> : stamp}</View>;
             })}
           </View>
         </StampRow>
@@ -82,8 +93,8 @@ export function AttendanceRewardScreen() {
             <SmallPrimaryButton label="광고 보고 상자 2배 받기" onPress={() => void double()} />
           </View>
         ) : null}
-        <View style={{ width: 170, height: 150, marginTop: space.s40, borderRadius: radius.cardLg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <PetArt species={info.id} variant="face" size={132} label={info.petName} />
+        <View style={{ width: petBoxWidth, height: petBoxHeight, marginTop: space.s40, borderRadius: radius.cardLg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <PetArt species={info.id} variant="face" size={petFaceSize} label={info.petName} />
         </View>
       </View>
       {review.sheet}

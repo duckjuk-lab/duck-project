@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { todayBoxFood } from '@dukbune/core';
-import { Emoji, Icon, ProgressBar, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, showToast, size, space } from '@dukbune/ui';
+import { Emoji, Icon, ProgressBar, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, showToast, size, space, stroke } from '@dukbune/ui';
+import { useRewardHaptic } from '../app/haptics';
 import { useGoTab } from '../app/tabs';
 import { useToday } from '../app/today';
 
@@ -9,10 +10,14 @@ const boxEmojiSize = 40;
 
 function useOpenBox() {
   const { openTodayBox } = useToday();
+  const haptic = useRewardHaptic();
   return () => {
     if (openTodayBox.isPending) return;
     openTodayBox.mutate(undefined, {
-      onSuccess: () => showToast(`먹이 ${todayBoxFood}개를 받았어요. 내일 또 만나요!`),
+      onSuccess: () => {
+        haptic();
+        showToast(`먹이 ${todayBoxFood}개를 받았어요. 내일 또 만나요!`);
+      },
       onError: () => showToast('상자를 열지 못했어요. 잠시 뒤 다시 해 주세요'),
     });
   };
@@ -52,7 +57,7 @@ export function TodayTaskList() {
           accessible
           accessibilityLabel={`${t.title}, ${t.done ? '완료' : '아직'}`}
           testID={`task-${t.id}`}
-          style={{ minHeight: size.iconButton, paddingVertical: space.s12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line }}
+          style={{ minHeight: size.iconButton, paddingVertical: space.s12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: stroke.line, borderBottomColor: colors.line }}
         >
           <Check done={t.done} />
           <Text size="bodyLarge" weight="bold" color={t.done ? 'sub' : 'ink'} keepAll style={{ flex: 1, marginLeft: space.s12 }}>
@@ -82,7 +87,7 @@ function Check({ done }: { done: boolean }) {
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: done ? colors.primary : colors.surface,
-        borderWidth: done ? 0 : 2,
+        borderWidth: done ? 0 : stroke.selected,
         borderColor: colors.borderSoft,
       }}
     >

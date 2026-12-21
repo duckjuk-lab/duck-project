@@ -5,6 +5,11 @@ import { usePlatform } from '@dukbune/platform';
 import { FlowScaffold, Icon, Tap, Text, TitleSub, colors, radius, space } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
 
+const switchWidth = 52;
+const switchHeight = 32;
+const knobOn = 24;
+const knobOff = 16;
+
 /** 기기에 두는 알림 설정 키 (Flutter 도 이 휴대폰에만 남긴다) */
 export const pushPrefsKey = 'pushPrefs';
 const prefsQueryKey = ['pushPrefs'] as const;
@@ -70,7 +75,7 @@ function PushRow({ info, on, onToggle }: { info: PushKindInfo; on: boolean; onTo
   return (
     <Tap onPress={onToggle} accessibilityRole="switch" checked={on} accessibilityLabel={`${info.title}, ${info.description}`} testID={`push-${info.id}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
       <View style={{ flex: 1, marginRight: space.s12 }}>
-        <TitleSub title={info.title} sub={info.description} titleSize="subtitle" titleWeight="semibold" subSize="label" gap={4} />
+        <TitleSub title={info.title} sub={info.description} titleSize="subtitle" titleWeight="semibold" subSize="label" gap={space.s4} />
       </View>
       <View style={{ marginRight: space.s4 }}>
         <PushSwitch on={on} />
@@ -82,8 +87,8 @@ function PushRow({ info, on, onToggle }: { info: PushKindInfo; on: boolean; onTo
 /** 모든 앱에서 같은 모양의 스위치 (누르는 일은 줄이 맡는다) */
 function PushSwitch({ on }: { on: boolean }) {
   return (
-    <View style={{ width: 52, height: 32, borderRadius: radius.pill, backgroundColor: on ? colors.primary : colors.line, justifyContent: 'center', paddingLeft: space.s8, paddingRight: space.s4, alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: on ? 24 : 16, height: on ? 24 : 16, borderRadius: radius.pill, backgroundColor: colors.surface }} />
+    <View style={{ width: switchWidth, height: switchHeight, borderRadius: radius.pill, backgroundColor: on ? colors.primary : colors.line, justifyContent: 'center', paddingLeft: space.s8, paddingRight: space.s4, alignItems: on ? 'flex-end' : 'flex-start' }}>
+      <View style={{ width: on ? knobOn : knobOff, height: on ? knobOn : knobOff, borderRadius: radius.pill, backgroundColor: colors.surface }} />
     </View>
   );
 }

@@ -7,6 +7,10 @@ import { useSaveOnboarding } from '../app/server';
 import { routes, useNavigator } from '../app/navigation';
 import { useOnboarding } from './store';
 
+const petBoxWidth = 200;
+const petBoxHeight = 176;
+const badgeStampSize = 22;
+
 const petArtSize = 168;
 
 /**
@@ -40,12 +44,12 @@ export function FirstPointScreen() {
   return (
     <FlowScaffold header={<HeaderSpace />} bottom={<PrimaryCta label="시작하기" testID="first-point-start" onPress={save.isPending ? null : start} />}>
       <View style={{ alignItems: 'center', paddingHorizontal: space.s20 }}>
-        <View style={{ width: 200, height: 176, borderRadius: radius.artLg, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: petBoxWidth, height: petBoxHeight, borderRadius: radius.artLg, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
           <PetArt species={info.id} variant="face" size={petArtSize} label={info.petName} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s28 }}>
           <View style={{ transform: [{ rotate: '-10deg' }], marginRight: space.s6 }}>
-            <DuckFootStamp size={22} />
+            <DuckFootStamp size={badgeStampSize} />
           </View>
           <Text size="bodyLarge" weight="bold" color="primaryStrong">
             첫 출석 완료

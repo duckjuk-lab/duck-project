@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Ellipse } from 'react-native-svg';
 import { formatNumber, hungerAt, hungerLabels, mealAt, mealsFedToday, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
-import { Bounce, Emoji, Icon, PetArt, ProgressBar, Tap, Text, announce, colors, radius, space, useReduceMotion } from '@dukbune/ui';
+import { Bounce, Emoji, FloatUp, Icon, PetArt, ProgressBar, SwitchText, Tap, Text, announce, colors, radius, space } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { usePet, useWallet } from '../app/server';
 import { mealFedLines, petFedLine, petReunionLine, petTickledLine, petTouchLines } from './lines';
 import type { useFeedPet } from './useFeedPet';
+
+/** 방 안 그림 자리 */
+const bowl = { right: 26, bottom: 22, size: 56 };
+const windowArt = { left: 24, top: 72, size: 100 };
+const plant = { right: 22, bottom: 112, size: 78 };
+const rug = { bottom: 40, width: 220, height: 44 };
+const floorEdgeHeight = 6;
+const stageBarHeight = 44;
+const fullnessHeight = 40;
+const fullnessBarWidth = 72;
+/** 말풍선: 펫 가운데에서 오른쪽으로 */
+const bubble = { fromMid: 57, top: 128 };
 
 /** 방 그림 (위치는 방 크기 기준) */
 const roomHeight = 360;
@@ -82,16 +94,16 @@ export function Room({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: roomHeight, borderRadius: radius.cardLg, overflow: 'hidden', backgroundColor: colors.tilePowder }}>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: floorHeight, backgroundColor: colors.roomFloor }} />
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: floorHeight, height: 6, backgroundColor: colors.roomFloorEdge }} />
-      <View style={{ position: 'absolute', left: 24, top: 72 }}>
-        <Emoji name="window" size={100} />
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: floorHeight, height: floorEdgeHeight, backgroundColor: colors.roomFloorEdge }} />
+      <View style={{ position: 'absolute', left: windowArt.left, top: windowArt.top }}>
+        <Emoji name="window" size={windowArt.size} />
       </View>
-      <View style={{ position: 'absolute', right: 22, bottom: 112 }}>
-        <Emoji name="potted-plant" size={78} />
+      <View style={{ position: 'absolute', right: plant.right, bottom: plant.bottom }}>
+        <Emoji name="potted-plant" size={plant.size} />
       </View>
-      <View style={{ position: 'absolute', left: mid - 110, bottom: 40, width: 220, height: 44 }}>
-        <Svg width={220} height={44} accessible={false}>
-          <Ellipse cx={110} cy={22} rx={110} ry={22} fill={colors.roomRug} />
+      <View style={{ position: 'absolute', left: mid - rug.width / 2, bottom: rug.bottom, width: rug.width, height: rug.height }}>
+        <Svg width={rug.width} height={rug.height} accessible={false}>
+          <Ellipse cx={rug.width / 2} cy={rug.height / 2} rx={rug.width / 2} ry={rug.height / 2} fill={colors.roomRug} />
         </Svg>
       </View>
       <View style={{ position: 'absolute', left: mid - petSize / 2, bottom: petBottom }}>
@@ -102,17 +114,19 @@ export function Room({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
         </Tap>
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: mid - heartSize / 2, bottom: petBottom + petSize - heartSize }}>
-        <FloatUp trigger={hearts} />
+        <FloatUp trigger={hearts}>
+          <Icon name="heart" size={heartSize} color="danger" filled />
+        </FloatUp>
       </View>
-      <View style={{ position: 'absolute', right: 26, bottom: 22 }}>
-        <Emoji name="bowl-with-spoon" size={56} label="밥그릇" />
+      <View style={{ position: 'absolute', right: bowl.right, bottom: bowl.bottom }}>
+        <Emoji name="bowl-with-spoon" size={bowl.size} label="밥그릇" />
       </View>
 
       {/* 성장 단계 */}
       <View
         accessible
         accessibilityLabel={`${growth.stage}단계 ${growth.stageName}, ${growth.grown ? '다 자랐어요' : `다음 단계까지 먹이 ${growth.foodToNextStage}개`}`}
-        style={{ position: 'absolute', left: space.s16, right: space.s16, top: space.s16, minHeight: 44, paddingHorizontal: space.s16, borderRadius: radius.pill, backgroundColor: colors.surfaceTranslucent, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
+        style={{ position: 'absolute', left: space.s16, right: space.s16, top: space.s16, minHeight: stageBarHeight, paddingHorizontal: space.s16, borderRadius: radius.pill, backgroundColor: colors.surfaceTranslucent, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
       >
         <Text size="label" weight="heavy" color="primaryStrong" compact>{`${growth.stage}단계`}</Text>
         <Text size="label" weight="bold" compact>
@@ -127,11 +141,11 @@ export function Room({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
       </View>
 
       {/* 배부름 */}
-      <View style={{ position: 'absolute', left: space.s16, bottom: space.s16, minHeight: 40, paddingHorizontal: space.s14, borderRadius: radius.pill, backgroundColor: colors.surfaceTranslucent, flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+      <View style={{ position: 'absolute', left: space.s16, bottom: space.s16, minHeight: fullnessHeight, paddingHorizontal: space.s14, borderRadius: radius.pill, backgroundColor: colors.surfaceTranslucent, flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <Text size="caption" weight="heavy" compact>
           배부름
         </Text>
-        <View style={{ width: 72 }}>
+        <View style={{ width: fullnessBarWidth }}>
           <ProgressBar value={Math.min(1, Math.max(0, 1 - hours / emptyAfterHours))} color={hunger === 'hungry' ? 'danger' : 'primary'} />
         </View>
         <Text size="caption2" weight="bold" color="sub" compact>
@@ -140,31 +154,13 @@ export function Room({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
       </View>
 
       {/* 말풍선 (반응 대사는 두 줄까지 넘어갈 수 있게 오른쪽 끝을 막는다) */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: mid + 57, right: space.s8, top: 128, flexDirection: 'row' }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: mid + bubble.fromMid, right: space.s8, top: bubble.top, flexDirection: 'row' }}>
         <View style={{ flexShrink: 1, paddingHorizontal: space.s12, paddingVertical: space.s8, backgroundColor: colors.surface, borderRadius: radius.bubble, borderBottomLeftRadius: radius.bubbleTail }}>
-          <Text size="label" weight="bold" compact testID="pet-bubble">
+          <SwitchText size="label" weight="bold" compact testID="pet-bubble">
             {line ?? hungerLabels[hunger]}
-          </Text>
+          </SwitchText>
         </View>
       </View>
     </View>
-  );
-}
-
-/** 쓰다듬으면 하트가 떠오르며 사라진다 */
-function FloatUp({ trigger }: { trigger: number }) {
-  const reduce = useReduceMotion();
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (trigger === 0) return;
-    v.setValue(0);
-    Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [trigger, v]);
-  const opacity = v.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 1, 1, 0] });
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [0, reduce ? 0 : -48] });
-  return (
-    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
-      <Icon name="heart" size={heartSize} color="danger" filled />
-    </Animated.View>
   );
 }

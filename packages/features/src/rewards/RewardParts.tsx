@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { speciesInfo, type PetSpecies } from '@dukbune/core';
-import { PrimaryCta, ProgressBar, Sheet, Text, colors, space } from '@dukbune/ui';
+import { PrimaryCta, ProgressBar, Sheet, Text, colors, space, stroke } from '@dukbune/ui';
 import { useApi } from '../app/api';
 import { usePet, useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
 import { useFeedPet } from '../pet/useFeedPet';
 import { useSampleStore } from '../sample/store';
+
+const oddsLabelWidth = 52;
+const oddsPercentWidth = 40;
 
 /** 보상 화면 공통 버튼: 먹이 주고 펫 탭으로. Flutter: rewards/presentation/feed_now.dart */
 export function FeedNowCta() {
@@ -28,14 +31,14 @@ export function OddsTable({ rows }: { rows: readonly { label: string; percent: n
   return (
     <View style={{ alignSelf: 'stretch' }}>
       {rows.map((o) => (
-        <View key={o.label} accessible accessibilityLabel={`${o.label} ${o.percent}퍼센트`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, paddingVertical: space.s10, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-          <Text weight="bold" style={{ minWidth: 52 }}>
+        <View key={o.label} accessible accessibilityLabel={`${o.label} ${o.percent}퍼센트`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, paddingVertical: space.s10, borderBottomWidth: stroke.line, borderBottomColor: colors.line }}>
+          <Text weight="bold" style={{ minWidth: oddsLabelWidth }}>
             {o.label}
           </Text>
           <View style={{ flex: 1 }}>
             <ProgressBar value={o.percent / 100} />
           </View>
-          <Text weight="bold" align="right" style={{ minWidth: 40 }}>{`${o.percent}%`}</Text>
+          <Text weight="bold" align="right" style={{ minWidth: oddsPercentWidth }}>{`${o.percent}%`}</Text>
         </View>
       ))}
     </View>

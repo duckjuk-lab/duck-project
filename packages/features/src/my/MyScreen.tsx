@@ -1,29 +1,9 @@
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { expiringPoints, formatNumber, isExpiringSoon, notificationSummary, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
+import { expiringPoints, formatNumber, formatPoint, isExpiringSoon, notificationSummary, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import {
-  AdBannerSlot,
-  Announce,
-  Circle,
-  CountUp,
-  DashedBox,
-  DividedRow,
-  HeaderIconButton,
-  Icon,
-  PetArt,
-  SmallPrimaryButton,
-  Tap,
-  Text,
-  TitleSub,
-  colors,
-  radius,
-  showComingSoon,
-  size,
-  space,
-  type IconName,
-} from '@dukbune/ui';
+import { AdBannerSlot, Announce, Circle, CountUp, DashedBox, DividedRow, HeaderIconButton, Icon, PetArt, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, showComingSoon, size, space, stroke, type IconName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { loadOf } from '../app/load';
 import { routes, useNavigator, type AppRoute } from '../app/navigation';
@@ -32,6 +12,17 @@ import { useGoTab } from '../app/tabs';
 import { useSample } from '../sample/store';
 import { expiringWindowDays } from '../rewards/PointsScreen';
 import { usePushPrefs, visiblePushCount } from '../settings/NotificationSettingsScreen';
+
+const headerHeight = 64;
+const avatarCircle = 64;
+const avatarFaceSize = 42;
+/** 묶음 사이 회색 띠 */
+const sectionBand = 10;
+const alertDot = 8;
+const alertDotTop = -2;
+const alertDotRight = -4;
+const petCircle = 52;
+const petFaceSize = 46;
 
 /** MY 탭. Flutter: my/presentation/my_screen.dart */
 export function MyScreen() {
@@ -54,7 +45,7 @@ export function MyScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface }} testID="my">
-      <View style={{ height: 64, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: colors.line }}>
+      <View style={{ height: headerHeight, alignItems: 'center', justifyContent: 'center', borderBottomWidth: stroke.line, borderBottomColor: colors.line }}>
         <Text size="title3" weight="heavy" accessibilityRole="header" compact>
           MY
         </Text>
@@ -76,8 +67,8 @@ export function MyScreen() {
         ) : null}
         <Padded>
           <Tap onPress={showComingSoon} accessibilityLabel={`${name}, ${joined}`} testID="my-profile" style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s20 }}>
-            <Circle diameter={64} color="primarySoft">
-              <PetArt species={species} variant="face" size={42} />
+            <Circle diameter={avatarCircle} color="primarySoft">
+              <PetArt species={species} variant="face" size={avatarFaceSize} />
             </Circle>
             <View style={{ flex: 1, marginLeft: space.s16 }}>
               <TitleSub title={name} sub={joined} titleSize="title3" titleWeight="heavy" subSize="body" />
@@ -92,18 +83,18 @@ export function MyScreen() {
               <CountUp value={points ?? 0}>
                 {(n) => (
                   <Text size="display2" weight="heavy" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: space.s2 }} testID="my-points">
-                    {points === undefined ? '-' : `${formatNumber(n)}P`}
+                    {points === undefined ? '-' : formatPoint(n)}
                   </Text>
                 )}
               </CountUp>
               {expiring ? (
-                <Text size="caption" color="sub" keepAll style={{ marginTop: space.s4 }}>{`${formatNumber(expiring.points)}P는 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일에 사라져요`}</Text>
+                <Text size="caption" color="sub" keepAll style={{ marginTop: space.s4 }}>{`${formatPoint(expiring.points)}는 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일에 사라져요`}</Text>
               ) : null}
             </View>
             <SmallPrimaryButton label="교환하기" height={size.buttonMd} borderRadius={radius.button} fontSize="bodyLarge" paddingHorizontal={space.s18} onPress={() => nav.push(routes.products)} testID="open-products" />
           </View>
         </Padded>
-        <View style={{ flexDirection: 'row', paddingTop: space.s20, paddingBottom: space.s24, borderTopWidth: 10, borderBottomWidth: 10, borderColor: colors.bg }}>
+        <View style={{ flexDirection: 'row', paddingTop: space.s20, paddingBottom: space.s24, borderTopWidth: sectionBand, borderBottomWidth: sectionBand, borderColor: colors.bg }}>
           <QuickLink icon="ticket" label="기프티콘함" onPress={() => nav.push(routes.coupons)} alert={expiringCoupons > 0 ? `곧 만료 ${expiringCoupons}개` : undefined} />
           <QuickLink icon="calendarCheck" label="포인트 내역" onPress={() => nav.push(routes.points)} />
         </View>
@@ -128,7 +119,7 @@ function QuickLink({ icon, label, onPress, alert }: { icon: IconName; label: str
     <Tap onPress={onPress} accessibilityLabel={alert ? `${label}, ${alert}` : label} testID={`my-${icon}`} style={{ flex: 1, paddingVertical: space.s4, alignItems: 'center', justifyContent: 'center' }}>
       <View>
         <Icon name={icon} size="xxl" strokeWidth="light" />
-        {alert ? <View style={{ position: 'absolute', top: -2, right: -4, width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.danger }} /> : null}
+        {alert ? <View style={{ position: 'absolute', top: alertDotTop, right: alertDotRight, width: alertDot, height: alertDot, borderRadius: radius.pill, backgroundColor: colors.danger }} /> : null}
       </View>
       <Text weight="bold" style={{ marginTop: space.s8 }}>
         {label}
@@ -152,8 +143,8 @@ function Pets({ species, stage, known }: { species: PetSpecies; stage: number; k
       </Text>
       {known ? (
         <Tap onPress={() => goTab('pet')} testID="my-pet" accessibilityLabel={`${info.petName}, 덕분에에서 키우는 ${info.label}, ${stage}단계`} style={{ flexDirection: 'row', alignItems: 'center', padding: space.s14, borderRadius: radius.card, backgroundColor: colors.bg, marginBottom: space.s10 }}>
-          <Circle diameter={52} color="primarySoft">
-            <PetArt species={species} variant="face" size={46} />
+          <Circle diameter={petCircle} color="primarySoft">
+            <PetArt species={species} variant="face" size={petFaceSize} />
           </Circle>
           <View style={{ flex: 1, marginLeft: space.s14 }}>
             <TitleSub title={info.petName} sub={`덕분에에서 키우는 ${info.label}, ${stage}단계`} titleWeight="heavy" gap={0} />
@@ -161,7 +152,7 @@ function Pets({ species, stage, known }: { species: PetSpecies; stage: number; k
           <Icon name="chevronRight" size="sm" color="sub" />
         </Tap>
       ) : null}
-      <Tap onPress={showComingSoon} accessibilityLabel="함께 사는 반려동물 등록하고 맞춤 상품 받기">
+      <Tap plain onPress={showComingSoon} accessibilityLabel="함께 사는 반려동물 등록하고 맞춤 상품 받기">
         <DashedBox>
           <View style={{ minHeight: size.listRow, paddingHorizontal: space.s18, flexDirection: 'row', alignItems: 'center' }}>
             <Icon name="plus" size="md" color="placeholder" />

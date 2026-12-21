@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatNumber, hungerAt, mealAt, meals, mealsFedToday, petGiftWon, petGrowth } from '@dukbune/core';
-import { Emoji, EmojiTile, Icon, Nudge, ProgressBar, SmallPrimaryButton, Tap, Text, colors, radius, showComingSoon, showToast, size, space, type ColorName, type EmojiName } from '@dukbune/ui';
+import { Emoji, EmojiTile, Icon, Nudge, ProgressBar, SmallPrimaryButton, Tap, Text, colors, radius, showComingSoon, showToast, size, space, stroke, type ColorName, type EmojiName } from '@dukbune/ui';
+import { useRewardHaptic } from '../app/haptics';
 import { useClock } from '../app/api';
 import { LoadView, loadOf } from '../app/load';
 import { usePet, useWallet } from '../app/server';
@@ -12,6 +13,15 @@ import { TodayTaskList } from '../home/TodayTasks';
 import { PetNews } from './PetNews';
 import { Room } from './Room';
 import { useFeedPet } from './useFeedPet';
+
+const mealChipHeight = 36;
+const mealDot = 8;
+const actionEmojiSize = 34;
+const claimHeight = 34;
+const stepBarHeight = 6;
+const stepRewardWidth = 64;
+const decorTileSize = 120;
+const decorEmojiSize = 72;
 
 /** 펫 탭: 방, 먹이 주기, 오늘 할 일, 걸음 보상, 꾸미기. Flutter: pet/presentation/pet_screen.dart */
 export function PetScreen() {
@@ -53,7 +63,7 @@ function Content() {
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s36, marginBottom: space.s14 }}>
           <Title style={{ flex: 1 }}>펫 꾸미기</Title>
-          <Tap onPress={showComingSoon} accessibilityLabel="펫 꾸미기 전체 보기" style={{ minHeight: size.iconButton, justifyContent: 'center' }}>
+          <Tap plain onPress={showComingSoon} accessibilityLabel="펫 꾸미기 전체 보기" style={{ minHeight: size.iconButton, justifyContent: 'center' }}>
             <Text size="label" color="sub">
               전체 보기
             </Text>
@@ -95,17 +105,17 @@ function MealRow({ justFed }: { justFed: boolean }) {
             testID={`meal-${m.id}`}
             style={{
               flex: 1,
-              minHeight: 36,
+              minHeight: mealChipHeight,
               borderRadius: radius.button,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: ate ? colors.primaryTint : colors.surface,
-              borderWidth: here ? 2 : 1,
+              borderWidth: here ? stroke.selected : stroke.line,
               borderColor: here && !ate ? colors.primary : colors.line,
             }}
           >
-            <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: ate ? colors.primary : colors.line, marginRight: space.s6 }} />
+            <View style={{ width: mealDot, height: mealDot, borderRadius: radius.pill, backgroundColor: ate ? colors.primary : colors.line, marginRight: space.s6 }} />
             <Text size="label" weight="bold" color={ate || here ? 'primaryStrong' : 'sub'} compact>
               {m.label}
             </Text>
@@ -148,7 +158,7 @@ function ActionButtons({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) 
 function WhiteButton({ emoji, label }: { emoji: EmojiName; label: string }) {
   return (
     <Tap onPress={showComingSoon} accessibilityLabel={label} style={{ flex: 10, minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.surface, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
-      <Emoji name={emoji} size={34} />
+      <Emoji name={emoji} size={actionEmojiSize} />
       <Text size="bodyLarge" weight="bold" align="center" style={{ marginTop: space.s8 }}>
         {label}
       </Text>
@@ -172,12 +182,16 @@ function GoalCard({ totalFed }: { totalFed: number }) {
 }
 
 function StepMission({ steps }: { steps: number }) {
+  const haptic = useRewardHaptic();
   const { claimed, claim } = useStepReward();
   const now = Math.min(steps, stepGoal);
   const onClaim = () => {
     if (claim.isPending) return;
     claim.mutate(undefined, {
-      onSuccess: () => showToast(`먹이 ${stepFood}개를 받았어요`),
+      onSuccess: () => {
+        haptic();
+        showToast(`먹이 ${stepFood}개를 받았어요`);
+      },
       onError: () => showToast('먹이를 받지 못했어요. 잠시 뒤 다시 해 주세요'),
     });
   };
@@ -186,20 +200,20 @@ function StepMission({ steps }: { steps: number }) {
       받았어요
     </Text>
   ) : steps >= stepGoal ? (
-    <SmallPrimaryButton label="받기" height={34} paddingHorizontal={space.s12} onPress={onClaim} testID="claim-steps" />
+    <SmallPrimaryButton label="받기" height={claimHeight} paddingHorizontal={space.s12} onPress={onClaim} testID="claim-steps" />
   ) : (
     <Text size="subtitle" weight="heavy" color="primary">{`먹이 +${stepFood}`}</Text>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: stroke.line, borderBottomColor: colors.line }}>
       <View style={{ flex: 1, marginRight: space.s14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: space.s10 }}>
           <Text size="bodyLarge" weight="bold" keepAll style={{ flex: 1 }}>{`걸음 ${formatNumber(stepGoal)}보 걷기`}</Text>
           <Text size="caption" weight="bold" color="sub" style={{ marginLeft: space.s8 }}>{`${formatNumber(now)}/${formatNumber(stepGoal)}`}</Text>
         </View>
-        <ProgressBar value={now / stepGoal} height={6} />
+        <ProgressBar value={now / stepGoal} height={stepBarHeight} />
       </View>
-      <View style={{ minWidth: 64, minHeight: size.iconButton, alignItems: 'flex-end', justifyContent: 'center' }}>{trailing}</View>
+      <View style={{ minWidth: stepRewardWidth, minHeight: size.iconButton, alignItems: 'flex-end', justifyContent: 'center' }}>{trailing}</View>
     </View>
   );
 }
@@ -215,8 +229,8 @@ function DecorList() {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: space.s16, gap: space.s12 }}>
       {decor.map((d) => (
-        <Tap key={d.name} onPress={showComingSoon} accessibilityLabel={`${d.name}, ${d.price}`} style={{ width: 120 }}>
-          <EmojiTile name={d.emoji} color={d.tile} tileSize={120} emojiSize={72} tileRadius={radius.card} />
+        <Tap plain key={d.name} onPress={showComingSoon} accessibilityLabel={`${d.name}, ${d.price}`} style={{ width: decorTileSize }}>
+          <EmojiTile name={d.emoji} color={d.tile} tileSize={decorTileSize} emojiSize={decorEmojiSize} tileRadius={radius.card} />
           <Text weight="semibold" style={{ marginTop: space.s8 }}>
             {d.name}
           </Text>

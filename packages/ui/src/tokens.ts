@@ -1,7 +1,6 @@
 /**
- * 디자인 토큰. 색은 Flutter 의 app/lib/core/design/tokens.dart 와 같다.
- * 화면 코드에서는 값을 직접 쓰지 않고 이 이름(역할)을 쓴다.
- * 색 구간은 Flutter 원본에서 스크립트로 뽑았다: 원본을 바꾸면 여기도 같이 바꾼다.
+ * 디자인 토큰. 이름과 값이 Flutter 의 app/lib/core/design/tokens.dart 와 같다 (packages/ui/test 가 비교한다).
+ * 화면 코드에서는 값을 직접 쓰지 않고 이 이름(역할)을 쓴다. 숫자를 적으면 같은 테스트가 실패한다.
  */
 export const colors = {
   // BRAND:START (tool/brand.py 가 다시 쓰는 구간)
@@ -76,11 +75,10 @@ export const colors = {
   tileLilac: '#F1ECF8',
   tileSage: '#EDF6EE',
   tileLatte: '#EFE6DD',
-  // 그림용 색: 펫 방 (벽 아래 나무 바닥, 바닥 경계선, 러그, 화분 잎)
+  // 그림용 색: 펫 방 (벽 아래 나무 바닥, 바닥 경계선, 러그)
   roomFloor: '#E9C9A0',
   roomFloorEdge: '#D6B086',
   roomRug: '#F4A38C',
-  roomPlant: '#6DB58C',
 } as const;
 
 export type ColorName = keyof typeof colors;
@@ -169,8 +167,8 @@ export const iconSize = { xs: 16, sm: 20, md: 22, lg: 24, xl: 28, xxl: 32 } as c
 /** 아이콘 선 굵기 (24 기준 그림) */
 export const iconStroke = { light: 1.8, regular: 2, bold: 2.6, heavy: 3 } as const;
 
-/** 선 두께 */
-export const stroke = { checkbox: 1.5, selected: 2 } as const;
+/** 선 두께. line 은 Flutter Border 의 기본 두께 */
+export const stroke = { line: 1, checkbox: 1.5, selected: 2 } as const;
 
 /** 애니메이션 시간 (ms) */
 export const duration = { press: 120, feedHold: 150, fast: 200, sheetIn: 360, sheetOut: 260, hintHold: 1800 } as const;

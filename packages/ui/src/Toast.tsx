@@ -3,6 +3,10 @@ import { View } from 'react-native';
 import { Text } from './Text';
 import { colors, space } from './tokens';
 
+/** Flutter 스낵바 기본 모양 */
+const snackBarColor = '#323232';
+const snackBarRadius = 4;
+
 const toastMs = 2000;
 
 let current: { message: string | null; id: number } = { message: null, id: 0 };
@@ -34,7 +38,7 @@ export function ToastHost({ bottom = space.s16 }: { bottom?: number }) {
   if (!shown || !message) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: space.s16, right: space.s16, bottom, zIndex: 100 }}>
-      <View style={{ backgroundColor: '#323232', borderRadius: 4, paddingHorizontal: space.s16, paddingVertical: space.s14, elevation: 6 }}>
+      <View style={{ backgroundColor: snackBarColor, borderRadius: snackBarRadius, paddingHorizontal: space.s16, paddingVertical: space.s14, elevation: 6 }}>
         <Text size="label" keepAll announce="show" style={{ color: colors.onFill }}>
           {message}
         </Text>

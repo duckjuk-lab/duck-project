@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { clockLabel, dayHeading, expiringPoints, formatNumber, type PointEntry } from '@dukbune/core';
-import { ChipTabs, CountUp, EmptyState, FlowScaffold, SmallPrimaryButton, Text, TitleSub, colors, radius, space } from '@dukbune/ui';
+import { clockLabel, dayHeading, expiringPoints, formatNumber, formatPoint, type PointEntry } from '@dukbune/core';
+import { ChipTabs, CountUp, EmptyState, FlowScaffold, SmallPrimaryButton, Text, TitleSub, colors, radius, space, stroke } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { LoadView, loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
@@ -58,7 +58,7 @@ export function PointsScreen() {
           <CountUp value={points}>
             {(n) => (
               <Text size="display2" weight="heavy" style={{ marginTop: space.s2 }} accessibilityLabel={`${formatNumber(points)}포인트`} testID="points-balance">
-                {`${formatNumber(n)}P`}
+                {formatPoint(n)}
               </Text>
             )}
           </CountUp>
@@ -67,7 +67,7 @@ export function PointsScreen() {
         {expiring ? (
           <View style={{ marginHorizontal: space.s20, marginBottom: space.s20, paddingVertical: space.s14, paddingLeft: space.s16, paddingRight: space.s12, borderRadius: radius.tile, backgroundColor: colors.wrongTint, flexDirection: 'row', alignItems: 'center' }} testID="points-expiring">
             <View style={{ flex: 1, marginRight: space.s8 }}>
-              <TitleSub title={`${formatNumber(expiring.points)}P가 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일에 사라져요`} sub="포인트는 모은 날부터 1년 동안 쓸 수 있어요" titleSize="body" titleWeight="heavy" titleColor="wrongText" />
+              <TitleSub title={`${formatPoint(expiring.points)}가 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일에 사라져요`} sub="포인트는 모은 날부터 1년 동안 쓸 수 있어요" titleSize="body" titleWeight="heavy" titleColor="wrongText" />
             </View>
             <SmallPrimaryButton label="소멸 전에 바꾸기" onPress={() => nav.push(routes.products)} />
           </View>
@@ -91,14 +91,14 @@ export function PointsScreen() {
                 <View
                   key={`${e.at.getTime()}-${i}`}
                   accessible
-                  accessibilityLabel={`${e.title}, ${formatNumber(Math.abs(e.points))}P ${e.points > 0 ? '적립' : '사용'}, ${clockLabel(e.at)}${e.detail ? `, ${e.detail}` : ''}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: i === g.items.length - 1 ? 0 : 1, borderBottomColor: colors.line }}
+                  accessibilityLabel={`${e.title}, ${formatPoint(Math.abs(e.points))} ${e.points > 0 ? '적립' : '사용'}, ${clockLabel(e.at)}${e.detail ? `, ${e.detail}` : ''}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: i === g.items.length - 1 ? 0 : stroke.line, borderBottomColor: colors.line }}
                 >
                   <View style={{ flex: 1 }}>
                     <TitleSub title={e.title} sub={e.detail ? `${clockLabel(e.at)} · ${e.detail}` : clockLabel(e.at)} />
                   </View>
                   <Text size="subtitle" weight="heavy" color={e.points > 0 ? 'primaryStrong' : 'ink'}>
-                    {`${e.points > 0 ? '+' : '−'}${formatNumber(Math.abs(e.points))}P`}
+                    {`${e.points > 0 ? '+' : '−'}${formatPoint(Math.abs(e.points))}`}
                   </Text>
                 </View>
               ))}

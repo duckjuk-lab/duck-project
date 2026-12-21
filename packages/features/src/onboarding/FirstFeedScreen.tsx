@@ -5,6 +5,7 @@ import { Bounce, FlowScaffold, Nudge, PetArt, PopIn, PrimaryCta, Text, colors, r
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@dukbune/api';
 import { useApi } from '../app/api';
+import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
 import { OnboardingTitle, StepHeader } from './parts';
 import { useOnboarding } from './store';
@@ -19,6 +20,7 @@ const bubbleHeight = 36;
  */
 export function FirstFeedScreen() {
   const nav = useNavigator();
+  const haptic = useRewardHaptic();
   const api = useApi();
   const qc = useQueryClient();
   const species = useOnboarding((s) => s.species);
@@ -34,6 +36,7 @@ export function FirstFeedScreen() {
 
   const onFeed = () => {
     // 화면은 먼저 바뀌고, 저장을 못 했으면 되돌려 다시 누르게 한다 (고른 펫이 남지 않은 채 넘어가지 않게)
+    haptic();
     setFed(true);
     feed.mutate(undefined, { onError: () => setFed(false) });
   };

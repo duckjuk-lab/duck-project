@@ -9,6 +9,9 @@ import { routes, useNavigator } from '../app/navigation';
 import { snackAdPlacement, useAdUsed } from '../app/server';
 import { useSample, useSampleActions, useSampleStore } from '../sample/store';
 
+const pointerWidth = 22;
+const pointerHeight = 20;
+
 const wheelSize = 260;
 /** 가운데에서 글자까지 (반지름 대비) */
 const labelRadius = 0.68;
@@ -98,15 +101,15 @@ export function RouletteScreen() {
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] }) }] }}>
             <Wheel />
           </Animated.View>
-          <View style={{ position: 'absolute', top: 0, left: wheelSize / 2 - 11 }}>
-            <Svg width={22} height={20}>
+          <View style={{ position: 'absolute', top: 0, left: wheelSize / 2 - pointerWidth / 2 }}>
+            <Svg width={pointerWidth} height={pointerHeight}>
               <Path d="M0 0H22L11 20Z" fill={colors.ink} />
             </Svg>
           </View>
         </View>
         {result !== null ? (
           <PopIn>
-            <CountUp value={result}>
+            <CountUp value={result} begin={0}>
               {(n) => (
                 <Text size="display2" weight="heavy" color={result === rouletteJackpot ? 'primaryStrong' : 'ink'} testID="roulette-result">
                   {`+${n}P`}

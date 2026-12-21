@@ -4,6 +4,7 @@
 하는 일
   1. 기준색에서 진한·연한 단계, 글자색을 계산해 app/lib/core/design/tokens.dart 의
      BRAND 블록을 다시 쓴다. 대비(WCAG)가 모자라면 진한 단계를 더 어둡게 맞춘다.
+     RN 의 packages/ui/src/tokens.ts BRAND 블록과 토스 브랜드색(apps/toss/granite.config.ts)도 같이 쓴다.
   2. 앱 아이콘·스플래시 이미지(app/assets/icon/*.png)를 새 색으로 다시 그린다.
   3. pubspec.yaml 의 아이콘·스플래시 배경색을 바꾸고,
      flutter_launcher_icons · flutter_native_splash 로 Android/iOS 리소스를 다시 만든다.
@@ -30,6 +31,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 TOKENS = APP / "lib/core/design/tokens.dart"
+RN_TOKENS = ROOT / "packages/ui/src/tokens.ts"
+TOSS_CONFIG = ROOT / "apps/toss/granite.config.ts"
 PUBSPEC = APP / "pubspec.yaml"
 ICON_DIR = APP / "assets/icon"
 CHICK = APP / "assets/emoji/3.0x/baby-chick.png"
@@ -171,6 +174,24 @@ def write_tokens(p: dict[str, RGB]) -> None:
     TOKENS.write_text(text[: m.start()] + block + text[m.end() :])
 
 
+def write_rn_tokens(p: dict[str, RGB]) -> None:
+    """RN 토큰과 토스 미니앱 설정의 브랜드색"""
+    text = RN_TOKENS.read_text()
+    m = re.search(r"// BRAND:START.*?// BRAND:END", text, re.S)
+    if not m:
+        sys.exit("tokens.ts 에서 BRAND:START ~ BRAND:END 구간을 찾지 못했어요")
+    block = m.group(0)
+    for name, c in p.items():
+        block, n = re.subn(rf"(\b{name}: ')#[0-9A-Fa-f]{{6}}(',)", rf"\g<1>{hex6(c)}\g<2>", block)
+        if n != 1:
+            sys.exit(f"tokens.ts BRAND 구간에 {name} 가 정확히 한 번 있어야 해요")
+    config, n = re.subn(r"(primaryColor: ')#[0-9A-Fa-f]{6}(')", rf"\g<1>{hex6(p['primary'])}\g<2>", TOSS_CONFIG.read_text())
+    if n != 1:
+        sys.exit("granite.config.ts 에서 primaryColor 를 찾지 못했어요")
+    RN_TOKENS.write_text(text[: m.start()] + block + text[m.end() :])
+    TOSS_CONFIG.write_text(config)
+
+
 def write_icons(primary: RGB) -> None:
     try:
         from PIL import Image, ImageDraw
@@ -246,13 +267,14 @@ def main() -> None:
         return
 
     write_tokens(p)
+    write_rn_tokens(p)
     write_icons(primary)
     write_pubspec(primary)
     if not args.no_native:
         if shutil.which("fvm") is None:
             sys.exit("fvm 이 없어 Android/iOS 리소스는 다시 만들지 못했어요. --no-native 로 건너뛸 수 있어요")
         run_native()
-    print("완료: tokens.dart, assets/icon, pubspec.yaml" + ("" if args.no_native else ", Android/iOS 아이콘·스플래시"))
+    print("완료: tokens.dart, tokens.ts, granite.config.ts, assets/icon, pubspec.yaml" + ("" if args.no_native else ", Android/iOS 아이콘·스플래시"))
 
 
 if __name__ == "__main__":
