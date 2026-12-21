@@ -17,7 +17,10 @@ import {
   consentType,
   isDayBefore,
   isSameDay,
+  josa,
+  speciesInfo,
   startOfDay,
+  type PetSpecies,
   type AffectionRecord,
   type AttendanceRecord,
   type InboxItem,
@@ -36,6 +39,7 @@ export interface MockLedgerRow {
   delta: number;
   source: string;
   created_at: string;
+  detail?: string;
 }
 
 export interface MockApiOptions {
@@ -46,6 +50,12 @@ export interface MockApiOptions {
   latency?: number;
   /** 처음부터 있는 원장 기록 (오래전 적립 같은 상태를 보려고) */
   seedLedger?: readonly MockLedgerRow[];
+  /** 내역에는 없는 처음 잔액 (예시 화면의 12,480P 처럼) */
+  opening?: { point?: number; care?: number };
+  pet?: GamePet;
+  attendance?: AttendanceRecord;
+  /** 오늘 광고 자리마다 이미 본 횟수 */
+  adUsed?: Record<string, number>;
 }
 
 /** 서버 시드와 같은 예시 문제 (20261225000001_daily_quiz.sql) */
@@ -82,9 +92,9 @@ const mockPlacements: AdPlacement[] = [
   { placement: 'mission_box', providers: ['toss'], adUnitIds: {}, dailyCap: 5, rewardFood: 10, rewardPoints: 0 },
 ];
 
-export function createMockApi({ clock = () => new Date(), onboarded = false, latency = 0, seedLedger = [] }: MockApiOptions = {}): Api {
+export function createMockApi({ clock = () => new Date(), onboarded = false, latency = 0, seedLedger = [], opening = {}, ...seed }: MockApiOptions = {}): Api {
   const ledger: MockLedgerRow[] = [...seedLedger];
-  let attendance: AttendanceRecord = emptyAttendanceRecord;
+  let attendance: AttendanceRecord = seed.attendance ?? emptyAttendanceRecord;
   let pet: GamePet | null = null;
   let agreedTypes: string[] = [];
   const inquiries: { kind: InquiryKind; body: string; at: Date }[] = [];
@@ -93,21 +103,30 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
   const adClaims = new Map<string, AdClaimResult>();
   const adUsed = new Map<string, { day: Date; used: number }>();
 
+  for (const [placement, used] of Object.entries(seed.adUsed ?? {})) adUsed.set(placement, { day: startOfDay(clock()), used });
+
   const wait = <T>(value: T): Promise<T> => (latency > 0 ? new Promise((r) => setTimeout(() => r(value), latency)) : Promise.resolve(value));
-  const post = (currency: MockLedgerRow['currency'], delta: number, source: string) => {
-    ledger.push({ currency, delta, source, created_at: clock().toISOString() });
+  const post = (currency: MockLedgerRow['currency'], delta: number, source: string, detail?: string) => {
+    ledger.push({ currency, delta, source, created_at: clock().toISOString(), detail });
   };
-  const balance = (currency: MockLedgerRow['currency']) => ledger.filter((r) => r.currency === currency).reduce((s, r) => s + r.delta, 0);
+  const balance = (currency: MockLedgerRow['currency']) => ledger.filter((r) => r.currency === currency).reduce((s, r) => s + r.delta, (currency === 'point' ? opening.point : opening.care) ?? 0);
 
   if (onboarded) {
     const now = clock();
     agreedTypes = Object.values(consentType);
-    pet = { species: 'dog', totalFed: 1, adoptedAt: now, lastFedAt: now };
+    pet = seed.pet ?? { species: 'dog', totalFed: 1, adoptedAt: now, lastFedAt: now };
   }
 
   const notInMock = (name: string) => () => Promise.reject(new ApiError(`mock: ${name} 는 아직 없어요`, 'mock'));
 
   return {
+    samples: {
+      async post(points: number, source: string, detail?: string) {
+        if (points < 0 && balance('point') + points < 0) throw rejection('insufficient_balance');
+        post('point', points, source, detail);
+        await wait(null);
+      },
+    },
     attendance: {
       status: () => wait(attendance),
       checkIn(protect = false) {
@@ -221,7 +240,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
 
     ads: {
       placements: (channel: Channel) => wait(channel === 'toss' || channel === 'app' ? mockPlacements : []),
-      async claim({ placement, requestId }) {
+      async claim({ channel, placement, requestId }) {
         const done = adClaims.get(requestId);
         if (done) return wait(done);
         const config = mockPlacements.find((p) => p.placement === placement);
@@ -232,7 +251,10 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
         if (used >= config.dailyCap) throw rejection('limit_reached');
         adUsed.set(placement, { day: today, used: used + 1 });
         if (config.rewardFood > 0) post('care', config.rewardFood, `ad:${placement}`);
-        const result: AdClaimResult = { food: config.rewardFood, pointsPending: config.rewardPoints, used: used + 1, cap: config.dailyCap };
+        // 광고 보너스 1~10P: 서버는 먹이만 주고 있어 예시 데이터(단독 앱)에서만 흉내 낸다
+        const bonus = channel === 'app' && placement === 'home_mission' ? 1 + Math.floor(Math.random() * Math.random() * 10) : config.rewardPoints;
+        if (bonus > 0) post('point', bonus, 'ad_bonus');
+        const result: AdClaimResult = { food: config.rewardFood, pointsPending: bonus, used: used + 1, cap: config.dailyCap };
         adClaims.set(requestId, result);
         return wait(result);
       },
@@ -245,7 +267,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
     },
 
     flags: {
-      forChannel: (channel: Channel) => wait({ rewards: true, redemption: false, roulette: true, offerwall: channel === 'app', steps: channel === 'app' }),
+      forChannel: (channel: Channel) => wait({ rewards: true, redemption: channel === 'app', roulette: true, offerwall: channel === 'app', steps: channel === 'app' }),
     },
 
     redemption: {
@@ -258,9 +280,10 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
       list: () => {
         const now = clock();
         const items: InboxItem[] = [
-          { kind: 'pet', title: '콩떡이가 배고파요', body: '밥 시간이에요. 먹이를 주러 가 볼까요?', at: new Date(now.getTime() - 15 * 60_000), route: '/pet' },
-          { kind: 'reward', title: '출석 상자가 열렸어요', body: '7일 연속 출석으로 5P를 받았어요.', at: new Date(now.getTime() - 26 * 3_600_000) },
-          { kind: 'notice', title: '덕분에를 시작했어요', body: '매일 출석하고 펫을 키우면서 포인트를 모아 보세요.', at: new Date(now.getTime() - 3 * 86_400_000) },
+          { kind: 'pet', title: `${josa(speciesInfo((pet?.species ?? 'dog') as PetSpecies).petName, '가', '이')} 배고파해요`, body: '먹이를 주면 다시 기운을 차려요', at: new Date(now.getTime() - 2 * 3_600_000), route: '/pet' },
+          { kind: 'exchange', title: '편의점 3천원권, 확인이 더 필요해요', body: '쓴 포인트는 돌려드렸어요. 고객센터에 문의해 주세요', at: new Date(now.getTime() - 27 * 3_600_000), route: '/coupons' },
+          { kind: 'reward', title: '포인트가 곧 사라져요', body: '320P가 1월 31일에 사라져요. 사라지기 전에 바꿔 보세요', at: new Date(now.getTime() - 2 * 86_400_000), route: '/points' },
+          { kind: 'notice', title: '광고 보너스 확률표를 공개해요', body: '광고 보너스 화면에서 언제든 볼 수 있어요', at: new Date(now.getTime() - 6 * 86_400_000), route: '/notices' },
         ];
         return wait(items);
       },
@@ -269,7 +292,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
       list: () =>
         wait([
           { kind: 'info', title: '덕분에를 시작했어요', body: '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.', publishedAt: new Date(2026, 11, 1) },
-          { kind: 'update', title: '오늘의 퀴즈가 열렸어요', body: '하루 한 문제, 맞히면 1P와 먹이 5개를 받아요.', publishedAt: new Date(2026, 11, 15) },
+          { kind: 'info', title: '광고 보너스 확률표를 공개해요', body: '광고 시청 후 받는 보너스 포인트의 확률을 광고 보너스 화면에서 언제든 볼 수 있어요.', publishedAt: new Date(2026, 11, 8) },
         ]),
     },
     support: {

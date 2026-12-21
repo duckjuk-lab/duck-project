@@ -35,11 +35,11 @@ export const pushKinds: readonly PushKindInfo[] = [
   { id: 'pointExpiry', title: '포인트 소멸', description: '포인트가 사라지기 30일·7일 전', locked: true },
   { id: 'goalReady', title: '목표 상품 교환 가능', description: '목표 상품을 바꿀 수 있게 되면 한 번' },
   { id: 'streak', title: '연속 출석 지키기', description: '어제 쉬어서 연속이 끊길 것 같을 때' },
-  { id: 'attendance', title: '출석 잊지 않게', description: '저녁 8시까지 출석하지 않았으면 알려드려요' },
+  { id: 'attendance', title: '출석 잊지 않게', description: '저녁까지 출석하지 않았을 때 알려드려요' },
   { id: 'petHungry', title: '펫이 배고플 때', description: '배고파요가 되면 한 번 알려드려요' },
   { id: 'adReady', title: '광고를 다시 볼 수 있을 때', description: "'되면 알려주세요'를 누른 경우에만 보내요" },
   { id: 'benefit', title: '혜택 소식', description: '새 미션, 제휴 상품 소식 (광고성 정보)' },
-  { id: 'mealBreakfast', title: '아침밥', description: '아침 8시, 아직 안 먹었으면 알려드려요', meal: true },
+  { id: 'mealBreakfast', title: '아침밥', description: '아침 7시, 아직 안 먹었으면 알려드려요', meal: true },
   { id: 'mealLunch', title: '점심밥', description: '점심 11시, 아직 안 먹었으면 알려드려요', meal: true },
   { id: 'mealDinner', title: '저녁밥', description: '저녁 6시, 아직 안 먹었으면 알려드려요', meal: true },
 ];

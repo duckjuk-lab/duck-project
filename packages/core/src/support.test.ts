@@ -29,8 +29,8 @@ describe('고객센터·시각', () => {
     expect(dayHeading(new Date(2026, 11, 18, 1), now)).toBe('12월 18일 오늘');
     expect(dayHeading(new Date(2026, 11, 17, 23), now)).toBe('12월 17일 어제');
     expect(dayHeading(new Date(2026, 11, 3), now)).toBe('12월 3일');
-    expect(clockLabel(now)).toBe('오후 3:05');
-    expect(clockLabel(new Date(2026, 11, 18, 0, 7))).toBe('오전 12:07');
+    expect(clockLabel(now)).toBe('15:05');
+    expect(clockLabel(new Date(2026, 11, 18, 0, 7))).toBe('00:07');
     expect(daysTogether(new Date(2026, 11, 1, 22), now)).toBe(18);
   });
 });

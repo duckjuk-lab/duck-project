@@ -48,7 +48,7 @@ export function createMockPlatform(overrides: Partial<Platform> & { channel?: Ch
     },
     device: {
       async todaySteps() {
-        return capabilities.steps ? 3200 : null;
+        return capabilities.steps ? 3240 : null;
       },
     },
     analytics: {

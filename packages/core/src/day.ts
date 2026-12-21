@@ -49,10 +49,9 @@ export function dayHeading(at: Date, now: Date): string {
   return diff === 0 ? `${base} 오늘` : diff === 1 ? `${base} 어제` : base;
 }
 
-/** 시각: `오후 3:05` */
+/** 시각: `15:05` */
 export function clockLabel(at: Date): string {
-  const h = at.getHours();
-  return `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}:${String(at.getMinutes()).padStart(2, '0')}`;
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
 /** 함께한 날: 시작한 날을 1일째로 */

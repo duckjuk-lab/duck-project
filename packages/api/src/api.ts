@@ -48,6 +48,14 @@ export function ledgerTitle(source: string): string {
       return pointTitles.attendance;
     case 'attendance_box':
       return pointTitles.attendanceBox;
+    case 'quiz':
+      return '퀴즈';
+    case 'roulette':
+      return '룰렛';
+    case 'ad_bonus':
+      return '광고 보너스';
+    case 'offerwall':
+      return '충전소';
     default:
       return '포인트 변동';
   }
@@ -72,7 +80,7 @@ export interface WalletSnapshot {
 
 export function walletFromRows(input: {
   wallets: readonly { currency: string; balance: number }[];
-  ledger: readonly { currency: string; delta: number; source: string; created_at: string }[];
+  ledger: readonly { currency: string; delta: number; source: string; created_at: string; detail?: string }[];
   month: readonly { delta: number }[];
   now: Date;
 }): WalletSnapshot {
@@ -88,7 +96,7 @@ export function walletFromRows(input: {
     const at = new Date(row.created_at);
     const isToday = at >= today;
     if (row.currency === 'point') {
-      history.push({ at, title: ledgerTitle(row.source), points: row.delta });
+      history.push({ at, title: ledgerTitle(row.source), detail: row.detail, points: row.delta });
       if (isToday && row.delta > 0) pointsToday += row.delta;
     } else if (row.currency === 'care') {
       if (isToday && row.delta > 0) foodToday += row.delta;
@@ -418,4 +426,7 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
   };
 }
 
-export type Api = ReturnType<typeof createApi>;
+export type Api = ReturnType<typeof createApi> & {
+  /** 가짜 API 에만 있다: 서버가 없는 예시 화면(룰렛·교환)이 포인트를 넣고 뺀다 */
+  samples?: { post(points: number, source: string, detail?: string): Promise<void> };
+};

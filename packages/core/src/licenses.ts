@@ -17,6 +17,7 @@ export const openSourceLicenses: readonly OpenSourceLicense[] = [
   { name: 'Supabase JS', license: 'MIT', url: 'https://github.com/supabase/supabase-js' },
   { name: 'react-native-svg', license: 'MIT', url: 'https://github.com/software-mansion/react-native-svg' },
   { name: 'react-native-safe-area-context', license: 'MIT', url: 'https://github.com/AppAndFlow/react-native-safe-area-context' },
+  { name: 'Fluent Emoji', license: 'MIT', url: 'https://github.com/microsoft/fluentui-emoji' },
   { name: 'Granite', license: 'Apache-2.0', url: 'https://github.com/toss/granite', channel: 'toss' },
   { name: 'Apps in Toss Framework', license: 'Apache-2.0', url: 'https://developers-apps-in-toss.toss.im', channel: 'toss' },
 ];
