@@ -1,17 +1,16 @@
 import { View } from 'react-native';
 import { adBonusOdds, adDailyLimit, adFood, speciesInfo, type PetSpecies } from '@dukbune/core';
-import { CountUp, Emoji, FlowScaffold, PopIn, Text, TextLink, colors, radius, showToast, space } from '@dukbune/ui';
+import { CountUp, Emoji, FlowScaffold, PopIn, Text, colors, radius, space } from '@dukbune/ui';
 import { useHapticOnShow } from '../app/haptics';
 import { useNavigator } from '../app/navigation';
-import { snackAdPlacement, useAdUsed, usePet } from '../app/server';
+import { usePet } from '../app/server';
 import { useSample } from '../sample/store';
 import { FeedNowCta, OddsTable } from './RewardParts';
+import { useSnackAd } from './useSnackAd';
 
 const boxSize = 120;
 const boxEmojiSize = 76;
 
-/** 광고 사이 쉬는 시간 (분) */
-const cooldownMinutes = 5;
 
 /** 광고 본 뒤 보너스 상자. Flutter: rewards/presentation/ad_bonus_screen.dart */
 export function AdBonusScreen() {
@@ -19,7 +18,10 @@ export function AdBonusScreen() {
   useHapticOnShow();
   const pet = usePet();
   const bonus = useSample((s) => s.lastAdBonus);
-  const watched = useAdUsed(snackAdPlacement);
+  const { watched, reachedLimit, waitMs } = useSnackAd();
+  const wait = waitMs();
+  // 쉬는 시간이 없으면(진짜 서버) 아무 말도 하지 않는다
+  const nextAd = reachedLimit ? '오늘 광고는 다 봤어요. 내일 또 볼 수 있어요' : wait > 0 ? `다음 광고는 ${Math.ceil(wait / 60_000)}분 뒤에 볼 수 있어요` : null;
   const name = speciesInfo((pet.data?.species ?? 'dog') as PetSpecies).petName;
   return (
     <FlowScaffold
@@ -27,10 +29,11 @@ export function AdBonusScreen() {
       onLeading={nav.back}
       bottom={
         <View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.s4, marginBottom: space.s4 }}>
-            <Text size="label" color="sub">{`다음 광고는 ${cooldownMinutes}분 뒤에 볼 수 있어요.`}</Text>
-            <TextLink label="다 되면 알림 받기" weight="bold" color="primaryStrong" onPress={() => showToast('다시 볼 수 있을 때 알려드릴게요')} />
-          </View>
+          {nextAd ? (
+            <Text size="label" color="sub" align="center" keepAll style={{ marginBottom: space.s12 }} testID="next-ad">
+              {nextAd}
+            </Text>
+          ) : null}
           <FeedNowCta />
         </View>
       }

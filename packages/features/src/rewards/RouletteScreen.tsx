@@ -4,9 +4,8 @@ import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { adDailyLimit, rouletteAdSpinLimit, rouletteJackpot, rouletteSlots } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { CountUp, FlowScaffold, PopIn, PrimaryCta, Tap, Text, TextLink, announce, colors, fontSize, radius, showComingSoon, showToast, space, stroke } from '@dukbune/ui';
-import { useApi } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
-import { snackAdPlacement, useAdUsed } from '../app/server';
+import { snackAdPlacement, useAdUsed, useSamplePost } from '../app/server';
 import { useSample, useSampleActions, useSampleStore } from '../sample/store';
 
 const pointerWidth = 22;
@@ -24,7 +23,7 @@ const sweep = 360 / rouletteSlots.length;
 /** 룰렛. 오늘의 미션(광고 10번)을 다 하면 무료 1번, 더 돌리려면 광고. Flutter: rewards/presentation/roulette_screen.dart */
 export function RouletteScreen() {
   const nav = useNavigator();
-  const api = useApi();
+  const post = useSamplePost();
   const platform = usePlatform();
   const store = useSampleStore();
   const actions = useSampleActions();
@@ -43,8 +42,7 @@ export function RouletteScreen() {
   const label = spinning ? '돌아가는 중…' : hasFree ? '무료로 돌리기' : withAd ? '광고 보고 한 번 더 돌리기' : '오늘은 다 돌렸어요';
 
   const spin = async () => {
-    const samples = api.samples;
-    if (!samples) return showComingSoon();
+    if (!post) return showComingSoon();
     setSpinning(true);
     if (!hasFree) {
       const shown = await platform.ads.showRewarded('roulette_extra').catch(() => ({ rewarded: false }));
@@ -64,7 +62,7 @@ export function RouletteScreen() {
       setSpinning(false);
       setResult(points);
       announce(`${points}포인트가 나왔어요`);
-      void samples.post(points, 'roulette');
+      void post(points, 'roulette');
       timer.current = setTimeout(() => {
         if (store.getState().interstitialShown) return;
         store.setState({ interstitialShown: true });

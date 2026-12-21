@@ -1,7 +1,7 @@
 import { useApi, useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
-import { useSample, useSampleStore } from '../sample/store';
+import { useSample, useSampleActions, useSampleStore } from '../sample/store';
 import { adDailyLimit } from '@dukbune/core';
 import { showToast } from '@dukbune/ui';
 
@@ -17,6 +17,7 @@ export function useSnackAd() {
   const nav = useNavigator();
   const api = useApi();
   const store = useSampleStore();
+  const actions = useSampleActions();
   const nextAt = useSample((s) => s.adNextAt);
   const watched = useAdUsed(snackAdPlacement);
   const available = useAdAvailable(snackAdPlacement);
@@ -33,6 +34,7 @@ export function useSnackAd() {
       onSuccess: (r) => {
         if (r.kind !== 'rewarded') return showToast(adMissMessage(r.reason));
         store.setState({ lastAdBonus: r.pointsPending, adNextAt: api.samples ? new Date(clock().getTime() + cooldownMs) : null });
+        if (api.samples) actions.adWatched();
         nav.push(routes.adBonus);
       },
       onError: (e) => showToast(adErrorMessage(e)),

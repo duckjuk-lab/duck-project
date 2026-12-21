@@ -59,8 +59,9 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const showAnswer = quizShowsAnswer(state);
 
   const retry = async () => {
-    const shown = await platform.ads.showRewarded(retryPlacement).catch(() => ({ rewarded: false }));
-    if (shown.rewarded) await quiz.retry();
+    const shown = await platform.ads.showRewarded(retryPlacement).catch(() => null);
+    if (shown?.rewarded) return quiz.retry();
+    showToast(shown?.reason === 'closed_early' ? '광고를 끝까지 봐야 다시 풀 수 있어요' : adErrorMessage(null));
   };
 
   const reveal = () => {

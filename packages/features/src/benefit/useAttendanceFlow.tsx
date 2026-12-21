@@ -5,7 +5,7 @@ import { usePlatform } from '@dukbune/platform';
 import { Emoji, PrimaryCta, Sheet, showToast, space, SubtleButton, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
-import { useAdAvailable, useAttendance, useCheckIn } from '../app/server';
+import { adErrorMessage, useAdAvailable, useAttendance, useCheckIn } from '../app/server';
 
 const sheetEmojiSize = 64;
 
@@ -53,9 +53,9 @@ export function useAttendanceFlow() {
   const choose = async (protect: boolean) => {
     setAsking(false);
     if (protect) {
-      const shown = await platform.ads.showRewarded(protectPlacement).catch(() => ({ rewarded: false }));
+      const shown = await platform.ads.showRewarded(protectPlacement).catch(() => null);
       // 광고를 끝까지 못 보면 출석은 아직 안 한 채로 둔다
-      if (!shown.rewarded) return;
+      if (!shown?.rewarded) return showToast(shown?.reason === 'closed_early' ? '광고를 끝까지 봐야 연속을 지킬 수 있어요. 출석은 아직 안 했어요' : adErrorMessage(null));
       adWatched.current = true;
     }
     send(protect);
