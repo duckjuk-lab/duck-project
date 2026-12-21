@@ -44,7 +44,7 @@ export function TermsScreen() {
           accessibilityLabel="모두 동의, 선택 항목도 함께 동의해요"
           checked={allAgreed(s.agreed)}
           testID="terms-all"
-          style={{ marginTop: space.s28, marginBottom: space.s8, minHeight: allRowHeight, borderRadius: radius.tile, backgroundColor: colors.bg, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
+          style={{ marginTop: space.s28, marginBottom: space.s8, minHeight: allRowHeight, borderRadius: radius.tile, backgroundColor: colors.bg, paddingVertical: space.s10, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
         >
           <SquareCheck checked={allAgreed(s.agreed)} />
           <View style={{ marginLeft: space.s12, flex: 1 }}>
