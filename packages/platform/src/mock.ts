@@ -51,6 +51,9 @@ export function createMockPlatform(overrides: Partial<Platform> & { channel?: Ch
         return capabilities.steps ? 3240 : null;
       },
     },
+    haptics: {
+      light() {},
+    },
     analytics: {
       track() {},
     },

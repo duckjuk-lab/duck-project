@@ -69,6 +69,11 @@ export interface DeviceService {
   todaySteps(): Promise<number | null>;
 }
 
+export interface HapticsService {
+  /** 가벼운 진동 한 번. 기기에 없으면 아무 일도 하지 않는다 */
+  light(): void;
+}
+
 export interface AnalyticsService {
   track(event: string, params?: Record<string, string | number | boolean>): void;
 }
@@ -93,6 +98,7 @@ export interface Platform {
   share: ShareService;
   notify: NotifyService;
   device: DeviceService;
+  haptics: HapticsService;
   analytics: AnalyticsService;
   storage: StorageService;
 }

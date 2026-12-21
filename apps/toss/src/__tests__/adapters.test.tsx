@@ -5,6 +5,7 @@ import type { ApiClient } from '@dukbune/api';
 import { createMockPlatform, PlatformProvider } from '@dukbune/platform';
 import { adGroupResolver, createTossAds, type TossAdSdk } from '../adapters/ads';
 import { createTossAuth, TossLoginError } from '../adapters/auth';
+import { createTossHaptics } from '../adapters/haptics';
 import { createTossShare } from '../adapters/share';
 import { createTossStorage } from '../adapters/storage';
 import { TossSessionGate } from '../session';
@@ -37,6 +38,23 @@ function fakeSdk(opts: { load?: 'loaded' | 'error' | 'blocked' | 'never'; show?:
 }
 
 const groups = async (placement: string) => (placement === 'home_mission' ? 'ait-ad-1' : null);
+
+describe('토스 진동', () => {
+  it('가벼운 진동을 한 번 부른다', () => {
+    const generateHapticFeedback = jest.fn(() => Promise.resolve());
+    createTossHaptics({ generateHapticFeedback }).light();
+    expect(generateHapticFeedback).toHaveBeenCalledWith({ type: 'basicWeak' });
+  });
+
+  it('진동을 못 써도 화면을 막지 않는다', async () => {
+    const thrown = jest.fn(() => {
+      throw new Error('unsupported');
+    });
+    expect(() => createTossHaptics({ generateHapticFeedback: thrown }).light()).not.toThrow();
+    expect(() => createTossHaptics({ generateHapticFeedback: () => Promise.reject(new Error('no')) }).light()).not.toThrow();
+    await Promise.resolve();
+  });
+});
 
 describe('토스 보상형 광고', () => {
   it('끝까지 봐서 보상 이벤트가 오면 rewarded', async () => {
