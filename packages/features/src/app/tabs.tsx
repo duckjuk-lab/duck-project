@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { usePlatform } from '@dukbune/platform';
-import { useSample, useSampleStore } from '../sample/store';
+import { useSample, useSampleStore, type PetSection } from '../sample/store';
 import { routes, useNavigator } from './navigation';
 import { colors, TabBar } from '@dukbune/ui';
 
@@ -30,6 +30,16 @@ export function useGoTab(): (id: TabId) => void {
     if (inTabs) return inTabs.select(id);
     sample.setState({ pendingTab: id });
     nav.reset(routes.root);
+  };
+}
+
+/** 펫 탭을 열고 그 자리까지 내려간다 (오늘 할 일·걸음 보상은 첫 화면 아래에 있다) */
+export function useGoPetSection(): (section: PetSection) => void {
+  const goTab = useGoTab();
+  const sample = useSampleStore();
+  return (petSection) => {
+    sample.setState({ petSection });
+    goTab('pet');
   };
 }
 

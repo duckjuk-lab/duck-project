@@ -11,6 +11,8 @@ import { FitBox,
   GrayWideButton,
   Icon,
   MascotBubble,
+  isLargeText,
+  OnPrimaryChip,
   PetArt,
   ProgressBar,
   RingProgress,
@@ -33,7 +35,7 @@ import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
 import { useAttendance, usePet, useWallet } from '../app/server';
 import { stepFood, stepGoal, useTodaySteps } from '../app/steps';
-import { useGoTab } from '../app/tabs';
+import { useGoPetSection, useGoTab } from '../app/tabs';
 import { useToday } from '../app/today';
 import { OfferDetailSheet } from '../benefit/OfferSheets';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
@@ -106,6 +108,7 @@ function TopArea() {
   const ad = useSnackAd();
   const attend = useAttendanceFlow();
   const feeding = useFeedPet({ onAttend: attend.start });
+  const goPet = useGoPetSection();
   const goalId = useSample((s) => s.goalProductId);
   const joined = useSample((s) => s.participations);
   const [offerOpen, setOfferOpen] = useState(false);
@@ -128,7 +131,7 @@ function TopArea() {
     watchAd: ad.watch,
     quiz: () => nav.push(routes.quiz),
     feed: () => goTab('pet'),
-    today: () => goTab('pet'),
+    today: () => goPet('tasks'),
     goalOffer: () => setOfferOpen(true),
   }[bubble.action];
 
@@ -186,15 +189,15 @@ function PetTile({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
             <PetArt species={info.id} variant="face" size={face.size} />
           </Bounce>
         </View>
-        <Text size="label" weight="bold" color="onPrimarySub">
+        <Text size="title4" weight="heavy" color="onPrimary" numberOfLines={1}>
           {info.petName}
         </Text>
-        <View style={{ alignItems: 'flex-start', marginTop: space.s2 }}>
+        <FitBox always>
           <FlashText trigger={feeding.totalFed} normal={mood} flash="냠냠!" size="headline1" weight="heavy" color="onPrimary" announce="change" />
+        </FitBox>
+        <View style={{ marginTop: space.s6 }}>
+          <OnPrimaryChip label={line} />
         </View>
-        <Text size="label" weight="semibold" color="onPrimarySub" keepAll style={{ marginTop: space.s4 }}>
-          {line}
-        </Text>
       </Tap>
       <View style={{ position: 'absolute', left: space.s16, right: space.s16, bottom: space.s18 }}>
         <Tap onPress={feeding.feed} accessibilityLabel={`먹이 주기, ${foodLine}`} testID="feed" style={{ minHeight: size.buttonSm, borderRadius: radius.button, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
@@ -228,9 +231,13 @@ function PointTile() {
           </Text>
           <CountUp value={points}>
             {(n) => (
-              <Text size="display2" weight="heavy" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: space.s4 }}>
-                {formatPoint(n)}
-              </Text>
+              <View style={{ marginTop: space.s4 }}>
+                <FitBox always>
+                  <Text size="display2" weight="heavy">
+                    {formatPoint(n)}
+                  </Text>
+                </FitBox>
+              </View>
             )}
           </CountUp>
           <Text size="label" weight="bold" color="successText" numberOfLines={1} style={{ marginTop: space.s4 }}>
@@ -254,8 +261,13 @@ function PointTile() {
 function PointLine({ emoji, title, sub, strong }: { emoji: EmojiName; title: string; sub: string; strong?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Emoji name={emoji} size={giftEmojiSize} />
-      <View style={{ flex: 1, marginLeft: space.s8 }}>
+      {/* 글자를 크게 쓰면 좁은 칸을 글자에 다 준다 */}
+      {isLargeText() ? null : (
+        <View style={{ marginRight: space.s8 }}>
+          <Emoji name={emoji} size={giftEmojiSize} />
+        </View>
+      )}
+      <View style={{ flex: 1 }}>
         <FitBox>
           <Text size="caption" weight="heavy">
             {title}
@@ -275,10 +287,22 @@ function GoalBox({ product, points }: { product: Product; points: number }) {
   const gate = useSample((s) => s.gate);
   const left = product.price - points;
   const [title, sub] =
-    left > 0 ? [`${plainName(product)}까지`, formatPoint(left)] : gate.gate === 'needAds' ? ['포인트는 다 모였어요!', `광고 ${gate.adsNeeded}번만 더`] : ['지금 바꿀 수 있어요', plainName(product)];
+    left > 0 ? [`${plainName(product)}까지`, `${formatPoint(left)} 남았어요`] : gate.gate === 'needAds' ? ['포인트는 다 모였어요!', `광고 ${gate.adsNeeded}번만 더`] : ['지금 바꿀 수 있어요', plainName(product)];
   return (
     <Tap onPress={() => open(product.id)} accessibilityLabel={`목표 상품, ${title} ${sub}`} testID="goal-box" style={{ padding: space.s10, borderRadius: radius.button, backgroundColor: left > 0 ? colors.bg : colors.primaryTint }}>
-      <PointLine emoji={product.emoji} title={title} sub={sub} strong={left <= 0} />
+      {left > 0 ? (
+        // 상품 이름이 길어도 읽히게 그림 없이 두 줄까지 쓴다
+        <>
+          <Text size="caption" weight="heavy" keepAll numberOfLines={2}>
+            {title}
+          </Text>
+          <Text size="caption" weight="bold" color="primaryStrong">
+            {sub}
+          </Text>
+        </>
+      ) : (
+        <PointLine emoji={product.emoji} title={title} sub={sub} strong />
+      )}
       {left > 0 ? (
         <View style={{ marginTop: space.s6 }}>
           <ProgressBar value={points / product.price} height={goalBarHeight} trackColor="line" />
@@ -301,7 +325,7 @@ function NextGoalBox({ reached }: { reached: Product }) {
 /** 더기 간식 받기 카드: 출석·광고·퀴즈·걸음 */
 function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
   const nav = useNavigator();
-  const goTab = useGoTab();
+  const goPet = useGoPetSection();
   const { state } = useAttendance();
   const ad = useSnackAd();
   const quiz = useQuiz('daily');
@@ -355,7 +379,7 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
       ) : null}
       <MissionRow emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={solved ? '오늘 풀었어요' : '아직 안 풀었어요'} onPress={() => nav.push(routes.quiz)} showDivider={steps !== null} testID="open-quiz" />
       {steps !== null ? (
-        <MissionRow emoji="person-walking" tile="tileMint" title="걸음 수" sub={`${formatNumber(stepGoal)}보면 먹이 ${stepFood}개 · 지금 ${formatNumber(steps)}걸음`} showDivider={false} onPress={() => goTab('pet')} />
+        <MissionRow emoji="person-walking" tile="tileMint" title="걸음 수" sub={`${formatNumber(stepGoal)}보면 먹이 ${stepFood}개 · 지금 ${formatNumber(steps)}걸음`} showDivider={false} onPress={() => goPet('steps')} />
       ) : null}
     </View>
   );

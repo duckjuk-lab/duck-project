@@ -1,15 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatNumber, hungerAt, mealAt, meals, mealsFedToday, petGiftWon, petGrowth } from '@dukbune/core';
-import { Emoji, EmojiTile, Icon, Nudge, ProgressBar, SmallPrimaryButton, Tap, Text, colors, radius, showComingSoon, showToast, size, space, stroke, type ColorName, type EmojiName } from '@dukbune/ui';
+import { Emoji, EmojiTile, Icon, Nudge, OnPrimaryChip, ProgressBar, SectionHeader, SmallPrimaryButton, Tap, Text, colors, radius, showToast, size, space, stroke, type ColorName, type EmojiName } from '@dukbune/ui';
 import { useRewardHaptic } from '../app/haptics';
+import { routes, useNavigator } from '../app/navigation';
+import type { TodayTask } from '../app/today';
 import { useClock } from '../app/api';
 import { LoadView, loadOf } from '../app/load';
 import { usePet, useWallet } from '../app/server';
 import { stepFood, stepGoal, useStepReward, useTodaySteps } from '../app/steps';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
 import { TodayTaskList } from '../home/TodayTasks';
+import { useSnackAd } from '../rewards/useSnackAd';
+import { useSample, useSampleStore, type PetSection } from '../sample/store';
 import { PetNews } from './PetNews';
 import { Room } from './Room';
 import { useFeedPet } from './useFeedPet';
@@ -26,19 +30,61 @@ const decorEmojiSize = 72;
 /** 펫 탭: 방, 먹이 주기, 오늘 할 일, 걸음 보상, 꾸미기. Flutter: pet/presentation/pet_screen.dart */
 export function PetScreen() {
   const load = loadOf(usePet(), useWallet());
+  const scroll = useRef<ScrollView>(null);
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView testID="pet" style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }}>
-        {load.state === 'ready' ? <Content /> : <LoadView load={load} />}
+      <ScrollView ref={scroll} testID="pet" style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }}>
+        {load.state === 'ready' ? <Content scroll={scroll} /> : <LoadView load={load} />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Content() {
+/** 자리 위에 남겨 두는 여백 */
+const sectionTopGap = 16;
+/** 탭이 바뀌어 자리가 잡힌 뒤에 내려간다 */
+const sectionScrollDelayMs = 80;
+
+/** 다른 화면이나 위쪽 버튼에서 고른 자리까지 내려간다. 자리는 onLayout 으로 잰다 */
+function usePetSections(scroll: RefObject<ScrollView | null>) {
+  const store = useSampleStore();
+  const wanted = useSample((s) => s.petSection);
+  const [body, setBody] = useState(0);
+  const [tops, setTops] = useState<Partial<Record<PetSection, number>>>({});
+  const top = wanted === 'top' ? 0 : wanted && tops[wanted] !== undefined && body > 0 ? body + tops[wanted] - sectionTopGap : null;
+  useEffect(() => {
+    if (top === null) return;
+    const t = setTimeout(() => {
+      scroll.current?.scrollTo({ y: top, animated: true });
+      store.setState({ petSection: null });
+    }, sectionScrollDelayMs);
+    return () => clearTimeout(t);
+  }, [top, scroll, store]);
+  return {
+    go: (petSection: PetSection) => store.setState({ petSection }),
+    onBody: (y: number) => setBody(y),
+    onSection: (id: PetSection) => (e: { nativeEvent: { layout: { y: number } } }) => {
+      const { y } = e.nativeEvent.layout;
+      setTops((t) => (t[id] === y ? t : { ...t, [id]: y }));
+    },
+  };
+}
+
+function Content({ scroll }: { scroll: RefObject<ScrollView | null> }) {
+  const nav = useNavigator();
+  const ad = useSnackAd();
+  const sections = usePetSections(scroll);
   const attend = useAttendanceFlow();
   const feeding = useFeedPet({ onAttend: attend.start });
   const steps = useTodaySteps();
+  const onTask = (id: TodayTask['id']) =>
+    ({
+      attend: attend.start,
+      // 밥 시간 칸과 먹이 주기 버튼이 있는 맨 위로
+      meal: () => sections.go('top'),
+      quiz: () => nav.push(routes.quiz),
+      ads: ad.watch,
+    })[id]();
   return (
     <>
       <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s20, paddingBottom: space.s24, gap: space.s12 }}>
@@ -48,26 +94,23 @@ function Content() {
         <PetNews />
         <MealRow justFed={feeding.pending > 0} />
         <Room feeding={feeding} />
-        <ActionButtons feeding={feeding} />
+        <ActionButtons feeding={feeding} onSteps={steps === null ? null : () => sections.go('steps')} onDecor={() => sections.go('decor')} />
       </View>
-      <View style={{ paddingHorizontal: space.s16, paddingTop: space.s24 }}>
+      <View onLayout={(e) => sections.onBody(e.nativeEvent.layout.y)} style={{ paddingHorizontal: space.s16, paddingTop: space.s24 }}>
         <GoalCard totalFed={feeding.totalFed} />
-        <Title style={{ marginTop: space.s32, marginBottom: space.s4 }}>오늘 할 일</Title>
-        <TodayTaskList />
+        <View onLayout={sections.onSection('tasks')} style={{ marginTop: space.s32 }}>
+          <Title style={{ marginBottom: space.s4 }}>오늘 할 일</Title>
+          <TodayTaskList onTask={onTask} />
+        </View>
         {/* 걸음 수는 권한이 없는 사람도 있어 오늘 할 일과 따로 둔다 */}
         {steps !== null ? (
-          <>
-            <Title style={{ marginTop: space.s36 }}>걸음 보상</Title>
+          <View onLayout={sections.onSection('steps')} style={{ marginTop: space.s36 }}>
+            <Title>걸음 보상</Title>
             <StepMission steps={steps} />
-          </>
+          </View>
         ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s36, marginBottom: space.s14 }}>
-          <Title style={{ flex: 1 }}>펫 꾸미기</Title>
-          <Tap plain onPress={showComingSoon} accessibilityLabel="펫 꾸미기 전체 보기" style={{ minHeight: size.iconButton, justifyContent: 'center' }}>
-            <Text size="label" color="sub">
-              전체 보기
-            </Text>
-          </Tap>
+        <View onLayout={sections.onSection('decor')} style={{ marginTop: space.s36, marginBottom: space.s14 }}>
+          <SectionHeader title="펫 꾸미기" />
         </View>
       </View>
       <DecorList />
@@ -128,7 +171,7 @@ function MealRow({ justFed }: { justFed: boolean }) {
 
 const actionHeight = 96;
 
-function ActionButtons({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
+function ActionButtons({ feeding, onSteps, onDecor }: { feeding: ReturnType<typeof useFeedPet>; onSteps: (() => void) | null; onDecor: () => void }) {
   const now = useClock()();
   const pet = usePet();
   const { food } = feeding;
@@ -138,28 +181,28 @@ function ActionButtons({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) 
   const button = (
     <Tap onPress={feeding.feed} accessibilityLabel={`먹이 주기, ${left}`} testID="feed" style={{ minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.primary, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="bowl" size="xxl" color="onPrimary" />
-      <Text size="subtitle" weight="heavy" color="onPrimary" style={{ marginTop: space.s6 }}>
+      <Text size="subtitle" weight="heavy" color="onPrimary" compact style={{ marginTop: space.s6 }}>
         먹이 주기
       </Text>
-      <Text size="caption2" weight="bold" color="onPrimarySub">
-        {left}
-      </Text>
+      <View style={{ alignItems: 'center', marginTop: space.s2 }}>
+        <OnPrimaryChip label={left} />
+      </View>
     </Tap>
   );
   return (
     <View style={{ flexDirection: 'row', gap: space.s10 }}>
       <View style={{ flex: 13 }}>{nudge ? <Nudge>{button}</Nudge> : button}</View>
-      <WhiteButton emoji="person-walking" label="걸음 보상" />
-      <WhiteButton emoji="t-shirt" label="꾸미기" />
+      {onSteps ? <WhiteButton emoji="person-walking" label="걸음 보상" onPress={onSteps} /> : null}
+      <WhiteButton emoji="t-shirt" label="꾸미기" onPress={onDecor} />
     </View>
   );
 }
 
-function WhiteButton({ emoji, label }: { emoji: EmojiName; label: string }) {
+function WhiteButton({ emoji, label, onPress }: { emoji: EmojiName; label: string; onPress: () => void }) {
   return (
-    <Tap onPress={showComingSoon} accessibilityLabel={label} style={{ flex: 10, minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.surface, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ flex: 10, minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.surface, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
       <Emoji name={emoji} size={actionEmojiSize} />
-      <Text size="bodyLarge" weight="bold" align="center" style={{ marginTop: space.s8 }}>
+      <Text size="bodyLarge" weight="bold" align="center" compact style={{ marginTop: space.s8 }}>
         {label}
       </Text>
     </Tap>
@@ -229,7 +272,7 @@ function DecorList() {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: space.s16, gap: space.s12 }}>
       {decor.map((d) => (
-        <Tap plain key={d.name} onPress={showComingSoon} accessibilityLabel={`${d.name}, ${d.price}`} style={{ width: decorTileSize }}>
+        <View key={d.name} accessible accessibilityLabel={`${d.name}, ${d.price}`} style={{ width: decorTileSize }}>
           <EmojiTile name={d.emoji} color={d.tile} tileSize={decorTileSize} emojiSize={decorEmojiSize} tileRadius={radius.card} />
           <Text weight="semibold" style={{ marginTop: space.s8 }}>
             {d.name}
@@ -237,7 +280,7 @@ function DecorList() {
           <Text size={d.owned ? 'label' : 'bodyLarge'} weight={d.owned ? 'bold' : 'heavy'} color={d.owned ? 'sub' : 'ink'}>
             {d.price}
           </Text>
-        </Tap>
+        </View>
       ))}
     </ScrollView>
   );
