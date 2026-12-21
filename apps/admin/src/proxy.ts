@@ -18,11 +18,12 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  const { data } = await supabase.auth.getUser();
+  // 토큰 서명을 여기서 확인한다. getUser() 처럼 요청마다 인증 서버에 다녀오지 않는다.
+  const { data } = await supabase.auth.getClaims();
 
   const path = request.nextUrl.pathname;
   const open = path === '/login' || path.startsWith('/auth/');
-  if (!data.user && !open) {
+  if (!data?.claims && !open) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     url.search = '';

@@ -39,7 +39,7 @@ export default async function MembersPage({ params, searchParams }: { params: Pr
                   const st = STATUS_LABEL[r.status] ?? { label: r.status, tone: 'gray' as const };
                   return (
                     <tr key={r.user_id}>
-                      <Td><Link href={`/${service}/members/${r.user_id}`} className="font-mono text-[13px] text-accent hover:underline">{r.user_id}</Link></Td>
+                      <Td><Link prefetch={false} href={`/${service}/members/${r.user_id}`} className="font-mono text-[13px] text-accent hover:underline">{r.user_id}</Link></Td>
                       <Td>{r.email ?? '–'}</Td>
                       <Td><Badge tone={st.tone}>{st.label}</Badge></Td>
                       <Td className="text-ink-2">{fmtDate(r.created_at)}</Td>

@@ -65,11 +65,11 @@ export async function ExchangeTools({ service, admin, query }: { service: Servic
                 return (
                   <tr key={r.id}>
                     <Td className="text-ink-2">{fmtDateTime(r.created_at)}</Td>
-                    <Td><Link className="text-accent hover:underline" href={`/${service}/members/${r.user_id}`}>{shortId(r.user_id)}</Link></Td>
+                    <Td><Link prefetch={false} className="text-accent hover:underline" href={`/${service}/members/${r.user_id}`}>{shortId(r.user_id)}</Link></Td>
                     <Td>{r.product?.name ?? '–'}</Td>
                     <Td className="text-right font-semibold">{fmtNumber(r.cost)}P</Td>
                     <Td><span className="flex items-center gap-1.5"><Badge tone={st.tone}>{st.label}</Badge>{hold && tab === 'pending' && <Badge tone="orange">보류</Badge>}</span></Td>
-                    <Td className="text-right"><Link href={`${base}?${tab === 'done' ? 'tab=done&' : ''}r=${r.id}`} scroll={false} className="text-[13px] font-semibold text-accent">열기</Link></Td>
+                    <Td className="text-right"><Link prefetch={false} href={`${base}?${tab === 'done' ? 'tab=done&' : ''}r=${r.id}`} scroll={false} className="text-[13px] font-semibold text-accent">열기</Link></Td>
                   </tr>
                 );
               })}
