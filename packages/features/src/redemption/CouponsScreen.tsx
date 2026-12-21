@@ -5,7 +5,9 @@ import { ChipTabs, DividedRow, EmojiTile, EmptyState, FlowScaffold, SmallPrimary
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import type { Coupon, Delivery } from '../sample/catalog';
-import { useSample, useSampleStore } from '../sample/store';
+import { LoadView } from '../app/load';
+import { useSampleStore } from '../sample/store';
+import { useMyGifts } from './useMyGifts';
 
 const deliveryTileSize = 44;
 const deliveryEmojiSize = 30;
@@ -18,8 +20,7 @@ const ymd = (d: Date) => `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`
 export function CouponsScreen() {
   const nav = useNavigator();
   const now = useClock()();
-  const coupons = useSample((s) => s.coupons);
-  const deliveries = useSample((s) => s.deliveries);
+  const { coupons, deliveries, load } = useMyGifts();
   const [tab, setTab] = useState<CouponTab>('usable');
   const inTab = (c: Coupon, t: CouponTab) => (t === 'used' ? c.used : t === 'expired' ? isExpired(c, now) : !c.used && !isExpired(c, now));
   const filtered = coupons.filter((c) => inTab(c, tab));
@@ -37,11 +38,12 @@ export function CouponsScreen() {
       <View style={{ paddingVertical: space.s8 }}>
         <ChipTabs items={items} value={tab} onChange={setTab} />
       </View>
+      {load.state !== 'ready' ? <LoadView load={load} /> : null}
       {/* 교환했는데 아직 안 온 것: 맨 위 카드 */}
       {tab === 'usable' ? deliveries.map((d) => <DeliveryCard key={d.id} delivery={d} />) : null}
-      {shown.length === 0 ? (
+      {load.state !== 'ready' ? null : shown.length === 0 ? (
         tab === 'usable' ? (
-          <EmptyState emoji="ticket" title="쓸 수 있는 기프티콘이 없어요" message="포인트로 교환하면 여기에 모여요" actionLabel="교환하러 가기" onAction={() => nav.push(routes.products)} />
+          deliveries.length > 0 ? null : <EmptyState emoji="ticket" title="쓸 수 있는 기프티콘이 없어요" message="포인트로 교환하면 여기에 모여요" actionLabel="교환하러 가기" onAction={() => nav.push(routes.products)} />
         ) : (
           <EmptyState emoji="ticket" title={tab === 'used' ? '다 쓴 기프티콘이 없어요' : '만료된 기프티콘이 없어요'} />
         )
@@ -108,11 +110,11 @@ function DeliveryCard({ delivery: d }: { delivery: Delivery }) {
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <EmojiTile name={d.product.emoji} color={d.product.tile} tileSize={deliveryTileSize} emojiSize={deliveryEmojiSize} tileRadius={radius.tileSm} />
         <View style={{ flex: 1, marginLeft: space.s12 }}>
-          <TitleSub title={review ? '확인이 더 필요해요' : '발송 준비 중'} sub={`${d.product.name} · ${d.requestedAt.getMonth() + 1}월 ${d.requestedAt.getDate()}일 교환`} titleWeight="heavy" titleColor={review ? 'wrongText' : 'primaryStrong'} />
+          <TitleSub title={review ? '확인이 더 필요해요' : d.status === 'sent' ? '보내 드렸어요' : '발송 준비 중'} sub={`${d.product.name} · ${d.requestedAt.getMonth() + 1}월 ${d.requestedAt.getDate()}일 교환`} titleWeight="heavy" titleColor={review ? 'wrongText' : 'primaryStrong'} />
         </View>
       </View>
       <Text size="label" color="sub" leading="normal" keepAll style={{ marginTop: space.s10 }}>
-        {review ? '쓴 포인트는 돌려드렸어요. 고객센터에 문의해 주시면 빠르게 확인해 드릴게요.' : `${d.deliverBy.getMonth() + 1}월 ${d.deliverBy.getDate()}일까지 보내 드려요. 오면 알림으로 알려 드릴게요.`}
+        {review ? '쓴 포인트는 돌려드렸어요. 고객센터에 문의해 주시면 빠르게 확인해 드릴게요.' : d.status === 'sent' ? '기프티콘이 안 보이면 고객센터에 문의해 주세요.' : `${d.deliverBy.getMonth() + 1}월 ${d.deliverBy.getDate()}일까지 보내 드려요. 오면 알림으로 알려 드릴게요.`}
       </Text>
       {review ? (
         <View style={{ marginTop: space.s10, flexDirection: 'row' }}>

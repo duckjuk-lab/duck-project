@@ -11,6 +11,7 @@ import { useEarnedPoints, usePet, useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
 import { useSample } from '../sample/store';
 import { expiringWindowDays } from '../rewards/PointsScreen';
+import { useMyGifts } from '../redemption/useMyGifts';
 import { usePushPrefs, visiblePushCount } from '../settings/NotificationSettingsScreen';
 
 const headerHeight = 64;
@@ -32,7 +33,7 @@ export function MyScreen() {
   const wallet = useWallet();
   const pet = usePet();
   const account = useSample((s) => s.account);
-  const coupons = useSample((s) => s.coupons);
+  const { coupons, received } = useMyGifts();
   const { prefs } = usePushPrefs();
   const species = (pet.data?.species ?? 'dog') as PetSpecies;
   const joined = account ? { kakao: '카카오로 가입했어요', google: '구글로 가입했어요' }[account.provider] : capabilities.signInMethods.includes('toss') ? '토스로 시작했어요' : '로그인했어요';
@@ -98,7 +99,7 @@ export function MyScreen() {
           </View>
         </Padded>
         <Padded>
-          <MyRecord days={pet.data ? daysTogether(pet.data.adoptedAt, now) : null} coupons={coupons.length} />
+          <MyRecord days={pet.data ? daysTogether(pet.data.adoptedAt, now) : null} coupons={received} />
         </Padded>
         <View style={{ flexDirection: 'row', paddingTop: space.s20, paddingBottom: space.s24, borderTopWidth: sectionBand, borderBottomWidth: sectionBand, borderColor: colors.bg }}>
           <QuickLink icon="ticket" label="기프티콘함" onPress={() => nav.push(routes.coupons)} alert={expiringCoupons > 0 ? `곧 만료 ${expiringCoupons}개` : undefined} />
@@ -121,11 +122,11 @@ export function MyScreen() {
 const Padded = ({ children }: { children: ReactNode }) => <View style={{ paddingHorizontal: space.s20 }}>{children}</View>;
 
 /** 나의 기록: 함께한 날 · 받은 기프티콘 · 모은 포인트 (확정안 3-6) */
-function MyRecord({ days, coupons }: { days: number | null; coupons: number }) {
+function MyRecord({ days, coupons }: { days: number | null; coupons: number | null }) {
   const earned = useEarnedPoints().data;
   const cells = [
     { label: '함께한 날', value: days === null ? '-' : `${formatNumber(days)}일` },
-    { label: '받은 기프티콘', value: `${coupons}개` },
+    { label: '받은 기프티콘', value: coupons === null ? '-' : `${coupons}개` },
     { label: '모은 포인트', value: earned === undefined ? '-' : formatPoint(earned) },
   ];
   return (

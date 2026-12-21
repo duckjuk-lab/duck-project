@@ -10,7 +10,7 @@ import { useGoTab } from '../app/tabs';
 import { OfferDetailSheet, OfferRow } from '../benefit/OfferSheets';
 import { useSnackAd } from '../rewards/useSnackAd';
 import { productById } from '../sample/catalog';
-import { offerToCover, sampleOffers, type Offer } from '../sample/offers';
+import { offerToCover, type Offer } from '../sample/offers';
 import { useSample, useSampleActions } from '../sample/store';
 
 const productTileSize = 88;
@@ -180,7 +180,8 @@ function Shortage({ shortage }: { shortage: number }) {
   const nav = useNavigator();
   const goTab = useGoTab();
   const participations = useSample((s) => s.participations);
-  const offer = offerToCover(sampleOffers, participations, shortage);
+  const offers = useSample((s) => s.offers);
+  const offer = offerToCover(offers, participations, shortage);
   const [open, setOpen] = useState<Offer | null>(null);
   return (
     <View style={{ marginTop: space.s12, paddingHorizontal: space.s16, paddingTop: space.s16, paddingBottom: space.s4, borderRadius: radius.tile, backgroundColor: colors.primaryTint }}>

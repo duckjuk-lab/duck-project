@@ -33,7 +33,7 @@ import { useClock } from '../app/api';
 import { LoadView, loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
-import { useAttendance, usePet, useWallet } from '../app/server';
+import { useAdGivesPoints, useAttendance, usePet, useWallet } from '../app/server';
 import { stepFood, stepGoal, useTodaySteps } from '../app/steps';
 import { useGoPetSection, useGoTab } from '../app/tabs';
 import { useToday } from '../app/today';
@@ -43,7 +43,7 @@ import { PetNews } from '../pet/PetNews';
 import { useFeedPet } from '../pet/useFeedPet';
 import { useSnackAd } from '../rewards/useSnackAd';
 import { popularGifticons, productById, type Product } from '../sample/catalog';
-import { offerToCover, sampleOffers, topOffer, topOfferPoints } from '../sample/offers';
+import { offerToCover, topOffer, topOfferPoints } from '../sample/offers';
 import { useSample } from '../sample/store';
 import { useOpenProduct } from '../sample/useOpenProduct';
 import { mascotBubble } from './bubble';
@@ -107,14 +107,15 @@ function TopArea() {
   const feeding = useFeedPet({ onAttend: attend.start });
   const goPet = useGoPetSection();
   const goalId = useSample((s) => s.goalProductId);
+  const offers = useSample((s) => s.offers);
   const joined = useSample((s) => s.participations);
   const [offerOpen, setOfferOpen] = useState(false);
   const points = wallet.data?.points ?? 0;
   const price = goalId ? productById(goalId).price : 0;
   const left = price - points;
   // 미션 하나로 목표가 채워지면 그 미션, 아니면 가장 큰 미션 하나로 몇 %가 모이는지
-  const cover = left > 0 ? offerToCover(sampleOffers, joined, left) : null;
-  const goalOffer = cover ?? (left > 0 ? topOffer(sampleOffers, joined) : null);
+  const cover = left > 0 ? offerToCover(offers, joined, left) : null;
+  const goalOffer = cover ?? (left > 0 ? topOffer(offers, joined) : null);
   const goalPercent = goalOffer && !cover ? goalPercentAfter({ points, earn: goalOffer.points, price }) : null;
 
   const bubble = mascotBubble({
@@ -333,7 +334,9 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
   const steps = useTodaySteps();
   const freeUsed = useSample((s) => s.rouletteFreeUsed);
   const adSpins = useSample((s) => s.rouletteAdSpins);
+  const offers = useSample((s) => s.offers);
   const joined = useSample((s) => s.participations);
+  const adPoints = useAdGivesPoints();
   const adDone = ad.reachedLimit;
   const freeSpin = adDone && !freeUsed;
   const solved = quizDone(quiz.state);
@@ -346,7 +349,7 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
         <View style={{ flex: 1, marginLeft: space.s16 }}>
           <TitleSub
             title={`더기 간식 받기 ${ad.watched}/${adDailyLimit}`}
-            sub={adDone ? '오늘 간식을 다 받았어요. 룰렛을 돌려 보세요' : ad.available ? `광고 1번에 먹이 ${adFood}개와 1~10P` : '출석하고 퀴즈를 맞히면 먹이가 생겨요'}
+            sub={adDone ? '오늘 간식을 다 받았어요. 룰렛을 돌려 보세요' : ad.available ? `광고 1번에 먹이 ${adFood}개${adPoints ? '와 1~10P' : ''}` : '출석하고 퀴즈를 맞히면 먹이가 생겨요'}
             titleSize="title4"
             titleWeight="heavy"
             subSize="label"
@@ -373,10 +376,10 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
             onPress={() => nav.push(routes.roulette)}
           />
           {/* 광고 한도를 다 쓴 뒤 남은 의욕을 충전소로 */}
-          <MissionRow emoji="money-bag" tile="tileYellow" title="포인트 충전소" sub={`광고는 다 봤어요. 미션 하나에 최대 ${formatPoint(topOfferPoints(sampleOffers, joined))}`} onPress={() => nav.push(routes.pointStation)} />
+          {offers.length > 0 ? <MissionRow emoji="money-bag" tile="tileYellow" title="포인트 충전소" sub={`광고는 다 봤어요. 미션 하나에 최대 ${formatPoint(topOfferPoints(offers, joined))}`} onPress={() => nav.push(routes.pointStation)} /> : null}
         </>
       ) : ad.available ? (
-        <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 1~10P · ${adLengthSeconds}초`} onPress={ad.watch} testID="snack-ad" />
+        <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개${adPoints ? ' + 1~10P' : ''} · ${adLengthSeconds}초`} onPress={ad.watch} testID="snack-ad" />
       ) : null}
       <MissionRow emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={solved ? '오늘 풀었어요' : '아직 안 풀었어요'} onPress={() => nav.push(routes.quiz)} showDivider={steps !== null} testID="open-quiz" />
       {steps !== null ? (
