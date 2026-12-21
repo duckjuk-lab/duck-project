@@ -17,8 +17,8 @@ async function withFood(): Promise<Api> {
   return api;
 }
 
-function open(ui: React.ReactElement, api: Api, platform = createMockPlatform({ channel: 'toss' })) {
-  return renderApp(ui, { api, clock: () => now, platform });
+function open(ui: React.ReactElement, api: Api, platform = createMockPlatform({ channel: 'toss' }), clock = () => now) {
+  return renderApp(ui, { api, clock, platform });
 }
 
 describe('불러오지 못했을 때', () => {
@@ -32,7 +32,7 @@ describe('불러오지 못했을 때', () => {
     expect(screen.queryByTestId('home-points')).toBeNull();
     api.wallet.snapshot = snapshot;
     fireEvent.press(screen.getByTestId('load-retry'));
-    await waitFor(() => expect(screen.getByTestId('home-points')).toHaveTextContent('1P'));
+    await waitFor(() => expect(screen.getByTestId('home-points')).toHaveTextContent(/오늘 \+1P/));
   });
 
   it('포인트 내역·알림함도 빈 화면으로 두지 않는다', async () => {
@@ -56,7 +56,7 @@ describe('불러오지 못했을 때', () => {
     const { moves } = open(<MyScreen />, api);
     await screen.findByTestId('my-load-error', {}, retryWait);
     expect(screen.getByTestId('my-points')).toHaveTextContent('-');
-    fireEvent.press(screen.getByTestId('my-support'));
+    fireEvent.press(screen.getByLabelText('고객센터'));
     expect(moves).toEqual(['push /support']);
   });
 });
@@ -74,20 +74,21 @@ describe('먹이 주기', () => {
       return feed(count, id);
     };
     open(<HomeScreen />, api);
-    fireEvent.press(await screen.findByTestId('home-feed'));
+    fireEvent.press(await screen.findByTestId('feed'));
     await waitFor(() => expect(counts).toEqual([1]), retryWait);
-    fireEvent.press(screen.getByTestId('home-feed'));
+    fireEvent.press(screen.getByTestId('feed'));
     await waitFor(() => expect(counts).toEqual([1, 1]), retryWait);
     await act(async () => release());
-    await waitFor(() => expect(screen.getByLabelText('먹이 주기, 먹이 3개 있어요')).toBeTruthy());
-    await waitFor(() => expect(screen.queryByText('냠냠!')).toBeNull());
+    // 요소째 비교하면 실패할 때마다 화면 전체를 글자로 풀어 느리다
+    await waitFor(() => expect(!!screen.queryByLabelText('먹이 주기, 먹이 3개 있어요')).toBe(true));
+    await waitFor(() => expect(!!screen.queryByText('냠냠!')).toBe(false), retryWait);
     expect((await api.wallet.snapshot()).food).toBe(3);
   });
 
   it('누르고 바로 화면을 떠나도 먹이를 보낸다', async () => {
     const api = await withFood();
     open(<HomeScreen />, api);
-    fireEvent.press(await screen.findByTestId('home-feed'));
+    fireEvent.press(await screen.findByTestId('feed'));
     screen.unmount();
     await waitFor(async () => expect((await api.wallet.snapshot()).food).toBe(4));
   });
@@ -100,7 +101,7 @@ describe('먹이 주기', () => {
       return offline();
     };
     open(<HomeScreen />, api);
-    fireEvent.press(await screen.findByTestId('home-feed'));
+    fireEvent.press(await screen.findByTestId('feed'));
     await screen.findByText('먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요', {}, retryWait);
     expect(ids).toHaveLength(2);
     expect(ids[0]).toBe(ids[1]);
@@ -119,16 +120,20 @@ it('광고를 다 봤는데 끊기면, 다시 누를 때 광고 없이 보상을
     ids.push(input.requestId);
     return online ? claim(input) : offline();
   };
-  open(<HomeScreen />, api, platform);
-  fireEvent.press(await screen.findByTestId('home-watch-ad'));
+  let at = now;
+  const { moves } = open(<HomeScreen />, api, platform, () => at);
+  fireEvent.press(await screen.findByTestId('snack-ad'));
   await screen.findByText('연결이 끊겨 먹이를 아직 못 받았어요. 다시 누르면 광고 없이 받아요', {}, retryWait);
+  // 실패한 요청이 화면에서 끝난 뒤에 다시 누른다
+  await act(async () => void jest.advanceTimersByTime(50));
   online = true;
-  fireEvent.press(screen.getByTestId('home-watch-ad'));
-  await screen.findByText('먹이 10개를 받았어요');
+  fireEvent.press(screen.getByTestId('snack-ad'));
+  await waitFor(() => expect(moves).toEqual(['push /ad-bonus']));
   expect(showRewarded).toHaveBeenCalledTimes(1);
   expect(new Set(ids).size).toBe(1);
-  // 받은 뒤에는 다시 광고를 본다
-  fireEvent.press(screen.getByTestId('home-watch-ad'));
+  // 받은 뒤에는 다시 광고를 본다 (5분 뒤)
+  at = new Date(now.getTime() + 6 * 60_000);
+  fireEvent.press(screen.getByTestId('snack-ad'));
   await waitFor(() => expect(showRewarded).toHaveBeenCalledTimes(2));
 });
 

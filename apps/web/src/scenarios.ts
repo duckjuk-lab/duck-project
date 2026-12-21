@@ -1,13 +1,19 @@
-import type { Api, MockLedgerRow } from '@dukbune/api';
-import { routes, type AppRoute, type TabId } from '@dukbune/features';
-import { emptyQuizDay, encodeQuizDay, quizStorageKey } from '@dukbune/core';
-import type { Channel, Platform } from '@dukbune/platform';
+import type { MockApiOptions, MockLedgerRow } from '@dukbune/api';
+import { productById, routes, type AppRoute, type SampleState, type TabId } from '@dukbune/features';
+import { addBusinessDays, deliveryBusinessDays } from '@dukbune/core';
+import type { Channel } from '@dukbune/platform';
+
+/** 칸의 처음 상태. 칸을 열 때마다 지금 시간으로 새로 만든다 */
+export interface Seed {
+  api: Omit<MockApiOptions, 'clock' | 'latency' | 'onboarded'>;
+  sample: Partial<SampleState>;
+}
 
 /** 화면 모음의 칸 하나: 어떤 상태로 어느 화면을 여는지 */
 export interface Scenario {
   id: string;
   title: string;
-  /** 무엇을 보는 칸인지 한 줄 */
+  /** 이 칸에서 볼 것. 없으면 주소를 보여 준다 */
   note?: string;
   route: AppRoute;
   tab?: TabId;
@@ -15,90 +21,198 @@ export interface Scenario {
   channel: Channel;
   /** 광고를 낼 수 없는 상태 (토스 자연 유입 500명 전, 에러 1005) */
   adsBlocked?: boolean;
-  /** 열기 전에 예시 데이터를 만든다 */
-  setup?: (api: Api, platform: Platform) => Promise<unknown>;
-  /** 처음부터 있는 원장 기록 (오래전 적립처럼 setup 으로 못 만드는 상태) */
-  seedLedger?: readonly MockLedgerRow[];
+  /** 오늘 이 시각으로 고정한다 (밥 시간) */
+  at?: { hour: number; minute: number };
+  seed?: (base: Seed, now: Date) => Seed;
 }
 
-const base = { onboarded: true, channel: 'toss' as const };
-const attended = async (api: Api) => api.attendance.checkIn();
-const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
-/** 출석하고 먹이를 줘서(밥 시간이면) 상자가 온 상태 */
-const boxesWaiting = async (api: Api) => {
-  await api.attendance.checkIn();
-  await api.pet.feed(1, 'preview-feed');
-};
-/** 출석·먹이·퀴즈를 하고 상자 2개를 연 상태 (상자 하나만 더 열면 오늘 상자) */
-const threeOfFour = async (api: Api, platform: Platform) => {
-  await boxesWaiting(api);
-  await platform.storage.setItem(quizStorageKey('daily', new Date()), encodeQuizDay({ ...emptyQuizDay, doneElsewhere: true }));
-  for (const id of ['box-1', 'box-2']) await api.ads.claim({ channel: 'toss', placement: 'mission_box', requestId: id });
-};
-/** 340일 전에 받은 미션 보상 320P (25일 뒤 사라진다) + 최근 적립 */
-const oldPoints: readonly MockLedgerRow[] = [
-  { currency: 'point', delta: 320, source: 'mission', created_at: daysAgo(340) },
-  { currency: 'point', delta: 12, source: 'attendance', created_at: daysAgo(3) },
-];
+export interface Section {
+  title: string;
+  description?: string;
+  items: readonly Scenario[];
+}
 
-export const sections: readonly { title: string; items: readonly Scenario[] }[] = [
+const day = 86_400_000;
+const hour = 3_600_000;
+
+/** Flutter 화면 모음과 같은 예시 회원: 12,480P, 먹이 12개, 강아지 3단계, 어제까지 3일 연속 출석 */
+export function baseSeed(now: Date): Seed {
+  const at = (daysAgo: number, h: number, m: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, h, m).toISOString();
+  const point = (created_at: string, delta: number, source: string, detail?: string): MockLedgerRow => ({ currency: 'point', delta, source, created_at, detail });
+  const care = (created_at: string, delta: number, source: string): MockLedgerRow => ({ currency: 'care', delta, source, created_at });
+  const seedLedger = [
+    point(new Date(2026, 0, 31, 9).toISOString(), 320, 'attendance'),
+    point(at(2, 8, 2), 1, 'attendance'),
+    point(at(2, 12, 10), 3000, 'offerwall', '펫보험 무료 견적 받기'),
+    point(at(2, 19, 45), -5200, 'redemption', '카페 라떼 T'),
+    point(at(1, 8, 30), 1, 'attendance'),
+    point(at(1, 21, 4), 2, 'ad_bonus'),
+    // 오늘 먹이 3개를 밥 시간이 아닐 때 줬다
+    ...[1, 2, 3].map((m) => care(at(0, 0, m), -1, 'feed')),
+    care(at(0, 0, 5), 6, 'ad:home_mission'),
+    point(at(0, 9, 12), 1, 'attendance'),
+    point(at(0, 9, 34), 1, 'quiz', '오늘의 퀴즈'),
+    point(at(0, 9, 52), 3, 'ad_bonus'),
+  ];
+  const sum = (currency: string) => seedLedger.filter((r) => r.currency === currency).reduce((s, r) => s + r.delta, 0);
+  return {
+    api: {
+      seedLedger,
+      opening: { point: 12_480 - sum('point'), care: 12 - sum('care') },
+      pet: { species: 'dog', totalFed: 1008, adoptedAt: new Date(now.getTime() - 23 * day), lastFedAt: new Date(now.getTime() - 9 * hour) },
+      attendance: { streak: 3, lastDay: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1), lastProtectedOn: null, monthDays: 3 },
+      adUsed: { home_mission: 3 },
+    },
+    sample: { account: { name: '김덕분', provider: 'kakao' }, adNextAt: new Date(now.getTime() + 4 * 60_000 + 12_000) },
+  };
+}
+
+const withPoints = (seed: Seed, points: number): Seed => ({ ...seed, api: { ...seed.api, opening: { ...seed.api.opening, point: (seed.api.opening?.point ?? 0) - 12_480 + points } } });
+const withSample = (sample: Partial<SampleState>) => (seed: Seed): Seed => ({ ...seed, sample: { ...seed.sample, ...sample } });
+const attended = (seed: Seed, now: Date, streak: number): Seed => ({ ...seed, api: { ...seed.api, attendance: { streak, lastDay: new Date(now.getFullYear(), now.getMonth(), now.getDate()), lastProtectedOn: null, monthDays: streak } } });
+
+const app = { onboarded: true, channel: 'app' as const };
+const onboarding = { onboarded: false, channel: 'app' as const };
+const toss = { onboarded: true, channel: 'toss' as const };
+const lunch = { hour: 12, minute: 10 };
+const americano = 'iced-americano';
+const exchange = withSample({ productId: americano });
+
+/** Flutter 화면 모음(app/gallery.dart)과 같은 순서. 주소의 번호도 같다 (#/gallery/2-3) */
+const flutterSections: readonly { title: string; description?: string; items: readonly Omit<Scenario, 'id'>[] }[] = [
   {
-    title: '처음 온 사람 (온보딩)',
+    title: '온보딩',
     items: [
-      { id: 'terms', title: '약관 동의', route: routes.root, onboarded: false, channel: 'toss' },
-      { id: 'guardian', title: '반려동물 있어요?', route: routes.guardian, onboarded: false, channel: 'toss' },
-      { id: 'pet-pick', title: '펫 고르기', route: routes.petPick, onboarded: false, channel: 'toss' },
-      { id: 'first-feed', title: '첫 먹이', route: routes.firstFeed, onboarded: false, channel: 'toss' },
-      { id: 'first-point', title: '첫 보상', route: routes.firstPoint, onboarded: false, channel: 'toss' },
-      { id: 'notify-ask', title: '알림 묻기', route: routes.notifyAsk, onboarded: false, channel: 'toss' },
+      { ...onboarding, title: '로그인', route: routes.login },
+      { ...onboarding, title: '약관 동의', route: routes.agree },
+      { ...onboarding, title: '반려동물 여부 1/3', route: routes.guardian },
+      { ...onboarding, title: '펫 고르기 2/3', route: routes.petPick },
+      { ...onboarding, title: '첫 먹이 따라 하기 3/3', route: routes.firstFeed },
+      { ...onboarding, title: '첫 출석', route: routes.firstPoint },
+      { ...onboarding, title: '알림 허용 안내', route: routes.notifyAsk },
     ],
   },
   {
-    title: '탭',
+    title: '하단 탭',
     items: [
-      { ...base, id: 'home', title: '홈', route: routes.root, tab: 'home' },
-      { ...base, id: 'benefit', title: '혜택', route: routes.root, tab: 'benefit' },
-      { ...base, id: 'pet-tab', title: '펫', route: routes.root, tab: 'pet' },
-      { ...base, id: 'my', title: 'MY', route: routes.root, tab: 'my' },
+      { ...app, title: '홈', route: routes.root, tab: 'home' },
+      { ...app, title: '혜택', route: routes.root, tab: 'benefit' },
+      { ...app, title: '펫', route: routes.root, tab: 'pet' },
+      { ...app, title: 'MY', route: routes.root, tab: 'my' },
     ],
   },
   {
     title: '보상',
     items: [
-      { ...base, id: 'quiz', title: '오늘의 퀴즈', route: routes.quiz },
-      { ...base, id: 'attendance', title: '출석 보상', route: routes.attendance, setup: attended },
-      { ...base, id: 'points', title: '포인트 내역', route: routes.points, setup: attended },
-      { ...base, id: 'pet', title: '펫 방', route: routes.pet },
+      { ...app, title: '출석 보상', route: routes.attendance },
+      { ...app, title: '광고 보너스', route: routes.adBonus },
+      { ...app, title: '룰렛', route: routes.roulette },
+      { ...app, title: '확률표', route: routes.odds },
+      { ...app, title: '전면 광고 자리', route: routes.interstitial },
+      { ...app, title: '포인트 충전소', route: routes.pointStation },
+      { ...app, title: '오늘의 퀴즈', route: routes.quiz },
+      { ...app, title: '브랜드 퀴즈', route: routes.brandQuiz },
     ],
   },
   {
-    title: 'MY·고객센터',
+    title: '펫',
     items: [
-      { ...base, id: 'inbox', title: '알림함', route: routes.inbox },
-      { ...base, id: 'settings', title: '설정', route: routes.settings },
-      { ...base, id: 'notices', title: '공지사항', route: routes.notices },
-      { ...base, id: 'terms-list', title: '약관 및 정책', route: routes.terms },
-      { ...base, id: 'licenses', title: '오픈소스 라이선스', route: routes.licenses },
-      { ...base, id: 'withdraw', title: '탈퇴', route: routes.withdraw },
-      { ...base, id: 'support', title: '고객센터', route: routes.support },
-      { ...base, id: 'inquiry', title: '문의하기', route: routes.inquiry },
+      { ...app, title: '단계 업', route: routes.petStageUp },
+      { ...app, title: '다 자람', route: routes.petGrown },
     ],
   },
   {
-    title: '특별한 상태',
+    title: '교환 · 기프티콘 · 포인트',
     items: [
-      { ...base, id: 'ads-blocked', title: '홈 · 광고 없음', note: '토스 자연 유입 500명 전 (에러 1005)', route: routes.root, tab: 'home', adsBlocked: true },
-      { ...base, id: 'home-attended', title: '홈 · 출석 뒤', route: routes.root, tab: 'home', setup: attended },
-      { ...base, id: 'home-boxes', title: '홈 · 열지 않은 상자', note: '출석하고 먹이를 줘서 상자가 온 상태 (밥 시간이면 2개). 배지를 누르면 목록', route: routes.root, tab: 'home', setup: boxesWaiting },
-      { ...base, id: 'home-today-3', title: '홈 · 오늘 할 일 3/4', note: '출석·퀴즈를 하고 상자 2개를 연 상태. 밥 시간에 열면 3/4 (상자 하나만 더 열면 오늘 상자)', route: routes.root, tab: 'home', setup: threeOfFour },
-      { id: 'app-home', title: '홈 · 단독 앱', note: '토스가 아닌 안드로이드 앱 채널', route: routes.root, tab: 'home', onboarded: true, channel: 'app' },
-      { id: 'app-settings', title: '설정 · 단독 앱', note: '자체 뒤로 버튼·알림 설정·로그아웃이 보인다', route: routes.settings, onboarded: true, channel: 'app' },
-      { id: 'app-notifications', title: '알림 설정 · 단독 앱', note: '기기 알림을 쓰는 앱만. 끌 수 없는 알림은 항상 켜짐', route: routes.notificationSettings, onboarded: true, channel: 'app' },
-      { id: 'app-support', title: '고객센터 · 단독 앱', note: '카카오톡 채널은 앱 밖 링크라 단독 앱만', route: routes.support, onboarded: true, channel: 'app' },
-      { ...base, id: 'points-expiring', title: '포인트 내역 · 곧 사라짐', note: '1년이 다 되어 가는 포인트가 있을 때', route: routes.points, seedLedger: oldPoints },
+      { ...app, title: '제휴 상품 목록', route: routes.products },
+      { ...app, title: '교환하기', route: routes.exchange, seed: exchange },
+      { ...app, title: '기프티콘', route: routes.coupon, seed: withSample({ couponId: 'sample-1' }) },
+      { ...app, title: '기프티콘함', route: routes.coupons },
+      { ...app, title: '포인트 내역', route: routes.points },
+    ],
+  },
+  {
+    title: 'MY · 설정 · 고객센터',
+    items: [
+      { ...app, title: '알림함', route: routes.inbox },
+      { ...app, title: '설정', route: routes.settings },
+      { ...app, title: '알림 설정', route: routes.notificationSettings },
+      { ...app, title: '공지사항', route: routes.notices },
+      { ...app, title: '고객센터', route: routes.support },
+      { ...app, title: '1:1 문의', route: routes.inquiry },
+      { ...app, title: '약관 목록', route: routes.terms },
+      { ...app, title: '약관 전문', route: routes.termsDetail, seed: withSample({ termsId: 'privacy' }) },
+    ],
+  },
+  {
+    title: '상태별로 보기',
+    description: '평소엔 잘 안 보이는 상태를 미리 맞춰 둔 칸이에요',
+    items: [
+      { ...app, title: '밥 시간 (점심 12시)', note: '펫 카드 밥 시간 배지', route: routes.root, tab: 'home', at: lunch },
+      { ...app, title: '밥 시간 3칸 (점심 12시)', note: '먹이 주기를 누르면 점심이 채워져요', route: routes.root, tab: 'pet', at: lunch },
+      { ...app, title: '오래 쉬다 온 펫', note: '기다렸어요 상태', route: routes.root, tab: 'pet', seed: (s, now) => ({ ...s, api: { ...s.api, pet: { ...s.api.pet!, lastFedAt: new Date(now.getTime() - 3 * day) } } }) },
+      {
+        ...app,
+        title: '어제 쉬어서 연속이 끊김',
+        note: '출석하기를 누르면 "연속을 지킬까요?"',
+        route: routes.root,
+        tab: 'home',
+        seed: (s, now) => ({ ...s, api: { ...s.api, attendance: { streak: 12, lastDay: new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2), lastProtectedOn: null, monthDays: 12 } } }),
+      },
+      {
+        ...app,
+        title: '목표 상품 모으는 중',
+        note: '목표 진행 + 더기가 충전소 미션 하나 추천',
+        route: routes.root,
+        tab: 'home',
+        seed: (s, now) => withSample({ goalProductId: 'gift-card-10000' })(withPoints(attended(s, now, 5), 6000)),
+      },
+      { ...app, title: '목표 상품을 교환한 뒤', note: '포인트 카드에 다음 목표 고르기', route: routes.root, tab: 'home', seed: withSample({ goalReachedId: americano }) },
+      { ...app, title: '룰렛 확률이 바뀐 날', note: '서버가 판단하면 켜져요', route: routes.roulette, seed: withSample({ oddsLowered: true }) },
+      { ...app, title: '확률표 (바뀐 날)', note: '오늘 확률 + 평소 확률', route: routes.odds, seed: withSample({ oddsLowered: true }) },
+      { ...app, title: '리뷰 요청 (단계 업)', note: '계속하기를 누르면 스토어 리뷰 창 자리', route: routes.petStageUp },
+      { ...app, title: '리뷰 요청 (14일 연속 출석)', note: '닫기(X)를 누르면 스토어 리뷰 창 자리', route: routes.attendance, seed: (s, now) => attended(s, now, 14) },
+      { ...app, title: '포인트가 모자란 교환', route: routes.exchange, seed: (s) => exchange(withPoints(s, 1000)) },
+      { ...app, title: '광고가 모자란 교환', note: '서버가 판단하면 켜져요', route: routes.exchange, seed: withSample({ productId: americano, gate: { gate: 'needAds', adsNeeded: 2 } }) },
+      { ...app, title: '오늘 교환 마감', note: '서버가 판단하면 켜져요', route: routes.exchange, seed: withSample({ productId: americano, gate: { gate: 'closedToday' } }) },
+      {
+        ...app,
+        title: '발송 준비 중',
+        note: '교환한 뒤 기프티콘함 맨 위',
+        route: routes.coupons,
+        seed: (s, now) =>
+          withSample({
+            deliveries: [
+              { id: 'gallery-preparing', product: productById(americano), requestedAt: now, deliverBy: addBusinessDays(now, deliveryBusinessDays), status: 'preparing' },
+              { id: 'sample-review', product: productById('store-voucher'), requestedAt: new Date(now.getTime() - 2 * day), deliverBy: new Date(now.getTime() + day), status: 'needsReview' },
+            ],
+          })(s),
+      },
     ],
   },
 ];
 
+/** Flutter 화면 모음에 없던 칸: 새로 만든 화면과 토스 미니앱에서 다르게 보이는 화면 */
+const extraSection: Section = {
+  title: '토스 미니앱 · 그 밖의 화면',
+  description: '토스 안에서 열면 위 막대는 토스가 그리고, 하단 탭은 떠 있는 모양이에요',
+  items: [
+    { ...toss, id: 'toss-terms', title: '토스 · 약관 동의', route: routes.root, onboarded: false },
+    { ...toss, id: 'toss-home', title: '토스 · 홈', route: routes.root, tab: 'home' },
+    { ...toss, id: 'toss-benefit', title: '토스 · 혜택', route: routes.root, tab: 'benefit' },
+    { ...toss, id: 'toss-pet', title: '토스 · 펫', route: routes.root, tab: 'pet' },
+    { ...toss, id: 'toss-my', title: '토스 · MY', route: routes.root, tab: 'my' },
+    { ...toss, id: 'ads-blocked', title: '토스 · 광고 없음', note: '자연 유입 500명 전 (에러 1005)', route: routes.root, tab: 'home', adsBlocked: true },
+    { ...toss, id: 'toss-settings', title: '토스 · 설정', route: routes.settings },
+    { ...app, id: 'licenses', title: '오픈소스 라이선스', route: routes.licenses },
+    { ...app, id: 'withdraw', title: '탈퇴하기', route: routes.withdraw },
+  ],
+};
+
+const mainSections: readonly Section[] = flutterSections.map((s, si) => ({ ...s, items: s.items.map((item, i) => ({ ...item, id: `${si}-${i}` })) }));
+/** Flutter 와 같은 화면 수 */
+export const mainCount = mainSections.reduce((n, s) => n + s.items.length, 0);
+export const sections: readonly Section[] = [...mainSections, extraSection];
+
 export const allScenarios = sections.flatMap((s) => s.items);
-export const defaultScenario: Scenario = { ...base, id: 'app', title: '덕분에', route: routes.root };
+export const defaultScenario: Scenario = { ...app, id: 'app', title: '덕분에', route: routes.root };

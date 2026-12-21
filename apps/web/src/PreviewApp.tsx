@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createMockApi } from '@dukbune/api';
-import { AppProviders, createQueryClient, type AppRoute, type Navigator } from '@dukbune/features';
+import { AppProviders, createQueryClient, routes, type AppRoute, type Navigator } from '@dukbune/features';
 import { createMockPlatform, PlatformProvider } from '@dukbune/platform';
 import { colors } from '@dukbune/ui';
 import { withNetwork } from './network';
-import type { Scenario } from './scenarios';
+import { baseSeed, type Scenario } from './scenarios';
 import { ModalHostContext } from './react-native-shim';
 import { screenFor, tabRoot } from './screens';
 
@@ -17,11 +17,23 @@ const zeroInsets = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { t
  * 토스 채널이면 토스 앱이 그리는 위 내비게이션 바를 흉내 낸다 (화면은 자체 뒤로 버튼을 숨기므로).
  */
 export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; onRouteChange?: (route: AppRoute) => void }) {
-  const [api] = useState(() => createMockApi({ onboarded: scenario.onboarded, latency: 150, seedLedger: scenario.seedLedger }));
+  const [clock] = useState(() => {
+    const { at } = scenario;
+    return () => {
+      const now = new Date();
+      return at ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), at.hour, at.minute) : now;
+    };
+  });
+  const [seed] = useState(() => {
+    if (!scenario.onboarded) return null;
+    const base = baseSeed(clock());
+    return scenario.seed?.(base, clock()) ?? base;
+  });
+  const [api] = useState(() => createMockApi({ ...seed?.api, clock, onboarded: scenario.onboarded, latency: 150 }));
   // 예시 데이터는 api 로 바로 만들고, 화면은 느림·끊김 흉내를 거친다
   const [netApi] = useState(() => withNetwork(api));
   const [platform] = useState(() => {
-    const p = createMockPlatform({ channel: scenario.channel, appVersion: '웹 미리보기' });
+    const p = createMockPlatform({ channel: scenario.channel, appVersion: '0.1.0' });
     if (scenario.adsBlocked) {
       p.ads.isAvailable = async () => false;
       p.ads.showRewarded = async () => ({ rewarded: false, reason: 'unavailable' });
@@ -29,22 +41,9 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
     return p;
   });
   const [queryClient] = useState(() => createQueryClient());
-  const [ready, setReady] = useState(!scenario.setup);
   const [stack, setStack] = useState<AppRoute[]>([scenario.route]);
   const stackRef = useRef(stack);
   stackRef.current = stack;
-
-  // 예시 데이터는 한 번만 만든다 (개발 모드는 effect 를 두 번 돌려 출석이 이미 됐다고 끊긴다)
-  const setupRun = useRef<Promise<unknown> | null>(null);
-  useEffect(() => {
-    if (!scenario.setup) return;
-    let alive = true;
-    setupRun.current ??= scenario.setup(api, platform).catch(() => undefined);
-    void setupRun.current.finally(() => alive && setReady(true));
-    return () => {
-      alive = false;
-    };
-  }, [api, platform, scenario]);
 
   useEffect(() => {
     const top = stack[stack.length - 1];
@@ -55,10 +54,11 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
     () => ({
       push: (r) => setStack((s) => [...s, r]),
       reset: (r) => setStack([r]),
-      back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
+      // 화면 하나만 연 칸에서 닫으면 앱의 첫 화면으로 간다
+      back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : scenario.onboarded ? [routes.root] : s)),
       canGoBack: () => stackRef.current.length > 1,
     }),
-    [],
+    [scenario.onboarded],
   );
   const useNav = useMemo(() => () => nav, [nav]);
 
@@ -73,12 +73,11 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
   return (
     <SafeAreaProvider initialMetrics={zeroInsets} style={{ flex: 1 }}>
       <PlatformProvider platform={platform}>
-        <AppProviders api={netApi} useNavigator={useNav} queryClient={queryClient}>
+        <AppProviders api={netApi} useNavigator={useNav} queryClient={queryClient} clock={clock} sample={seed?.sample}>
           <View style={{ flex: 1, backgroundColor: colors.surface }}>
             <ModalHost>
-            {scenario.channel === 'toss' ? <TossNavBar canGoBack={stack.length > 1} onBack={nav.back} /> : null}
-            {ready ? (
-              stack.map((route, i) => {
+              {scenario.channel === 'toss' ? <TossNavBar canGoBack={stack.length > 1} onBack={nav.back} /> : null}
+              {stack.map((route, i) => {
                 const Screen = component(route, i);
                 // 아래 화면은 숨겨 두고 상태를 유지한다 (앱에서 뒤로 오면 그대로인 것처럼)
                 return (
@@ -86,10 +85,7 @@ export function PreviewApp({ scenario, onRouteChange }: { scenario: Scenario; on
                     <Screen />
                   </View>
                 );
-              })
-            ) : (
-              <ActivityIndicator style={{ marginTop: 80 }} color={colors.primary} />
-            )}
+              })}
             </ModalHost>
           </View>
         </AppProviders>

@@ -30,15 +30,14 @@ describe('오늘의 퀴즈', () => {
     expect(moves).toEqual(['back']);
   });
 
-  it('맞히면 광고 보너스(먹이)를 한 번 권하고, 받으면 버튼이 사라진다', async () => {
-    const { api } = renderApp(<QuizScreen />);
+  it('맞히면 광고 보너스(먹이)를 한 번 권하고, 받으면 보너스 화면으로 간다', async () => {
+    const { api, moves } = renderApp(<QuizScreen />);
     fireEvent.press(await screen.findByTestId('quiz-option-1'));
     fireEvent.press(await screen.findByTestId('quiz-bonus'));
-    await screen.findByText('먹이 10개를 더 받았어요');
+    await waitFor(() => expect(moves).toEqual(['push /ad-bonus']));
     expect((await api.wallet.snapshot()).food).toBe(15);
     expect((await api.wallet.snapshot()).points).toBe(1);
-    await screen.findByTestId('quiz-close');
-    expect(screen.queryByTestId('quiz-bonus')).toBeNull();
+    await waitFor(() => expect(!!screen.queryByTestId('quiz-bonus')).toBe(false));
   });
 
   it('광고를 낼 수 없으면 보너스를 권하지 않는다', async () => {
@@ -115,18 +114,11 @@ describe('출석', () => {
 });
 
 describe('펫 방', () => {
-  it('놀아주기는 서버가 하루 횟수를 센다', async () => {
-    renderApp(<PetScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
-    fireEvent.press(await screen.findByLabelText('놀아주기 5/5'));
-    await screen.findByLabelText('놀아주기 4/5');
-    expect(screen.getByText('콩떡이 좋아해요 · 애정도 +1')).toBeTruthy();
-  });
-
-  it('먹이가 없으면 먹이를 모을 수 있는 곳으로 보낸다', async () => {
-    const { moves } = renderApp(<PetScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
-    fireEvent.press(await screen.findByTestId('pet-gather'));
-    expect(screen.queryByTestId('pet-feed')).toBeNull();
-    expect(moves).toEqual(['reset /']);
+  it('먹이가 없으면 먹이를 모으는 방법을 알려 준다', async () => {
+    const { api } = renderApp(<PetScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
+    fireEvent.press(await screen.findByTestId('feed'));
+    await screen.findByText('먹이가 다 떨어졌어요');
+    expect((await api.pet.current())?.totalFed).toBe(1);
   });
 
   it('먹이를 주면 끼니와 오늘 먹인 양이 바뀐다', async () => {
@@ -135,7 +127,7 @@ describe('펫 방', () => {
     renderApp(<PetScreen />, { api });
     await screen.findByLabelText('먹이 주기, 10개 남음');
     expect(screen.getByLabelText('점심밥 지금 밥 시간')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('pet-feed'));
+    fireEvent.press(screen.getByTestId('feed'));
     expect(screen.getByLabelText('점심밥 먹었어요')).toBeTruthy();
     await waitFor(async () => expect((await api.pet.current())?.totalFed).toBe(2), { timeout: 2000 });
   });
@@ -143,7 +135,7 @@ describe('펫 방', () => {
   it('홈 펫 카드와 퀴즈 줄은 각 화면으로 간다', async () => {
     const { moves } = renderApp(<HomeScreen />, { api: createMockApi({ clock: () => now, onboarded: true }) });
     fireEvent.press(await screen.findByTestId('home-pet'));
-    fireEvent.press(screen.getByTestId('today-task-quiz'));
-    expect(moves).toEqual(['push /pet', 'push /quiz']);
+    fireEvent.press(screen.getByTestId('open-quiz'));
+    expect(moves).toEqual(['reset /', 'push /quiz']);
   });
 });
