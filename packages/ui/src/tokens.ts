@@ -1,5 +1,5 @@
 /**
- * 디자인 토큰. 색은 Flutter 의 app/lib/core/design/tokens.dart 와 같고, 글자 크기는 RN 에서 줄였다.
+ * 디자인 토큰. 색은 Flutter 의 app/lib/core/design/tokens.dart 와 같다.
  * 화면 코드에서는 값을 직접 쓰지 않고 이 이름(역할)을 쓴다.
  * 색 구간은 Flutter 원본에서 스크립트로 뽑았다: 원본을 바꾸면 여기도 같이 바꾼다.
  */
@@ -175,39 +175,45 @@ export const stroke = { checkbox: 1.5, selected: 2 } as const;
 /** 애니메이션 시간 (ms) */
 export const duration = { press: 120, feedHold: 150, fast: 200, sheetIn: 360, sheetOut: 260, hintHold: 1800 } as const;
 
-/**
- * 글자 크기 7단계. Flutter 는 17단계였다: 1~2px 차이인 단계를 합쳐 크기 차이가 눈에 보이게 했다.
- * 화면에서는 한 구역에 세 단계까지만 쓴다.
- */
+/** 글자 크기. Flutter 의 AppFontSize 와 같다 (이름이 역할) */
 export const fontSize = {
-  /** 배지, 날짜·메타 정보, 탭 이름 */
+  /** 배지, 도장 아래 날짜, 주 버튼 안 보조 글 */
+  caption2: 12,
+  /** 메타 정보, 목록 보조 글 */
   caption: 13,
-  /** 보조 글, 작은 버튼 */
   label: 14,
-  /** 본문, 목록 제목 */
-  body: 16,
-  /** 카드 제목, 흐름 화면 제목, 큰 버튼 */
-  subtitle: 18,
-  /** 시트·안내 제목, 카드 안 큰 값 */
-  title: 20,
-  /** 탭 화면 제목, 온보딩 제목 */
-  headline: 24,
-  /** 큰 숫자 (포인트), 보상 화면 제목 */
-  display: 30,
+  /** 본문 (기본) */
+  body: 15,
+  /** 목록 제목, 카드 안 버튼 */
+  bodyLarge: 16,
+  subtitle: 17,
+  title5: 18,
+  title4: 19,
+  title3: 20,
+  title2: 21,
+  title1: 22,
+  headline3: 23,
+  headline2: 24,
+  headline1: 26,
+  display2: 30,
+  display1: 34,
+  /** 보상 화면의 큰 숫자 */
+  hero: 44,
 } as const;
 
 /**
  * 휴대폰 글자 크기 설정을 따라 커지는 한도 (배).
- * 본문은 끝까지 따라가고, 이미 큰 글자(headline·display)는 1.5, 자리가 정해진 곳(탭 이름, 머리 제목, 출석 도장)은 토스 부품과 같은 1.35 에서 멈춘다.
+ * 본문은 끝까지 따라가고, 이미 큰 글자(headline2 이상)는 1.5, 자리가 정해진 곳(탭 이름, 머리 제목, 출석 도장)은 토스 부품과 같은 1.35 에서 멈춘다.
  * 글자가 든 칸은 height 대신 minHeight 로 잡아 글자와 함께 늘어나게 한다.
  */
 export const maxFontScale = { compact: 1.35, headline: 1.5 } as const;
 
 /** 줄 높이 (글자 크기에 곱하는 배수) */
-export const leading = { display: 1.2, tight: 1.35, normal: 1.45, relaxed: 1.6 } as const;
+/** base 는 정하지 않았을 때의 값 (Flutter 머티리얼 기본 글자와 같은 1.43) */
+export const leading = { base: 1.43, display: 1.2, tight: 1.35, normal: 1.45, relaxed: 1.6 } as const;
 
-/** 글자 굵기. 제목은 bold, 목록·버튼은 semibold 까지만 쓴다 (800 은 화면이 무거워 보여 뺐다) */
-export const weight = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const;
+/** 글자 굵기. Flutter 의 AppFontWeight 와 같다 (화면 제목·큰 숫자·주 버튼은 heavy) */
+export const weight = { regular: '400', medium: '500', semibold: '600', bold: '700', heavy: '800' } as const;
 
 export type FontSize = keyof typeof fontSize;
 export type Weight = keyof typeof weight;
