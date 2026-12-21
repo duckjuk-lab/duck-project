@@ -8,7 +8,8 @@ import {
   koreanDays,
   maybeMinor,
   requiredAgreed,
-  toggleAllRequired,
+  toggleAllTerms,
+  termsItems,
   toggleTerm,
   tooYoungToJoin,
   type TermsItem,
@@ -54,21 +55,20 @@ describe('나이', () => {
 describe('약관', () => {
   const now = new Date(2026, 11, 18);
 
-  it('필수 항목 모두 동의는 필수만 켜고 끈다. 고른 선택 항목은 그대로 둔다', () => {
-    const on = toggleAllRequired(new Set<TermsItem>(['benefitPush']));
-    expect(requiredAgreed(on)).toBe(true);
-    expect(on.has('adPersonalization')).toBe(false);
-    expect([...toggleAllRequired(on)]).toEqual(['benefitPush']);
+  it('모두 동의는 선택까지 켜고, 다 켜져 있으면 모두 끈다', () => {
+    const on = toggleAllTerms(new Set<TermsItem>(['benefitPush']));
+    expect(on.size).toBe(termsItems.length);
+    expect(toggleAllTerms(on).size).toBe(0);
   });
 
   it('필수 하나를 끄면 다음으로 갈 수 없고, 다시 누르면 채운다', () => {
-    const some = toggleTerm(toggleAllRequired(new Set()), 'privacy');
+    const some = toggleTerm(toggleAllTerms(new Set()), 'privacy');
     expect(requiredAgreed(some)).toBe(false);
-    expect(requiredAgreed(toggleAllRequired(some))).toBe(true);
+    expect(requiredAgreed(toggleAllTerms(some))).toBe(true);
   });
 
   it('출생연도가 만 14세가 안 되면 나이 확인이 풀린다', () => {
-    const on = toggleAllRequired(new Set());
+    const on = toggleAllTerms(new Set());
     expect(requiredAgreed(agreeAgeByBirthYear(on, 2000, now))).toBe(true);
     expect(requiredAgreed(agreeAgeByBirthYear(on, 2013, now))).toBe(false);
   });

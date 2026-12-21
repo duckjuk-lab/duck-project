@@ -63,15 +63,14 @@ export function toggleTerm(agreed: ReadonlySet<TermsItem>, item: TermsItem): Set
   return next;
 }
 
-/** "필수 항목 모두 동의": 필수만 한 번에 켜고 끈다. 선택 항목은 건드리지 않는다 */
-export function toggleAllRequired(agreed: ReadonlySet<TermsItem>): Set<TermsItem> {
-  const next = new Set(agreed);
-  const all = requiredAgreed(agreed);
-  for (const t of requiredTerms) {
-    if (all) next.delete(t);
-    else next.add(t);
-  }
-  return next;
+/** 선택까지 모두 동의했는지 */
+export function allAgreed(agreed: ReadonlySet<TermsItem>): boolean {
+  return termsItems.every((t) => agreed.has(t.id));
+}
+
+/** "모두 동의": 필수·선택을 한 번에 켜고 끈다. 하나라도 빠져 있으면 켠다 */
+export function toggleAllTerms(agreed: ReadonlySet<TermsItem>): Set<TermsItem> {
+  return allAgreed(agreed) ? new Set() : new Set(termsItems.map((t) => t.id));
 }
 
 /** 출생연도를 고르면 만 14세 확인을 채우거나 비운다 */
