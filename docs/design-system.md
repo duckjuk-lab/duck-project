@@ -3,6 +3,7 @@
 값은 [`app/lib/core/design/tokens.dart`](../app/lib/core/design/tokens.dart) 한 곳에만 있다. 화면 코드는 숫자 대신 이름을 쓴다.
 `test/core/design_tokens_test.dart` 가 색·글자 크기·줄 높이·간격·모서리·크기·위치·선 굵기·애니메이션 시간을 화면 코드에 숫자로 적으면 실패시킨다.
 한 화면에서만 쓰는 값은 그 파일 맨 아래 `const _이름 = 값;` 으로 두면 통과한다.
+RN 화면은 같은 이름·값의 [`packages/ui/src/tokens.ts`](../packages/ui/src/tokens.ts) 를 쓴다. 다른 점은 아래 [RN](#rn-packagesui) 에 적었다.
 
 | 무엇 | 클래스 | 예 |
 | --- | --- | --- |
@@ -27,6 +28,7 @@ python3 tool/brand.py "#E9781F"             # 적용
 기준색 하나에서 나머지를 계산한다.
 
 - `tokens.dart` 의 `BRAND` 구간: 진한·연한 단계, 브랜드색 위 글자색, 어두운 강조 카드 색
+- RN `packages/ui/src/tokens.ts` 의 `BRAND` 구간과 `apps/toss/granite.config.ts` 의 `primaryColor`
 - 앱 아이콘·스플래시 이미지(`app/assets/icon`)와 `pubspec.yaml` 배경색
 - Android·iOS 아이콘·스플래시 리소스 (`flutter_launcher_icons`, `flutter_native_splash`)
 
@@ -34,7 +36,9 @@ python3 tool/brand.py "#E9781F"             # 적용
 - 브랜드색 위 글자(`onPrimary`)는 흰색이 4.5:1 을 넘으면 흰색, 아니면 대비가 큰 쪽(흰색/먹색). `--on-primary white|dark` 로 고정할 수 있다.
 - `primaryStrong`(흰 바탕·연한 브랜드 바탕 위 글자)은 4.5:1 이 될 때까지 어둡게 한다.
 
-바꾼 뒤 `fvm flutter test` 로 명암비(`a11y_test`)를 확인한다. 기존 파랑 값들은 시안에서 손으로 고른 값이라, 파랑으로 스크립트를 다시 돌리면 진한 단계가 1~2% 달라진다.
+지금 색(`#F26B1D`)은 `--on-primary white` 로 만들었다. 다시 돌릴 때 이 옵션을 빼면 버튼 글자가 먹색이 된다.
+
+바꾼 뒤 `fvm flutter test` 와 `pnpm --filter @dukbune/ui test` 로 명암비를 확인한다. 기존 파랑 값들은 시안에서 손으로 고른 값이라, 파랑으로 스크립트를 다시 돌리면 진한 단계가 1~2% 달라진다.
 
 ## 색 이름 규칙
 
@@ -72,6 +76,16 @@ python3 tool/brand.py "#E9781F"             # 적용
 ## RN (packages/ui)
 
 - 기준은 Flutter 화면 모음(https://dukbune-demo.vercel.app/#/gallery, 커밋 `e378a52`)이다. 색·글자 크기·간격·모서리 이름과 값은 `tokens.ts` 가 Flutter `tokens.dart` 와 같다.
+- `packages/ui/test/design-tokens.test.ts` 가 세 가지를 지킨다 (`pnpm --filter @dukbune/ui test`).
+  - `tokens.ts` 와 `tokens.dart` 의 이름·값이 같다. RN 에만 있는 이름은 `stroke.line`(1), `leading.base`(1.43) 둘뿐이다
+  - 화면 코드에 색·크기·간격·모서리·위치·선 굵기·시간을 숫자로 적지 않는다. 한 화면에서만 쓰는 값은 파일 위쪽에 `const 이름 = 값;` 한 줄로 둔다
+  - 글자색과 바탕색의 명암비 (작은 글자 4.5:1, 큰 글자 3:1)
+- 움직임은 `motion.tsx` 의 부품을 쓴다. 시간·거리·곡선이 Flutter `feedback.dart` 와 같고, 움직임 줄이기를 켜면 바로 끝난 모습을 보여 준다.
+  - `PopIn` 보상·도장이 튀어나옴 · `RiseIn` 아래에서 떠오름 · `Bounce` 먹이 먹은 펫 · `Nudge` 버튼 눈길 끌기(3번) · `FloatUp` 하트
+  - `CountUp` 이전 값에서 새 값으로. 처음부터 올라가게 하려면 `begin={0}` · `FlashText` 잠깐 다른 글자 · `SwitchText` 글자가 바뀔 때 커지며 들어옴
+- 손에 느낌이 필요한 순간(먹이 주기, 보상 받기)은 `useRewardHaptic`, 보상 결과 화면은 `useHapticOnShow` (`features/src/app/haptics.ts`). 진동은 `platform.haptics` 가 맡는다.
+- 누르는 것은 `Tap`. 누르는 동안 회색 막이 깔린다. 글자 링크·그림 타일은 `plain`, 주 버튼·카드는 `scaleOnPress`.
+- 포인트 글자는 `formatPoint(1200)` → `1,200P`. 가로 목록을 한 칸씩 멈추게 하려면 `snapTo(칸 너비 + 간격)`.
 - 글자 굵기는 heavy(800)까지 쓴다 (화면 제목·큰 숫자·주 버튼).
 - 줄 높이를 따로 적지 않은 글자는 1.43배다 (`leading.base`, Flutter 가 물려주는 기본값). 소수점은 반올림한다.
 - 작은 버튼·글자 링크도 누르는 칸은 48 이상으로 잡는다. 보이는 모양은 그 안에 그린다.
