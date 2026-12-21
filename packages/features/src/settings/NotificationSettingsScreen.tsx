@@ -1,10 +1,9 @@
-import { ScrollView, Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { defaultPushPrefs, pushKinds, togglePush, withLockedPush, type PushKind, type PushKindInfo } from '@dukbune/core';
+import { dailyPushLimit, defaultPushPrefs, pushKinds, togglePush, withLockedPush, type PushKind, type PushKindInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { colors, FlowScaffold, space, Text } from '@dukbune/ui';
+import { FlowScaffold, Icon, Tap, Text, TitleSub, colors, radius, space } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
-import { GroupGap, GroupTitle } from '../my/parts';
 
 /** 기기에 두는 알림 설정 키 (Flutter 도 이 휴대폰에만 남긴다) */
 export const pushPrefsKey = 'pushPrefs';
@@ -37,61 +36,54 @@ export function usePushPrefs() {
   return { prefs: prefs.data, toggle };
 }
 
-/**
- * 알림 설정. Flutter: settings/presentation/settings_screen.dart 알림 묶음 (기획서 2-4, 3-12)
- * 기프티콘 도착·만료, 포인트 소멸은 끌 수 없다 (항상 켜짐). 밥 시간은 끼니마다 켜고 끈다.
- * 설정만 기기에 남긴다. 실제 예약은 독립 앱의 알림 어댑터가 이 값을 읽어 맞춘다.
- */
+/** 설정 화면에 보이는 알림 (끌 수 없는 알림은 늘 켜져 있어 보이지 않는다) */
+const shown: readonly PushKind[] = ['petHungry', 'adReady', 'attendance', 'benefit', 'mealBreakfast', 'mealLunch', 'mealDinner'];
+const shownKinds = shown.map((id) => pushKinds.find((k) => k.id === id)!);
+
+/** "5개 켜짐" 의 수: 설정 화면에 보이는 알림만 센다 */
+export const visiblePushCount = (prefs: ReadonlySet<PushKind>) => shown.filter((k) => prefs.has(k)).length;
+
+/** 알림 설정. Flutter: settings/presentation/settings_screen.dart NotificationSettingsScreen */
 export function NotificationSettingsScreen() {
   const nav = useNavigator();
   const { prefs, toggle } = usePushPrefs();
-  const rows = (list: readonly PushKindInfo[]) =>
-    list.map((k) => <PushRow key={k.id} info={k} on={prefs?.has(k.id) ?? false} onToggle={() => toggle.mutate(k.id)} />);
+  const rows = (meal: boolean) => shownKinds.filter((k) => !!k.meal === meal).map((k) => <PushRow key={k.id} info={k} on={prefs?.has(k.id) ?? false} onToggle={() => toggle.mutate(k.id)} />);
   return (
-    <FlowScaffold title="알림 설정" onLeading={() => nav.back()}>
-      <ScrollView contentContainerStyle={{ paddingBottom: space.s32 }}>
-        <GroupTitle>밥 시간</GroupTitle>
-        {rows(pushKinds.filter((k) => k.meal))}
-        <GroupGap />
-        <GroupTitle>알림</GroupTitle>
-        {rows(pushKinds.filter((k) => !k.meal))}
-        <Text size="caption" color="sub" leading="normal" keepAll style={{ paddingHorizontal: space.s20, marginTop: space.s16 }}>
-          알림은 하루 3번까지, 밤 9시부터 아침 8시까지는 보내지 않아요. 기프티콘과 포인트를 잃지 않도록 일부 알림은 끌 수 없어요.
+    <FlowScaffold title="알림 설정" onLeading={nav.back}>
+      <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s40 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.s16, borderRadius: radius.tile, backgroundColor: colors.bg, marginBottom: space.s8 }}>
+          <Icon name="bell" size="md" strokeWidth="light" />
+          <Text weight="semibold" keepAll style={{ flex: 1, marginLeft: space.s10 }}>{`알림은 하루 최대 ${dailyPushLimit}번까지만 보내요`}</Text>
+        </View>
+        {rows(false)}
+        <Text size="label" weight="bold" color="sub" accessibilityRole="header" style={{ marginTop: space.s16 }}>
+          밥 시간 알림
         </Text>
-      </ScrollView>
+        {rows(true)}
+      </View>
     </FlowScaffold>
   );
 }
 
+/** 줄 어디를 눌러도 켜고 끈다 */
 function PushRow({ info, on, onToggle }: { info: PushKindInfo; on: boolean; onToggle: () => void }) {
   return (
-    <View
-      accessible={info.locked}
-      accessibilityLabel={info.locked ? `${info.title}, 항상 켜짐, ${info.description}` : undefined}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s20, paddingVertical: space.s12, minHeight: 64 }}
-    >
+    <Tap onPress={onToggle} accessibilityRole="switch" checked={on} accessibilityLabel={`${info.title}, ${info.description}`} testID={`push-${info.id}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
       <View style={{ flex: 1, marginRight: space.s12 }}>
-        <Text size="body" weight="semibold">
-          {info.title}
-        </Text>
-        <Text size="caption" color="sub" keepAll style={{ marginTop: space.s2 }}>
-          {info.description}
-        </Text>
+        <TitleSub title={info.title} sub={info.description} titleSize="subtitle" titleWeight="semibold" subSize="label" gap={4} />
       </View>
-      {info.locked ? (
-        <Text size="label" color="sub">
-          항상 켜짐
-        </Text>
-      ) : (
-        <Switch
-          value={on}
-          onValueChange={onToggle}
-          accessibilityLabel={info.title}
-          testID={`push-${info.id}`}
-          trackColor={{ false: colors.line, true: colors.primary }}
-          thumbColor={colors.surface}
-        />
-      )}
+      <View style={{ marginRight: space.s4 }}>
+        <PushSwitch on={on} />
+      </View>
+    </Tap>
+  );
+}
+
+/** 모든 앱에서 같은 모양의 스위치 (누르는 일은 줄이 맡는다) */
+function PushSwitch({ on }: { on: boolean }) {
+  return (
+    <View style={{ width: 52, height: 32, borderRadius: radius.pill, backgroundColor: on ? colors.primary : colors.line, justifyContent: 'center', paddingLeft: space.s8, paddingRight: space.s4, alignItems: on ? 'flex-end' : 'flex-start' }}>
+      <View style={{ width: on ? 24 : 16, height: on ? 24 : 16, borderRadius: radius.pill, backgroundColor: colors.surface }} />
     </View>
   );
 }

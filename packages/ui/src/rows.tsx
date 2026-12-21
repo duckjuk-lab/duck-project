@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { Art, type ArtName } from './Art';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { SmallPrimaryButton } from './buttons';
+import { EmojiCircle, type EmojiName } from './Emoji';
 import { Icon } from './Icon';
-import { Tap, TapOrView } from './Tap';
+import { Tap } from './Tap';
 import { Text } from './Text';
 import { colors, radius, size, space, stroke, type ColorName, type FontSize, type Weight } from './tokens';
 
@@ -10,9 +11,10 @@ import { colors, radius, size, space, stroke, type ColorName, type FontSize, typ
 export function TitleSub({
   title,
   sub,
-  titleSize = 'body',
+  titleSize = 'bodyLarge',
   titleWeight = 'bold',
   subSize = 'caption',
+  titleColor = 'ink',
   gap = 2,
 }: {
   title: string;
@@ -20,11 +22,12 @@ export function TitleSub({
   titleSize?: FontSize;
   titleWeight?: Weight;
   subSize?: FontSize;
+  titleColor?: ColorName;
   gap?: number;
 }) {
   return (
     <View style={{ flexShrink: 1 }}>
-      <Text size={titleSize} weight={titleWeight} keepAll>
+      <Text size={titleSize} weight={titleWeight} color={titleColor} keepAll>
         {title}
       </Text>
       <View style={{ height: gap }} />
@@ -36,8 +39,8 @@ export function TitleSub({
 }
 
 /** 아래 구분선이 있는 목록 행 */
-export function DividedRow({ children, onPress, showDivider = true, accessibilityLabel }: { children: ReactNode; onPress?: () => void; showDivider?: boolean; accessibilityLabel?: string }) {
-  const style = { paddingVertical: space.s14, borderBottomWidth: showDivider ? 1 : 0, borderBottomColor: colors.line };
+export function DividedRow({ children, onPress, showDivider = true, paddingVertical = space.s14, accessibilityLabel }: { children: ReactNode; onPress?: () => void; showDivider?: boolean; paddingVertical?: number; accessibilityLabel?: string }) {
+  const style = { paddingVertical, borderBottomWidth: showDivider ? 1 : 0, borderBottomColor: colors.line };
   // 누를 수 없는 줄은 버튼으로 감싸지 않는다. 웹은 꺼진 <button> 안의 버튼(줄 끝 '열기' 등)도 눌리지 않는다
   if (!onPress) {
     return (
@@ -57,20 +60,11 @@ export function DividedRow({ children, onPress, showDivider = true, accessibilit
   );
 }
 
-/** 둥근 사각형 안에 그림 */
-export function ArtTile({ art, color, tileSize = size.tileSm, artSize = 28, tileRadius = radius.tileSm }: { art: ArtName; color: ColorName; tileSize?: number; artSize?: number; tileRadius?: number }) {
-  return (
-    <View style={{ width: tileSize, height: tileSize, borderRadius: tileRadius, backgroundColor: colors[color], alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <Art name={art} size={artSize} />
-    </View>
-  );
-}
-
 /** 섹션 제목 + 오른쪽 화살표 */
 export function SectionHeader({ title, onPress }: { title: string; onPress: () => void }) {
   return (
     <Tap onPress={onPress} accessibilityLabel={title} style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text size="title" weight="bold" style={{ flex: 1 }}>
+      <Text size="title2" weight="heavy" keepAll style={{ flex: 1 }}>
         {title}
       </Text>
       <Icon name="chevronRight" />
@@ -111,41 +105,7 @@ export function CheckBadge() {
 export function selectedStyle(selected: boolean) {
   return selected
     ? { backgroundColor: colors.primaryTint, borderWidth: stroke.selected, borderColor: colors.primary }
-    : { backgroundColor: colors.bg, borderWidth: stroke.selected, borderColor: 'transparent' };
-}
-
-/** 그림 타일 + 제목·부제 + 오른쪽(기본 화살표) 한 줄. 홈·혜택 목록 */
-export function MissionRow({
-  art,
-  tile,
-  title,
-  sub,
-  onPress,
-  trailing,
-  showDivider = true,
-  testID,
-}: {
-  art: ArtName;
-  tile: ColorName;
-  title: string;
-  sub: string;
-  onPress?: () => void;
-  trailing?: ReactNode;
-  showDivider?: boolean;
-  testID?: string;
-}) {
-  return (
-    // 줄 끝에 따로 누를 버튼이 있으면 묶지 않는다 (묶으면 화면 낭독기가 버튼에 닿지 못한다)
-    <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={onPress || !trailing ? `${title}, ${sub}` : undefined}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }} testID={testID}>
-        <ArtTile art={art} color={tile} />
-        <View style={{ flex: 1, marginLeft: space.s14 }}>
-          <TitleSub title={title} sub={sub} />
-        </View>
-        {trailing ?? (onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null)}
-      </View>
-    </DividedRow>
-  );
+    : { backgroundColor: colors.bg };
 }
 
 /** 흰 카드. 화면의 모든 묶음은 이 모양 하나만 쓴다 */
@@ -157,33 +117,15 @@ export function Card({ children, tone = 'surface', style, testID }: { children: 
   );
 }
 
-const taskRowHeight = 48;
-
-/** 할 일 한 줄: 이름 + 받는 것 + 화살표. 끝낸 일은 흐리게. 줄 전체를 눌러 바로 하러 간다 */
-export function TaskRow({ title, done, trailing, accessibilityLabel, onPress, testID }: { title: string; done: boolean; trailing?: ReactNode; accessibilityLabel: string; onPress?: () => void; testID?: string }) {
-  const row = (
-    <View style={{ minHeight: taskRowHeight, paddingVertical: space.s4, flexDirection: 'row', alignItems: 'center' }}>
-      {/* 글자가 커서 한 줄에 안 들어가면 받는 것이 아래로 내려간다 */}
-      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s12 }}>
-        <Text weight="semibold" color={done ? 'sub' : 'ink'} keepAll>
-          {title}
-        </Text>
-        {trailing}
-      </View>
-      {onPress ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
-    </View>
-  );
-  return (
-    <TapOrView onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID}>
-      {row}
-    </TapOrView>
-  );
+export interface ChipItem<T extends string> {
+  id: T;
+  label: string;
 }
 
-/** 가로로 늘어선 고르기 칩 (전체/적립/사용, 알림함 탭) */
-export function ChipTabs<T extends string>({ items, value, onChange }: { items: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+/** 가로로 넘기는 고르기 칩 (전체/적립/사용, 상품 종류). Flutter: ChoiceChipRow */
+export function ChipTabs<T extends string>({ items, value, onChange, paddingHorizontal = space.s20 }: { items: readonly ChipItem<T>[]; value: T; onChange: (id: T) => void; paddingHorizontal?: number }) {
   return (
-    <View style={{ flexDirection: 'row', gap: space.s8, flexWrap: 'wrap' }} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ flexDirection: 'row', gap: space.s8, paddingHorizontal }} accessibilityRole="tablist">
       {items.map((it) => {
         const on = it.id === value;
         return (
@@ -193,32 +135,50 @@ export function ChipTabs<T extends string>({ items, value, onChange }: { items: 
             selected={on}
             accessibilityRole="tab"
             accessibilityLabel={it.label}
-            style={{ minHeight: size.chip, paddingVertical: space.s6, paddingHorizontal: space.s14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.bg }}
+            // 보이는 높이는 36, 누르는 영역은 48
+            style={{ minHeight: size.iconButton, minWidth: size.iconButton, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text size="label" weight="bold" color={on ? 'onFill' : 'sub'}>
-              {it.label}
-            </Text>
+            <View
+              style={{
+                minHeight: size.chip,
+                paddingHorizontal: space.s14,
+                borderRadius: radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: on ? colors.ink : colors.surface,
+                borderWidth: 1,
+                borderColor: on ? colors.ink : colors.border,
+              }}
+            >
+              <Text size="label" weight="bold" color={on ? 'onFill' : 'ink'}>
+                {it.label}
+              </Text>
+            </View>
           </Tap>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
 /** 목록이 비었을 때 */
-export function EmptyState({ art, title, message, action }: { art: ArtName; title: string; message?: string; action?: ReactNode }) {
+export function EmptyState({ emoji, title, message, actionLabel, onAction, actionTestID }: { emoji: EmojiName; title: string; message?: string; actionLabel?: string; onAction?: () => void; actionTestID?: string }) {
   return (
-    <View style={{ alignItems: 'center', paddingVertical: space.s48, paddingHorizontal: space.s20 }}>
-      <Art name={art} size={64} />
-      <Text size="subtitle" weight="bold" align="center" style={{ marginTop: space.s16 }}>
+    <View style={{ alignItems: 'center', paddingVertical: space.s48, paddingHorizontal: space.s32 }}>
+      <EmojiCircle name={emoji} color="bg" circleSize={96} emojiSize={60} />
+      <Text size="title5" weight="heavy" align="center" keepAll style={{ marginTop: space.s20 }}>
         {title}
       </Text>
       {message ? (
-        <Text color="sub" align="center" leading="normal" keepAll style={{ marginTop: space.s8 }}>
+        <Text color="sub" align="center" leading="normal" keepAll style={{ marginTop: space.s6 }}>
           {message}
         </Text>
       ) : null}
-      {action ? <View style={{ marginTop: space.s20, alignSelf: 'stretch' }}>{action}</View> : null}
+      {actionLabel && onAction ? (
+        <View style={{ marginTop: space.s20 }}>
+          <SmallPrimaryButton label={actionLabel} onPress={onAction} testID={actionTestID} height={size.buttonSm} borderRadius={radius.button} fontSize="body" paddingHorizontal={space.s20} />
+        </View>
+      ) : null}
     </View>
   );
 }

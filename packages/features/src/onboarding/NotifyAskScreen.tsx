@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { josa, speciesInfo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Art, FlowHeader, FlowScaffold, PrimaryCta, space, SubtleButton } from '@dukbune/ui';
+import { FlowScaffold, Icon, PrimaryCta, SubtleButton, colors, radius, space } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
-import { OnboardingTitle } from './parts';
+import { HeaderSpace, OnboardingTitle } from './parts';
 import { useOnboarding } from './store';
 
+const artSize = 160;
 const bellSize = 72;
 
 /**
@@ -31,17 +32,18 @@ export function NotifyAskScreen() {
 
   return (
     <FlowScaffold
-      header={<FlowHeader leading="none" />}
+      header={<HeaderSpace />}
       bottom={
         <View>
           <PrimaryCta label="알림 받기" onPress={asking ? null : () => void finish(true)} />
+          <View style={{ height: space.s10 }} />
           <SubtleButton label="나중에 할게요" onPress={() => void finish(false)} />
         </View>
       }
     >
-      <View style={{ paddingHorizontal: space.s20, paddingTop: space.s12 }}>
-        <View style={{ marginBottom: space.s20 }}>
-          <Art name="bell" size={bellSize} />
+      <View style={{ paddingHorizontal: space.s20 }}>
+        <View style={{ alignSelf: 'center', width: artSize, height: artSize, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center', marginBottom: space.s32 }}>
+          <Icon name="bell" size={bellSize} color="primaryStrong" />
         </View>
         <OnboardingTitle
           title={'밥 시간에\n알려 드릴까요?'}

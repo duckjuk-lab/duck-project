@@ -1,102 +1,195 @@
+import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
-import { daysTogether, formatNumber, josa, petGrowth, speciesInfo } from '@dukbune/core';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { expiringPoints, formatNumber, isExpiringSoon, notificationSummary, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { Announce, Art, Card, colors, HeaderIconButton, Icon, PetArt, radius, SmallPrimaryButton, space, Tap, TapOrView, Text, TitleSub } from '@dukbune/ui';
+import {
+  AdBannerSlot,
+  Announce,
+  Circle,
+  CountUp,
+  DashedBox,
+  DividedRow,
+  HeaderIconButton,
+  Icon,
+  PetArt,
+  SmallPrimaryButton,
+  Tap,
+  Text,
+  TitleSub,
+  colors,
+  radius,
+  showComingSoon,
+  size,
+  space,
+  type IconName,
+} from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { loadOf } from '../app/load';
-import { routes, useNavigator } from '../app/navigation';
-import { useTabs } from '../app/tabs';
-import { useEarnedPoints, usePet, useWallet } from '../app/server';
-import { MenuRow } from './parts';
+import { routes, useNavigator, type AppRoute } from '../app/navigation';
+import { usePet, useWallet } from '../app/server';
+import { useGoTab } from '../app/tabs';
+import { useSample } from '../sample/store';
+import { expiringWindowDays } from '../rewards/PointsScreen';
+import { usePushPrefs, visiblePushCount } from '../settings/NotificationSettingsScreen';
 
-const profileSize = 64;
-const profileArtSize = 44;
-
-/**
- * MY 탭. Flutter: my/presentation/my_screen.dart
- * 1차 미니앱: 내 펫 프로필 · 내 포인트 · 공지사항·고객센터.
- * 빠진 것: 기프티콘함·교환하기(교환 플래그 뒤), 배지·도감(2차), 우리 아이 등록 카드(2차), 알림 설정(기기 알림을 쓰는 앱만)
- */
+/** MY 탭. Flutter: my/presentation/my_screen.dart */
 export function MyScreen() {
   const nav = useNavigator();
-  const tabs = useTabs();
-  const clock = useClock();
-  const now = clock();
+  const now = useClock()();
   const { capabilities } = usePlatform();
   const wallet = useWallet();
   const pet = usePet();
-  const earned = useEarnedPoints();
-  const info = speciesInfo((pet.data?.species as 'dog' | 'cat' | 'duck' | undefined) ?? 'dog');
-  const growth = petGrowth(pet.data?.totalFed ?? 0);
-  const joinedWith = capabilities.signInMethods.includes('toss') ? '토스로 시작했어요' : '로그인했어요';
-  const days = pet.data ? daysTogether(pet.data.adoptedAt, now) : null;
-
-  const openPet = () => (tabs ? tabs.select('pet') : nav.push(routes.pet));
-  const points = wallet.data ? `${formatNumber(wallet.data.points)}P` : '-';
+  const account = useSample((s) => s.account);
+  const coupons = useSample((s) => s.coupons);
+  const { prefs } = usePushPrefs();
+  const species = (pet.data?.species ?? 'dog') as PetSpecies;
+  const joined = account ? { kakao: '카카오로 가입했어요', google: '구글로 가입했어요' }[account.provider] : capabilities.signInMethods.includes('toss') ? '토스로 시작했어요' : '로그인했어요';
+  const name = account?.name ?? '덕분 회원';
+  const points = wallet.data?.points;
+  const expiring = wallet.data ? expiringPoints({ balance: wallet.data.points, history: wallet.data.history, now, windowDays: expiringWindowDays }) : null;
+  const expiringCoupons = coupons.filter((c) => isExpiringSoon(c, now)).length;
   // 설정·고객센터는 연결이 안 돼도 열 수 있어야 해서 화면을 막지 않고 카드로 알린다
   const load = loadOf(pet, wallet);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, paddingBottom: space.s24, gap: space.s12 }} testID="my">
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text size="headline" weight="bold" accessibilityRole="header" style={{ flex: 1 }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface }} testID="my">
+      <View style={{ height: 64, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: colors.line }}>
+        <Text size="title3" weight="heavy" accessibilityRole="header" compact>
           MY
         </Text>
-        <HeaderIconButton icon="settings" label="설정" onPress={() => nav.push(routes.settings)} />
-      </View>
-
-      {load.state === 'error' ? (
-        <Card style={{ flexDirection: 'row', alignItems: 'center' }} testID="my-load-error">
-          <Announce text="잠시 연결이 안 돼요. 포인트와 펫은 그대로 있어요" />
-          <View style={{ flex: 1, marginRight: space.s12 }}>
-            <TitleSub title="잠시 연결이 안 돼요" sub="포인트와 펫은 그대로 있어요" />
-          </View>
-          <SmallPrimaryButton label="다시 시도" onPress={load.retry} />
-        </Card>
-      ) : null}
-
-      {/* 프로필: 함께 키우는 펫이 얼굴이 된다 */}
-      <TapOrView
-        onPress={pet.data ? openPet : undefined}
-        testID="my-profile"
-        accessibilityLabel={pet.data ? `${info.petName}, ${info.label} ${growth.stage}단계, 함께한 지 ${days}일, ${info.petName} 방으로` : '덕분 회원'}
-        style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, padding: space.cardPad }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ width: profileSize, height: profileSize, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-            {pet.data ? <PetArt species={info.id} variant="face" size={profileArtSize} /> : <Art name="deogi" size={profileArtSize} />}
-          </View>
-          <View style={{ marginLeft: space.s16, flex: 1 }}>
-            <Text size="subtitle" weight="bold">
-              {pet.data ? `${josa(info.petName, '와', '과')} 함께한 지 ${days}일` : '덕분 회원'}
-            </Text>
-            <Text size="label" color="sub" style={{ marginTop: space.s4 }}>
-              {pet.data ? `${info.label} ${growth.stage}단계 · ${joinedWith}` : joinedWith}
-            </Text>
-          </View>
-          {pet.data ? <Icon name="chevronRight" size="sm" color="chevron" /> : null}
+        <View style={{ position: 'absolute', right: space.s12 }}>
+          <HeaderIconButton icon="settings" label="설정" onPress={() => nav.push(routes.settings)} />
         </View>
-      </TapOrView>
-
-      <Card style={{ paddingVertical: space.s10 }}>
-        <Tap onPress={() => nav.push(routes.points)} testID="my-points-row" accessibilityLabel={`내 포인트 ${wallet.data ? points : '불러오지 못함'}, 포인트 내역 보기`}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
-            <Art name="coin" size={28} />
-            <View style={{ marginLeft: space.s12, flex: 1 }}>
-              <TitleSub title="내 포인트" sub={`지금까지 모은 포인트 ${earned.data === undefined ? '-' : `${formatNumber(earned.data)}P`}`} />
+      </View>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: space.s24, paddingBottom: space.s40, gap: space.s24 }}>
+        {load.state === 'error' ? (
+          <Padded>
+            <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.s16, borderRadius: radius.card, backgroundColor: colors.bg }} testID="my-load-error">
+              <Announce text="잠시 연결이 안 돼요. 포인트와 펫은 그대로 있어요" />
+              <View style={{ flex: 1, marginRight: space.s12 }}>
+                <TitleSub title="잠시 연결이 안 돼요" sub="포인트와 펫은 그대로 있어요" />
+              </View>
+              <SmallPrimaryButton label="다시 시도" onPress={load.retry} />
             </View>
-            <Text size="title" weight="bold" style={{ marginRight: space.s4 }} testID="my-points">
-              {points}
-            </Text>
-            <Icon name="chevronRight" size="sm" color="chevron" />
+          </Padded>
+        ) : null}
+        <Padded>
+          <Tap onPress={showComingSoon} accessibilityLabel={`${name}, ${joined}`} testID="my-profile" style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s20 }}>
+            <Circle diameter={64} color="primarySoft">
+              <PetArt species={species} variant="face" size={42} />
+            </Circle>
+            <View style={{ flex: 1, marginLeft: space.s16 }}>
+              <TitleSub title={name} sub={joined} titleSize="title3" titleWeight="heavy" subSize="body" />
+            </View>
+            <Icon name="chevronRight" />
+          </Tap>
+          <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.cardPad, borderRadius: radius.cardLg, backgroundColor: colors.bg }}>
+            <View style={{ flex: 1, marginRight: space.s8 }} accessible accessibilityLabel={`내 포인트 ${points === undefined ? '불러오는 중' : `${formatNumber(points)}포인트`}`}>
+              <Text weight="semibold" color="sub">
+                내 포인트
+              </Text>
+              <CountUp value={points ?? 0}>
+                {(n) => (
+                  <Text size="display2" weight="heavy" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: space.s2 }} testID="my-points">
+                    {points === undefined ? '-' : `${formatNumber(n)}P`}
+                  </Text>
+                )}
+              </CountUp>
+              {expiring ? (
+                <Text size="caption" color="sub" keepAll style={{ marginTop: space.s4 }}>{`${formatNumber(expiring.points)}P는 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일에 사라져요`}</Text>
+              ) : null}
+            </View>
+            <SmallPrimaryButton label="교환하기" height={size.buttonMd} borderRadius={radius.button} fontSize="bodyLarge" paddingHorizontal={space.s18} onPress={() => nav.push(routes.products)} testID="open-products" />
           </View>
-        </Tap>
-      </Card>
+        </Padded>
+        <View style={{ flexDirection: 'row', paddingTop: space.s20, paddingBottom: space.s24, borderTopWidth: 10, borderBottomWidth: 10, borderColor: colors.bg }}>
+          <QuickLink icon="ticket" label="기프티콘함" onPress={() => nav.push(routes.coupons)} alert={expiringCoupons > 0 ? `곧 만료 ${expiringCoupons}개` : undefined} />
+          <QuickLink icon="calendarCheck" label="포인트 내역" onPress={() => nav.push(routes.points)} />
+        </View>
+        <Padded>
+          <Pets species={species} stage={petGrowth(pet.data?.totalFed ?? 0).stage} known={!!pet.data} />
+        </Padded>
+        <Padded>
+          {capabilities.localNotifications ? <MenuItem icon="bell" label="알림 설정" value={prefs ? notificationSummary(visiblePushCount(prefs)) : ''} route={routes.notificationSettings} /> : null}
+          <MenuItem icon="notice" label="공지사항" route={routes.notices} />
+          <MenuItem icon="person" label="고객센터" route={routes.support} last />
+        </Padded>
+        <AdBannerSlot />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
 
-      <Card style={{ paddingVertical: space.s6 }}>
-        <MenuRow art="megaphone" title="공지사항" onPress={() => nav.push(routes.notices)} testID="my-notices" />
-        <MenuRow art="chat" title="고객센터" onPress={() => nav.push(routes.support)} testID="my-support" />
-      </Card>
-    </ScrollView>
+const Padded = ({ children }: { children: ReactNode }) => <View style={{ paddingHorizontal: space.s20 }}>{children}</View>;
+
+function QuickLink({ icon, label, onPress, alert }: { icon: IconName; label: string; onPress: () => void; alert?: string }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={alert ? `${label}, ${alert}` : label} testID={`my-${icon}`} style={{ flex: 1, paddingVertical: space.s4, alignItems: 'center', justifyContent: 'center' }}>
+      <View>
+        <Icon name={icon} size="xxl" strokeWidth="light" />
+        {alert ? <View style={{ position: 'absolute', top: -2, right: -4, width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.danger }} /> : null}
+      </View>
+      <Text weight="bold" style={{ marginTop: space.s8 }}>
+        {label}
+      </Text>
+      {alert ? (
+        <Text size="caption" weight="bold" color="wrongText">
+          {alert}
+        </Text>
+      ) : null}
+    </Tap>
+  );
+}
+
+function Pets({ species, stage, known }: { species: PetSpecies; stage: number; known: boolean }) {
+  const goTab = useGoTab();
+  const info = speciesInfo(species);
+  return (
+    <View>
+      <Text size="title4" weight="heavy" accessibilityRole="header" style={{ marginBottom: space.s14 }}>
+        우리 아이들
+      </Text>
+      {known ? (
+        <Tap onPress={() => goTab('pet')} testID="my-pet" accessibilityLabel={`${info.petName}, 덕분에에서 키우는 ${info.label}, ${stage}단계`} style={{ flexDirection: 'row', alignItems: 'center', padding: space.s14, borderRadius: radius.card, backgroundColor: colors.bg, marginBottom: space.s10 }}>
+          <Circle diameter={52} color="primarySoft">
+            <PetArt species={species} variant="face" size={46} />
+          </Circle>
+          <View style={{ flex: 1, marginLeft: space.s14 }}>
+            <TitleSub title={info.petName} sub={`덕분에에서 키우는 ${info.label}, ${stage}단계`} titleWeight="heavy" gap={0} />
+          </View>
+          <Icon name="chevronRight" size="sm" color="sub" />
+        </Tap>
+      ) : null}
+      <Tap onPress={showComingSoon} accessibilityLabel="함께 사는 반려동물 등록하고 맞춤 상품 받기">
+        <DashedBox>
+          <View style={{ minHeight: size.listRow, paddingHorizontal: space.s18, flexDirection: 'row', alignItems: 'center' }}>
+            <Icon name="plus" size="md" color="placeholder" />
+            <Text weight="semibold" color="sub" keepAll style={{ flex: 1, marginLeft: space.s8 }}>
+              함께 사는 반려동물 등록하고 맞춤 상품 받기
+            </Text>
+          </View>
+        </DashedBox>
+      </Tap>
+    </View>
+  );
+}
+
+function MenuItem({ icon, label, value, route, last }: { icon: IconName; label: string; value?: string; route: AppRoute; last?: boolean }) {
+  const nav = useNavigator();
+  return (
+    <DividedRow onPress={() => nav.push(route)} showDivider={!last} accessibilityLabel={value ? `${label}, ${value}` : label}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s4 }}>
+        <Icon name={icon} strokeWidth="light" />
+        <Text size="subtitle" style={{ flex: 1, marginLeft: space.s16 }}>
+          {label}
+        </Text>
+        {value ? (
+          <Text size="label" color="sub">
+            {value}
+          </Text>
+        ) : null}
+      </View>
+    </DividedRow>
   );
 }

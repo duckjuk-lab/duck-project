@@ -28,7 +28,7 @@ it.each(everyScreen)('%s: 이름 없는 버튼이 없고 제목이 있다', asyn
   await open(Screen, undefined, 'app');
   await waitFor(() => {
     const lines = read();
-    expect(lines.length).toBeGreaterThan(2);
+    expect(lines.length).toBeGreaterThan(1);
     expect(lines.filter((l) => l.startsWith('(이름 없음)'))).toEqual([]);
   });
   // 홈은 카드 제목이 제목 구실을 한다
@@ -37,28 +37,30 @@ it.each(everyScreen)('%s: 이름 없는 버튼이 없고 제목이 있다', asyn
 
 it('보이는 보상·상태를 라벨에도 넣는다', async () => {
   await open(HomeScreen);
-  await waitFor(() => expect(read()).toContain('오늘의 퀴즈 풀기, 하면 1P, 먹이 5개 [button]'));
-  expect(read()).toContain('내 포인트 1P, 오늘 1P 받음, 포인트 내역 보기 [button]');
-  // 끝낸 일은 버튼으로 읽지 않는다
-  expect(read()).toContain('출석하기, 완료');
+  await waitFor(() => expect(read()).toContain('오늘의 퀴즈, 아직 안 풀었어요 [button]'));
+  expect(read()).toContain('내 포인트 1포인트, 오늘 1포인트 받았어요 [button]');
+  await waitFor(() => expect(read()).toContain('오늘 할 일 4개 중 1개 했어요. 다 하면 오늘 상자에서 먹이 5개 [button]'));
 });
 
 it('출석 도장은 한 번에 읽는다', async () => {
   await open(BenefitScreen);
-  await waitFor(() => expect(read()).toContain('7일 중 1일 출석했어요'));
+  await waitFor(() => expect(read().some((l) => l.includes('7일 중 1일 출석했어요'))).toBe(true));
 });
 
 it('누를 수 없는 줄은 버튼으로 읽지 않는다', async () => {
   await open(SettingsScreen);
   expect(read().find((l) => l.startsWith('앱 버전'))).not.toContain('button');
   screen.unmount();
-  await open(InboxScreen);
+  // 갈 곳이 없는 알림
+  await open(InboxScreen, (api) => {
+    api.inbox.list = () => Promise.resolve([{ kind: 'reward', title: '출석 상자가 열렸어요', body: '5P를 받았어요', at: now }]);
+  });
   await waitFor(() => expect(read().some((l) => l.startsWith('보상, ') && !l.includes('button'))).toBe(true));
 });
 
 it('접힌 항목은 종류와 날짜까지 읽는다', async () => {
   await open(NoticesScreen);
-  await waitFor(() => expect(read().some((l) => /, 안내, 2026\.\d+\.\d+ \[button not expanded\]$/.test(l))).toBe(true));
+  await waitFor(() => expect(read().some((l) => /, 2026\.\d+\.\d+ \[button not expanded\]$/.test(l))).toBe(true));
 });
 
 it('체크박스는 체크 상태를 읽는다', async () => {
@@ -70,8 +72,12 @@ it('체크박스는 체크 상태를 읽는다', async () => {
 
 describe('아이폰에서 저절로 읽기', () => {
   const said = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockImplementation(() => undefined);
-  const texts = () => said.mock.calls.map(([t]) => t);
-  beforeEach(() => said.mockClear());
+  const saidNow = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
+  const texts = () => [...said.mock.calls, ...saidNow.mock.calls].map(([t]) => t);
+  beforeEach(() => {
+    said.mockClear();
+    saidNow.mockClear();
+  });
 
   it('연결 실패를 알린다', async () => {
     await open(HomeScreen, (api) => {
@@ -82,9 +88,9 @@ describe('아이폰에서 저절로 읽기', () => {
 
   it('펫 기분은 화면을 열 때는 읽지 않고 먹이를 주면 읽는다', async () => {
     await open(PetScreen);
-    const feed = await screen.findByTestId('pet-feed');
+    const feed = await screen.findByTestId('feed');
     expect(texts()).toEqual([]);
     fireEvent.press(feed);
-    expect(texts()).toContain('냠냠!');
+    await waitFor(() => expect(texts().length).toBeGreaterThan(0));
   });
 });

@@ -18,14 +18,14 @@ export interface TextProps extends RNTextProps {
 }
 
 /** 글자. Flutter AppText.of 와 같다: 자간 -0.02em, 줄 높이는 배수 */
-export function Text({ size = 'body', weight = 'regular', color = 'ink', leading, align, keepAll, compact, announce, style, children, accessibilityLabel, ...rest }: TextProps) {
+export function Text({ size = 'body', weight = 'regular', color = 'ink', leading = 'base', align, keepAll, compact, announce, style, children, accessibilityLabel, ...rest }: TextProps) {
   const px = fontSize[size];
   const text = keepAll && typeof children === 'string' ? keepAllText(children) : children;
   useAnnounce(accessibilityLabel ?? (typeof children === 'string' ? children : undefined), announce);
   return (
     <RNText
       accessibilityLiveRegion={announce ? 'polite' : undefined}
-      maxFontSizeMultiplier={compact ? maxFontScale.compact : px >= fontSize.headline ? maxFontScale.headline : undefined}
+      maxFontSizeMultiplier={compact ? maxFontScale.compact : px >= fontSize.headline2 ? maxFontScale.headline : undefined}
       {...rest}
       accessibilityLabel={accessibilityLabel ?? (text !== children ? (children as string) : undefined)}
       style={[
@@ -34,7 +34,7 @@ export function Text({ size = 'body', weight = 'regular', color = 'ink', leading
           fontWeight: weights[weight],
           color: colors[color],
           letterSpacing: px * -0.02,
-          lineHeight: leading ? Math.round(px * leadings[leading]) : undefined,
+          lineHeight: Math.round(px * leadings[leading]),
           textAlign: align,
         },
         style,

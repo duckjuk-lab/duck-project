@@ -50,38 +50,24 @@ export const termsItems: readonly { id: TermsItem; label: string; required: bool
 ];
 
 const requiredTerms = termsItems.filter((t) => t.required).map((t) => t.id);
-const termsExceptAge = termsItems.map((t) => t.id).filter((t) => t !== 'age');
 
 export function requiredAgreed(agreed: ReadonlySet<TermsItem>): boolean {
   return requiredTerms.every((t) => agreed.has(t));
 }
 
-/** 약관 화면에서 다음으로 가기 전에 남은 일 (필수 동의 → 출생연도 → 나이 확인) */
-export function termsStep(agreed: ReadonlySet<TermsItem>, birthYear: number | null): 'terms' | 'birthYear' | 'tooYoung' | 'ready' {
-  if (!requiredTerms.every((t) => t === 'age' || agreed.has(t))) return 'terms';
-  if (birthYear === null) return 'birthYear';
-  return agreed.has('age') ? 'ready' : 'tooYoung';
-}
-
-/** 하나 켜고 끄기. 만 14세 확인은 출생연도로만 한다 */
+/** 하나 켜고 끄기 */
 export function toggleTerm(agreed: ReadonlySet<TermsItem>, item: TermsItem): Set<TermsItem> {
   const next = new Set(agreed);
-  if (item === 'age') return next;
   if (next.has(item)) next.delete(item);
   else next.add(item);
   return next;
 }
 
-/** 선택까지 모두 동의했는지 (만 14세 확인은 출생연도로 따로) */
-export function allAgreed(agreed: ReadonlySet<TermsItem>): boolean {
-  return termsExceptAge.every((t) => agreed.has(t));
-}
-
-/** 필수·선택 모두 동의 / 해제 (만 14세 확인은 출생연도로 따로) */
-export function toggleAllTerms(agreed: ReadonlySet<TermsItem>): Set<TermsItem> {
+/** "필수 항목 모두 동의": 필수만 한 번에 켜고 끈다. 선택 항목은 건드리지 않는다 */
+export function toggleAllRequired(agreed: ReadonlySet<TermsItem>): Set<TermsItem> {
   const next = new Set(agreed);
-  const all = allAgreed(agreed);
-  for (const t of termsExceptAge) {
+  const all = requiredAgreed(agreed);
+  for (const t of requiredTerms) {
     if (all) next.delete(t);
     else next.add(t);
   }

@@ -71,8 +71,13 @@ python3 tool/brand.py "#E9781F"             # 적용
 
 ## RN (packages/ui)
 
-- 글자 크기는 7단계다: caption 13 · label 14 · body 16 · subtitle 18 · title 20 · headline 24 · display 30. 한 구역에 세 단계까지만 쓴다.
-- 글자 굵기는 bold(700)까지만 쓴다.
+- 기준은 Flutter 화면 모음(https://dukbune-demo.vercel.app/#/gallery, 커밋 `e378a52`)이다. 색·글자 크기·간격·모서리 이름과 값은 `tokens.ts` 가 Flutter `tokens.dart` 와 같다.
+- 글자 굵기는 heavy(800)까지 쓴다 (화면 제목·큰 숫자·주 버튼).
+- 줄 높이를 따로 적지 않은 글자는 1.43배다 (`leading.base`, Flutter 가 물려주는 기본값). 소수점은 반올림한다.
+- 작은 버튼·글자 링크도 누르는 칸은 48 이상으로 잡는다. 보이는 모양은 그 안에 그린다.
+- 좁은 칸에서 넘치는 글은 `FitBox` 로 줄인다 (Flutter `FittedBox.scaleDown`).
+- 줄바꿈은 낱말 단위로 한다 (`keepAll`). Flutter 는 낱말 중간에서 끊기도 한다.
+- 화면 모음 미리보기(`apps/web`)의 번호는 Flutter 화면 모음과 같다. 같은 번호(`#/gallery/1-0`)를 나란히 열어 비교한다.
 - 휴대폰의 큰 글자 설정을 따라간다. 본문은 끝까지, headline·display 는 1.5배, 자리가 정해진 곳(`Text compact`: 탭·머리 제목·출석 도장)은 1.35배까지 커진다.
   - 글자가 든 칸은 `height` 대신 `minHeight` + 위아래 여백으로 잡는다
   - 글자 둘이 나란한 줄은 `flexWrap` 으로 넘치면 아래로 내려가게 한다
@@ -87,10 +92,9 @@ python3 tool/brand.py "#E9781F"             # 적용
   - 버튼 라벨에는 줄 안에 보이는 값(보상·종류·날짜)을 모두 넣는다. 라벨이 있으면 안의 글자는 읽지 않는다
   - 체크·라디오는 `checked`, 탭은 `selected`. 묶음 제목에는 `accessibilityRole="header"`
   - 화면마다 읽는 순서는 `apps/toss/src/testing/spoken.ts` 로 뽑아 본다
-- 묶음은 흰 `Card` 하나로 그리고, 카드 안에 회색 상자를 또 넣지 않는다.
-- 채운 주황 버튼은 화면마다 주 버튼 하나다 (홈은 먹이 주기, 혜택은 출석하기, 펫 방은 먹이 주기). 상자 열기처럼 잠깐 나오는 버튼만 예외다.
+- 채운 주황 버튼은 Flutter 화면과 같은 자리에만 쓴다. 새로 늘리지 않는다.
 - 그림은 세 가지로 나눈다.
   - `Icon`: 24 선 아이콘 (이동·닫기·탭)
-  - `Art`: 48 색 그림. `Art.tsx` 의 `paint` 색만 쓰고 외곽선은 없다. 이모지 글자는 쓰지 않는다
-  - `PetArt`: 펫. 3D 그림이 나올 때까지 임시로 기기 이모지를 쓴다. 그림이 나오면 이 파일만 바꾼다
+  - `Emoji`: 색 그림. 기기 이모지 글자 대신 SVG 로 그린다. 새 그림은 `tool/gen_emoji.py` 에 이름을 더해 만든다
+  - `PetArt`: 펫. 18장의 3D 그림이 나오면 이 파일만 바꾼다
 - 화면에 들어오자마자 시트를 띄우지 않는다 (토스 검수). 알릴 것은 카드 안에 둔다.

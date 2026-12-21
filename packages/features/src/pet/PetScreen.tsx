@@ -1,261 +1,230 @@
-import { useRef, useState } from 'react';
-import { Animated, ScrollView, View } from 'react-native';
-import {
-  affectionDailyPlays,
-  affectionLevel,
-  affectionPlaysLeft,
-  emptyAffection,
-  formatNumber,
-  hungerAt,
-  hungerLabels,
-  josa,
-  mealAt,
-  meals,
-  mealsFedToday,
-  petGiftWon,
-  type PetSpecies,
-  petGrowth,
-  speciesInfo,
-} from '@dukbune/core';
-import { rejectReason } from '@dukbune/api';
-import { announce, Art, Card, colors, Icon, PetArt, PrimaryCta, ProgressBar, radius, space, Tap, Text, TitleSub } from '@dukbune/ui';
-import { usePetNews, useToday } from '../app/today';
+import type { ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { formatNumber, hungerAt, mealAt, meals, mealsFedToday, petGiftWon, petGrowth } from '@dukbune/core';
+import { Emoji, EmojiTile, Icon, Nudge, ProgressBar, SmallPrimaryButton, Tap, Text, colors, radius, showComingSoon, showToast, size, space, type ColorName, type EmojiName } from '@dukbune/ui';
 import { useClock } from '../app/api';
-import { loadOf, LoadView } from '../app/load';
-import { routes, useNavigator } from '../app/navigation';
-import { useTabs } from '../app/tabs';
-import { useAffection, usePet, usePlay, useWallet } from '../app/server';
-import { useFeedBatch } from '../home/useFeedBatch';
-import { RoomScene } from './RoomScene';
+import { LoadView, loadOf } from '../app/load';
+import { usePet, useWallet } from '../app/server';
+import { stepFood, stepGoal, useStepReward, useTodaySteps } from '../app/steps';
+import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
+import { TodayTaskList } from '../home/TodayTasks';
+import { PetNews } from './PetNews';
+import { Room } from './Room';
+import { useFeedPet } from './useFeedPet';
 
-const roomHeight = 300;
-const petArtSize = 168;
-const hearts = 5;
-const mealMarkSize = 18;
-/** 쓰다듬기 하트가 떠 있는 시간 */
-const heartMs = 900;
-
-/**
- * 펫 방 (시안 Pet). Flutter: pet/presentation/pet_screen.dart
- * 한 카드에 방 그림(소식·쓰다듬기)과 상태(배부름·성장·밥 시간·애정도·먹이 주기)를 묶는다. 아래에 다 키우면 받는 기프티콘.
- * 빠진 것: 오늘 할 일, 걸음 보상(앱만), 꾸미기·도감·우리 아이 액자(2차), 다음 친구 데려오기
- */
+/** 펫 탭: 방, 먹이 주기, 오늘 할 일, 걸음 보상, 꾸미기. Flutter: pet/presentation/pet_screen.dart */
 export function PetScreen() {
-  const clock = useClock();
-  const now = clock();
-  const pet = usePet();
-  const wallet = useWallet();
-  const affection = useAffection();
-  const play = usePlay();
-  const food = wallet.data?.food ?? 0;
-  const [notice, setNotice] = useState<string | null>(null);
-  const feeder = useFeedBatch(food, () => setNotice('먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요'));
-  const petNews = usePetNews(useToday());
-  const nav = useNavigator();
-  const tabs = useTabs();
-
-  const info = speciesInfo((pet.data?.species as 'dog' | 'cat' | 'duck' | undefined) ?? 'dog');
-  const totalFed = (pet.data?.totalFed ?? 0) + feeder.pending;
-  const growth = petGrowth(totalFed);
-  const lastFedAt = feeder.pending > 0 ? now : (pet.data?.lastFedAt ?? null);
-  const fedMeals = mealsFedToday([...(wallet.data?.feedTimesToday ?? []), ...(feeder.pending > 0 ? [now] : [])], now);
-  const current = mealAt(now)?.id ?? null;
-  const record = affection.data ?? emptyAffection;
-  const level = affectionLevel(record.points);
-  const playsLeft = affectionPlaysLeft(record, now);
-
-  const foodLeft = Math.max(0, food - feeder.pending);
-  // 방금 준 먹이를 보내는 동안은 버튼을 바꾸지 않는다 (연달아 누르다 다른 화면으로 넘어가지 않게)
-  const needsFood = wallet.isSuccess && foodLeft === 0 && feeder.pending === 0;
-  const feed = () => {
-    setNotice(feeder.feedOnce() ? null : '먹이를 다 줬어요');
-  };
-  const gather = () => (tabs ? tabs.select('benefit') : nav.reset(routes.root));
-  const onPlay = () => {
-    if (playsLeft <= 0) {
-      setNotice('오늘은 충분히 놀았어요. 내일 또 놀아요');
-      return;
-    }
-    play.mutate(undefined, {
-      onSuccess: (r) => {
-        const after = affectionLevel(r.points);
-        setNotice(after.level > level.level ? `${josa(info.petName, '와', '과')} ${after.title} 사이가 됐어요` : `${josa(info.petName, '가', '이')} 좋아해요 · 애정도 +1`);
-      },
-      onError: (e) => setNotice(rejectReason(e) === 'no_plays_left' ? '오늘은 충분히 놀았어요. 내일 또 놀아요' : '잠시 뒤 다시 놀아 주세요'),
-    });
-  };
-
-  const load = loadOf(pet, wallet);
-  if (load.state !== 'ready') return <LoadView load={load} />;
-
+  const load = loadOf(usePet(), useWallet());
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ padding: space.s16, paddingBottom: space.s24, gap: space.s12 }} testID="pet">
-      <Text size="headline" weight="bold" accessibilityRole="header" style={{ paddingTop: space.s4 }}>
-        내 펫의 방
-      </Text>
-
-      <View style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, overflow: 'hidden' }}>
-        <Room species={info.id} name={info.petName} news={petNews} />
-
-        <View style={{ padding: space.cardPad }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s8, alignItems: 'flex-end' }}>
-            <View style={{ flexGrow: 1 }}>
-              <Text size="label" weight="semibold" color="primaryStrong">
-                {info.petName}
-              </Text>
-              <Text size="headline" weight="bold" style={{ marginTop: space.s2 }} announce="change">
-                {feeder.pending > 0 ? '냠냠!' : hungerLabels[hungerAt(lastFedAt, now)]}
-              </Text>
-            </View>
-            <Text size="label" weight="semibold">{`${growth.stage}단계 ${growth.stageName}`}</Text>
-          </View>
-          <View style={{ marginTop: space.s12 }}>
-            <ProgressBar value={growth.stageProgress} />
-          </View>
-          <Text size="caption" color="sub" style={{ marginTop: space.s8 }}>
-            {growth.grown ? '다 자랐어요' : `다음 단계까지 먹이 ${formatNumber(growth.foodToNextStage)}개`}
-          </Text>
-
-          <View style={{ marginTop: space.s16 }}>
-            {needsFood ? (
-              <PrimaryCta inCard label="먹이 모으러 가기" onPress={gather} testID="pet-gather" />
-            ) : (
-              <PrimaryCta
-                inCard
-                label={`먹이 주기 · ${formatNumber(foodLeft)}개`}
-                accessibilityLabel={`먹이 주기, ${formatNumber(foodLeft)}개 남음`}
-                onPress={wallet.isSuccess ? feed : null}
-                testID="pet-feed"
-              />
-            )}
-          </View>
-          {notice ? (
-            <Text size="label" weight="semibold" color="primaryStrong" align="center" style={{ marginTop: space.s12 }} announce="show">
-              {notice}
-            </Text>
-          ) : null}
-
-          {/* 밥 시간: 먹은 끼니는 체크, 지금 끼니는 진한 글자 */}
-          <View style={{ marginTop: space.s20, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, alignItems: 'center' }}>
-            <Text weight="semibold" style={{ flexGrow: 1 }}>
-              오늘 밥
-            </Text>
-            <View style={{ flexDirection: 'row', gap: space.s14 }}>
-              {meals.map((m) => (
-                <MealMark key={m.id} label={m.label} fed={fedMeals.has(m.id)} isNow={m.id === current} />
-              ))}
-            </View>
-          </View>
-
-          {/* 애정도: 먹이 성장(주황)과 구분되는 분홍 하트 */}
-          <View style={{ marginTop: space.s16, paddingTop: space.s16, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, alignItems: 'center' }}>
-            <View
-              style={{ flexGrow: 1 }}
-              accessible
-              accessibilityLabel={`애정도 ${level.level}레벨 ${level.title}, ${level.maxLevel ? '최고 레벨' : `다음 레벨까지 ${level.toNext} 남았어요`}`}
-            >
-              <Text weight="semibold">{`애정도 ${level.title}`}</Text>
-              <View style={{ flexDirection: 'row', gap: space.s2, marginTop: space.s4 }}>
-                {Array.from({ length: hearts }, (_, i) => (
-                  <Icon key={i} name="heart" size="xs" color={i < level.level ? 'affection' : 'border'} filled />
-                ))}
-              </View>
-            </View>
-            <Tap
-              onPress={play.isPending ? undefined : onPlay}
-              testID="pet-play"
-              accessibilityLabel={playsLeft > 0 ? `놀아주기 ${playsLeft}/${affectionDailyPlays}` : '내일 또 놀아요'}
-              hitSlop={space.s4}
-              style={{ minHeight: 40, paddingVertical: space.s8, paddingHorizontal: space.s14, borderRadius: radius.chip, backgroundColor: playsLeft > 0 ? colors.affectionTint : colors.bg, justifyContent: 'center' }}
-            >
-              <Text size="label" weight="bold" color={playsLeft > 0 ? 'wrongText' : 'sub'}>
-                {playsLeft > 0 ? `놀아주기 ${playsLeft}/${affectionDailyPlays}` : '내일 또 놀아요'}
-              </Text>
-            </Tap>
-          </View>
-        </View>
-      </View>
-
-      {/* 다 키우면 받는 기프티콘 */}
-      <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Art name="gift" size={40} />
-          <View style={{ marginLeft: space.s12, flex: 1 }}>
-            <TitleSub
-              title={`${growth.grown ? '다 키웠어요!' : '다 키우면'} ${formatNumber(petGiftWon)}원 기프티콘`}
-              sub={growth.grown ? '기프티콘은 교환이 열리면 보내 드려요' : `먹이 ${formatNumber(growth.foodToGrow)}개 더, 매일 오면 약 ${growth.daysToFullyGrown}일`}
-            />
-          </View>
-        </View>
-        <View style={{ marginTop: space.s14 }}>
-          <ProgressBar value={totalFed / (totalFed + growth.foodToGrow || 1)} height={6} />
-        </View>
-        <Text size="caption" color="sub" style={{ marginTop: space.s8 }}>
-          {`오늘 먹인 양 ${formatNumber((wallet.data?.fedToday ?? 0) + feeder.pending)}개`}
-        </Text>
-      </Card>
-    </ScrollView>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView testID="pet" style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }}>
+        {load.state === 'ready' ? <Content /> : <LoadView load={load} />}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-/** 끼니 하나: 작은 동그라미 + 이름 */
-function MealMark({ label, fed, isNow }: { label: string; fed: boolean; isNow: boolean }) {
+function Content() {
+  const attend = useAttendanceFlow();
+  const feeding = useFeedPet({ onAttend: attend.start });
+  const steps = useTodaySteps();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${label}밥 ${fed ? '먹었어요' : isNow ? '지금 밥 시간' : '아직'}`}>
-      <View
-        style={{
-          width: mealMarkSize,
-          height: mealMarkSize,
-          borderRadius: radius.pill,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: fed ? colors.primary : colors.surface,
-          borderWidth: fed ? 0 : 2,
-          borderColor: isNow ? colors.primary : colors.border,
-        }}
-      >
-        {fed ? <Icon name="check" size={12} color="onPrimary" strokeWidth="heavy" /> : null}
+    <>
+      <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s20, paddingBottom: space.s24, gap: space.s12 }}>
+        <Text size="headline2" weight="heavy" accessibilityRole="header">
+          내 펫의 방
+        </Text>
+        <PetNews />
+        <MealRow justFed={feeding.pending > 0} />
+        <Room feeding={feeding} />
+        <ActionButtons feeding={feeding} />
       </View>
-      <Text size="label" weight={isNow ? 'bold' : 'regular'} color={isNow ? 'primaryStrong' : 'sub'} style={{ marginLeft: space.s4 }}>
+      <View style={{ paddingHorizontal: space.s16, paddingTop: space.s24 }}>
+        <GoalCard totalFed={feeding.totalFed} />
+        <Title style={{ marginTop: space.s32, marginBottom: space.s4 }}>오늘 할 일</Title>
+        <TodayTaskList />
+        {/* 걸음 수는 권한이 없는 사람도 있어 오늘 할 일과 따로 둔다 */}
+        {steps !== null ? (
+          <>
+            <Title style={{ marginTop: space.s36 }}>걸음 보상</Title>
+            <StepMission steps={steps} />
+          </>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s36, marginBottom: space.s14 }}>
+          <Title style={{ flex: 1 }}>펫 꾸미기</Title>
+          <Tap onPress={showComingSoon} accessibilityLabel="펫 꾸미기 전체 보기" style={{ minHeight: size.iconButton, justifyContent: 'center' }}>
+            <Text size="label" color="sub">
+              전체 보기
+            </Text>
+          </Tap>
+        </View>
+      </View>
+      <DecorList />
+      <View style={{ height: space.s40 }} />
+      {attend.sheet}
+      {feeding.sheet}
+    </>
+  );
+}
+
+function Title({ children, style }: { children: string; style?: object }) {
+  return (
+    <Text size="title2" weight="heavy" accessibilityRole="header" style={style}>
+      {children}
+    </Text>
+  );
+}
+
+/** 밥 시간 3칸 (아침·점심·저녁). 먹은 끼니는 채워지고 지금 끼니는 테두리 */
+function MealRow({ justFed }: { justFed: boolean }) {
+  const now = useClock()();
+  const wallet = useWallet();
+  const fed = mealsFedToday([...(wallet.data?.feedTimesToday ?? []), ...(justFed ? [now] : [])], now);
+  const current = mealAt(now)?.id;
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s8 }}>
+      {meals.map((m) => {
+        const ate = fed.has(m.id);
+        const here = m.id === current;
+        return (
+          <View
+            key={m.id}
+            accessible
+            accessibilityLabel={`${m.label}밥 ${ate ? '먹었어요' : here ? '지금 밥 시간' : '아직'}`}
+            testID={`meal-${m.id}`}
+            style={{
+              flex: 1,
+              minHeight: 36,
+              borderRadius: radius.button,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: ate ? colors.primaryTint : colors.surface,
+              borderWidth: here ? 2 : 1,
+              borderColor: here && !ate ? colors.primary : colors.line,
+            }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: radius.pill, backgroundColor: ate ? colors.primary : colors.line, marginRight: space.s6 }} />
+            <Text size="label" weight="bold" color={ate || here ? 'primaryStrong' : 'sub'} compact>
+              {m.label}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const actionHeight = 96;
+
+function ActionButtons({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
+  const now = useClock()();
+  const pet = usePet();
+  const { food } = feeding;
+  // 배고픈데 먹이가 있으면 먹이 주기 버튼이 몇 번 커졌다 작아진다
+  const nudge = feeding.pending === 0 && food > 0 && hungerAt(pet.data?.lastFedAt ?? null, now) === 'hungry';
+  const left = food === 0 ? '먹이 없음' : `${formatNumber(food)}개 남음`;
+  const button = (
+    <Tap onPress={feeding.feed} accessibilityLabel={`먹이 주기, ${left}`} testID="feed" style={{ minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.primary, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name="bowl" size="xxl" color="onPrimary" />
+      <Text size="subtitle" weight="heavy" color="onPrimary" style={{ marginTop: space.s6 }}>
+        먹이 주기
+      </Text>
+      <Text size="caption2" weight="bold" color="onPrimarySub">
+        {left}
+      </Text>
+    </Tap>
+  );
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s10 }}>
+      <View style={{ flex: 13 }}>{nudge ? <Nudge>{button}</Nudge> : button}</View>
+      <WhiteButton emoji="person-walking" label="걸음 보상" />
+      <WhiteButton emoji="t-shirt" label="꾸미기" />
+    </View>
+  );
+}
+
+function WhiteButton({ emoji, label }: { emoji: EmojiName; label: string }) {
+  return (
+    <Tap onPress={showComingSoon} accessibilityLabel={label} style={{ flex: 10, minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.surface, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
+      <Emoji name={emoji} size={34} />
+      <Text size="bodyLarge" weight="bold" align="center" style={{ marginTop: space.s8 }}>
         {label}
       </Text>
+    </Tap>
+  );
+}
+
+function GoalCard({ totalFed }: { totalFed: number }) {
+  const growth = petGrowth(totalFed);
+  return (
+    <View style={{ paddingHorizontal: space.s18, paddingVertical: space.s16, borderRadius: radius.card, backgroundColor: colors.primaryTint }} testID="goal-card">
+      <Text size="caption" weight="bold" color="primaryStrong">
+        {growth.grown ? '다 키웠어요' : '다 키우면'}
+      </Text>
+      <Text size="subtitle" weight="heavy" leading="tight" style={{ marginTop: space.s4 }}>{`${formatNumber(petGiftWon)}원 기프티콘`}</Text>
+      <Text size="caption" color="sub" keepAll style={{ marginTop: space.s6 }}>
+        {growth.grown ? '기프티콘함으로 보내 드렸어요' : `먹이 ${formatNumber(growth.foodToGrow)}개 더, 매일 오면 약 ${growth.daysToFullyGrown}일`}
+      </Text>
     </View>
   );
 }
 
-/** 펫 방 그림. 펫을 누르면 쓰다듬기 하트가 뜬다 (기획서 P0-5, 보상 없음) */
-function Room({ species, name, news }: { species: PetSpecies; name: string; news: string | null }) {
-  const heart = useRef(new Animated.Value(0)).current;
-  const pat = () => {
-    announce(`${josa(name, '가', '이')} 좋아해요`);
-    heart.setValue(1);
-    Animated.timing(heart, { toValue: 0, duration: heartMs, useNativeDriver: true }).start();
+function StepMission({ steps }: { steps: number }) {
+  const { claimed, claim } = useStepReward();
+  const now = Math.min(steps, stepGoal);
+  const onClaim = () => {
+    if (claim.isPending) return;
+    claim.mutate(undefined, {
+      onSuccess: () => showToast(`먹이 ${stepFood}개를 받았어요`),
+      onError: () => showToast('먹이를 받지 못했어요. 잠시 뒤 다시 해 주세요'),
+    });
   };
+  const trailing: ReactNode = claimed ? (
+    <Text weight="bold" color="sub">
+      받았어요
+    </Text>
+  ) : steps >= stepGoal ? (
+    <SmallPrimaryButton label="받기" height={34} paddingHorizontal={space.s12} onPress={onClaim} testID="claim-steps" />
+  ) : (
+    <Text size="subtitle" weight="heavy" color="primary">{`먹이 +${stepFood}`}</Text>
+  );
   return (
-    <View style={{ height: roomHeight }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none">
-        <RoomScene />
-      </View>
-      {news ? (
-        <View style={{ alignItems: 'center', paddingTop: space.s16, paddingHorizontal: space.s20 }}>
-          <View accessible accessibilityLabel={`${name}의 오늘 소식: ${news}`} style={{ paddingHorizontal: space.s14, paddingVertical: space.s10, backgroundColor: colors.surface, borderRadius: radius.bubble }}>
-            <Text size="label" weight="semibold" leading="normal" align="center" keepAll testID="pet-news">
-              {news}
-            </Text>
-          </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+      <View style={{ flex: 1, marginRight: space.s14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: space.s10 }}>
+          <Text size="bodyLarge" weight="bold" keepAll style={{ flex: 1 }}>{`걸음 ${formatNumber(stepGoal)}보 걷기`}</Text>
+          <Text size="caption" weight="bold" color="sub" style={{ marginLeft: space.s8 }}>{`${formatNumber(now)}/${formatNumber(stepGoal)}`}</Text>
         </View>
-      ) : null}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: space.s24, alignItems: 'center' }} pointerEvents="box-none">
-        <Tap onPress={pat} accessibilityLabel={`${name} 쓰다듬기`}>
-          <PetArt species={species} size={petArtSize} />
-        </Tap>
-        <Animated.View
-          pointerEvents="none"
-          style={{ position: 'absolute', top: -10, opacity: heart, transform: [{ translateY: heart.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] }}
-        >
-          <Icon name="heart" size="xxl" color="affection" filled />
-        </Animated.View>
+        <ProgressBar value={now / stepGoal} height={6} />
       </View>
+      <View style={{ minWidth: 64, minHeight: size.iconButton, alignItems: 'flex-end', justifyContent: 'center' }}>{trailing}</View>
     </View>
+  );
+}
+
+const decor: readonly { emoji: EmojiName; name: string; tile: ColorName; price: string; owned?: boolean }[] = [
+  { emoji: 'billed-cap', name: '오리 모자', tile: 'primaryTint', price: '300P' },
+  { emoji: 'scarf', name: '체크 스카프', tile: 'tileBlue', price: '보유 중', owned: true },
+  { emoji: 'teddy-bear', name: '곰돌이 인형', tile: 'tileLilac', price: '800P' },
+];
+
+/** 꾸미기 예시 (서버에 아직 없다) */
+function DecorList() {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: space.s16, gap: space.s12 }}>
+      {decor.map((d) => (
+        <Tap key={d.name} onPress={showComingSoon} accessibilityLabel={`${d.name}, ${d.price}`} style={{ width: 120 }}>
+          <EmojiTile name={d.emoji} color={d.tile} tileSize={120} emojiSize={72} tileRadius={radius.card} />
+          <Text weight="semibold" style={{ marginTop: space.s8 }}>
+            {d.name}
+          </Text>
+          <Text size={d.owned ? 'label' : 'bodyLarge'} weight={d.owned ? 'bold' : 'heavy'} color={d.owned ? 'sub' : 'ink'}>
+            {d.price}
+          </Text>
+        </Tap>
+      ))}
+    </ScrollView>
   );
 }

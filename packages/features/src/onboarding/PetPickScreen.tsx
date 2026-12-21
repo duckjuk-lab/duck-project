@@ -17,7 +17,7 @@ export function PetPickScreen() {
     <FlowScaffold header={<StepHeader step={2} />} bottom={<PrimaryCta label="다음" testID="pet-pick-next" onPress={() => nav.push(routes.firstFeed)} />}>
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s32 }}>
         <OnboardingTitle title={'덕분에에서 함께 키울\n친구를 골라주세요'} description={`매일 오면 ${daysToGrow}일쯤 다 자라요`} />
-        <View style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s32 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, marginTop: space.s32 }}>
           {petSpecies.map((s) => {
             const on = s.id === species;
             return (
@@ -30,12 +30,12 @@ export function PetPickScreen() {
                   style={[{ borderRadius: radius.card, paddingTop: space.s18, paddingBottom: space.s14, alignItems: 'center' }, selectedStyle(on)]}
                 >
                   <PetArt species={s.id} variant="face" size={faceArtSize} />
-                  <Text size="body" weight="bold" style={{ marginTop: space.s6 }}>
+                  <Text size="bodyLarge" weight="heavy" style={{ marginTop: space.s6 }}>
                     {s.label}
                   </Text>
                 </Tap>
                 {on ? (
-                  <View style={{ position: 'absolute', right: space.s10, top: -8 }} pointerEvents="none">
+                  <View style={{ position: 'absolute', right: space.s12, top: space.s12 }} pointerEvents="none">
                     <CheckBadge />
                   </View>
                 ) : null}

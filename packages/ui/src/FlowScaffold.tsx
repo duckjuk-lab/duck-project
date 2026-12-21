@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { Tap } from './Tap';
 import { Text } from './Text';
-import { colors, radius, size, space } from './tokens';
+import { colors, radius, size, space, type ColorName } from './tokens';
 
 export type FlowLeading = 'back' | 'close' | 'none';
 
@@ -37,7 +37,7 @@ export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }
         </View>
       ) : null}
       {title ? (
-        <Text size="subtitle" weight="bold" compact accessibilityRole="header">
+        <Text size="title5" weight="heavy" compact accessibilityRole="header">
           {title}
         </Text>
       ) : null}
@@ -55,6 +55,10 @@ export interface FlowScaffoldProps {
   header?: ReactNode;
   /** 화면 아래 고정 버튼 영역 */
   bottom?: ReactNode;
+  /** 본문이 짧아도 화면을 채운다 (가운데 정렬·Spacer 자리) */
+  fill?: boolean;
+  backgroundColor?: ColorName;
+  testID?: string;
 }
 
 /**
@@ -62,11 +66,11 @@ export interface FlowScaffoldProps {
  * 위: 뒤로/닫기 + 제목, 가운데: 스크롤 본문, 아래: 고정 버튼 영역.
  * 토스 미니앱은 위쪽 내비게이션 바를 토스가 그리므로 아래쪽 안전 영역만 띄운다.
  */
-export function FlowScaffold({ children, title, leading = 'back', onLeading, header, bottom }: FlowScaffoldProps) {
+export function FlowScaffold({ children, title, leading = 'back', onLeading, header, bottom, fill, backgroundColor = 'surface', testID }: FlowScaffoldProps) {
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.surface }}>
+    <SafeAreaView testID={testID} edges={['bottom']} style={{ flex: 1, backgroundColor: colors[backgroundColor] }}>
       {header ?? <FlowHeader title={title} leading={leading} onLeading={onLeading} />}
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={fill ? { flexGrow: 1 } : undefined} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
       {bottom ? <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s16 }}>{bottom}</View> : null}

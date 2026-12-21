@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Tap } from './Tap';
 import { Text } from './Text';
-import { colors, radius, size, space, type FontSize } from './tokens';
+import { colors, radius, size, space, type ColorName, type FontSize, type Weight } from './tokens';
 
 export interface PrimaryCtaProps {
   label: string;
@@ -17,7 +17,7 @@ export interface PrimaryCtaProps {
 }
 
 /** 화면 아래 고정 주 버튼 (한 화면에 하나) */
-export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize = inCard ? 'body' : 'subtitle', accessibilityLabel = label, testID }: PrimaryCtaProps) {
+export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize = inCard ? 'bodyLarge' : 'title4', accessibilityLabel = label, testID }: PrimaryCtaProps) {
   const enabled = !!onPress;
   return (
     <Tap
@@ -35,11 +35,11 @@ export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize =
         justifyContent: 'center',
       }}
     >
-      <Text size={fontSize} weight="bold" color={enabled ? 'onPrimary' : 'sub'} align="center" keepAll>
+      <Text size={fontSize} weight="heavy" color={enabled ? 'onPrimary' : 'sub'} align="center" keepAll>
         {label}
       </Text>
       {caption ? (
-        <Text size="caption" weight="bold" color="onPrimarySub">
+        <Text size="caption2" weight="bold" color={enabled ? 'onPrimarySub' : 'sub'}>
           {caption}
         </Text>
       ) : null}
@@ -51,7 +51,7 @@ export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize =
 export function SubtleButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Tap onPress={onPress} accessibilityLabel={label} style={{ minHeight: size.buttonMd, borderRadius: radius.buttonSm, alignItems: 'center', justifyContent: 'center' }}>
-      <Text size="body" weight="bold" color="sub">
+      <Text size="bodyLarge" weight="bold" color="sub">
         {label}
       </Text>
     </Tap>
@@ -64,28 +64,54 @@ export function GrayWideButton({ label, onPress, accessibilityLabel }: { label: 
     <Tap
       onPress={onPress}
       accessibilityLabel={accessibilityLabel ?? label}
-      style={{ minHeight: size.buttonMd, paddingVertical: space.s8, borderRadius: radius.button, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
+      style={{ minHeight: size.buttonHeight, paddingVertical: space.s8, borderRadius: radius.cta, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Text weight="semibold">
+      <Text size="subtitle" weight="bold">
         {label}
       </Text>
     </Tap>
   );
 }
 
-/** 작은 주 버튼 (출석하기, 받기, 교환하기). muted: 지금 못 하는 일 */
-export function SmallPrimaryButton({ label, onPress, muted, height = 36, accessibilityLabel = label, testID }: { label: string; onPress: () => void; muted?: boolean; height?: number; accessibilityLabel?: string; testID?: string }) {
+export interface SmallPrimaryButtonProps {
+  label: string;
+  onPress?: (() => void) | null;
+  /** 지금 못 하는 일 (누르면 왜 못 하는지 알려 준다) */
+  muted?: boolean;
+  height?: number;
+  borderRadius?: number;
+  fontSize?: FontSize;
+  paddingHorizontal?: number;
+  accessibilityLabel?: string;
+  testID?: string;
+}
+
+/** 작은 주 버튼 (출석하기, 받기, 교환하기) */
+export function SmallPrimaryButton({ label, onPress, muted, height = 36, borderRadius = radius.chip, fontSize = 'label', paddingHorizontal = space.s14, accessibilityLabel = label, testID }: SmallPrimaryButtonProps) {
+  const off = muted || !onPress;
   return (
     <Tap
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      // 보이는 높이는 36 이지만 누르는 영역은 48
-      hitSlop={(size.iconButton - height) / 2}
-      style={{ minHeight: height, paddingVertical: space.s6, borderRadius: radius.chip, backgroundColor: muted ? colors.bg : colors.primary, paddingHorizontal: space.s14, justifyContent: 'center' }}
+      // 보이는 높이는 36 이지만 자리와 누르는 영역은 48
+      style={{ minHeight: size.iconButton, justifyContent: 'center' }}
     >
-      {/* 흰 글자가 밝은 브랜드색에서도 '큰 글자'로 판정되도록 굵게 */}
-      <Text size="label" weight="bold" color={muted ? 'sub' : 'onPrimary'}>
+      <View style={{ minHeight: height, paddingVertical: space.s4, borderRadius, backgroundColor: off ? colors.bg : colors.primary, paddingHorizontal, alignItems: 'center', justifyContent: 'center' }}>
+        {/* 흰 글자가 밝은 브랜드색에서도 '큰 글자'로 판정되도록 굵게 */}
+        <Text size={fontSize} weight="bold" color={off ? 'sub' : 'onPrimary'}>
+          {label}
+        </Text>
+      </View>
+    </Tap>
+  );
+}
+
+/** 밑줄 있는 글자 버튼 (나중에 할게요, 확률 보기). 보이는 글자는 작아도 세로 48 을 차지한다 */
+export function TextLink({ label, onPress, size: textSize = 'label', color = 'sub', weight, accessibilityLabel = label, testID }: { label: string; onPress: () => void; accessibilityLabel?: string; size?: FontSize; color?: ColorName; weight?: Weight; testID?: string }) {
+  return (
+    <Tap onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID} style={{ minHeight: size.iconButton, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
+      <Text size={textSize} color={color} weight={weight} style={{ textDecorationLine: 'underline' }}>
         {label}
       </Text>
     </Tap>

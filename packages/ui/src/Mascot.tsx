@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Art } from './Art';
+import { Emoji } from './Emoji';
 import { Text } from './Text';
 import { colors, radius, size, space } from './tokens';
 
@@ -9,7 +9,7 @@ const avatarArtSize = 28;
 export function MascotAvatar() {
   return (
     <View style={{ width: size.avatar, height: size.avatar, borderRadius: radius.pill, backgroundColor: colors.mascotTint, alignItems: 'center', justifyContent: 'center' }}>
-      <Art name="deogi" size={avatarArtSize} label="더기" />
+      <Emoji name="baby-chick" size={avatarArtSize} label="더기" />
     </View>
   );
 }
@@ -17,7 +17,7 @@ export function MascotAvatar() {
 /** 더기 + 말풍선 */
 export function MascotBubble({ message, bubbleColor = 'surface' }: { message: string; bubbleColor?: 'surface' | 'bg' }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, flexGrow: 1 }}>
       <MascotAvatar />
       <View
         style={{

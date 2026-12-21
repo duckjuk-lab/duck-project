@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allAgreed,
   agreeAgeByBirthYear,
   birthYearChoices,
   formatNumber,
@@ -9,9 +8,7 @@ import {
   koreanDays,
   maybeMinor,
   requiredAgreed,
-  termsItems,
-  termsStep,
-  toggleAllTerms,
+  toggleAllRequired,
   toggleTerm,
   tooYoungToJoin,
   type TermsItem,
@@ -57,36 +54,23 @@ describe('나이', () => {
 describe('약관', () => {
   const now = new Date(2026, 11, 18);
 
-  it('만 14세 확인은 출생연도로만 채운다', () => {
-    let agreed: Set<TermsItem> = toggleAllTerms(new Set());
-    expect(requiredAgreed(agreed)).toBe(false);
-    expect(toggleTerm(agreed, 'age').has('age')).toBe(false);
-    agreed = agreeAgeByBirthYear(agreed, 2000, now);
-    expect(requiredAgreed(agreed)).toBe(true);
-    expect(agreeAgeByBirthYear(agreed, 2012, now).has('age')).toBe(false);
+  it('필수 항목 모두 동의는 필수만 켜고 끈다. 고른 선택 항목은 그대로 둔다', () => {
+    const on = toggleAllRequired(new Set<TermsItem>(['benefitPush']));
+    expect(requiredAgreed(on)).toBe(true);
+    expect(on.has('adPersonalization')).toBe(false);
+    expect([...toggleAllRequired(on)]).toEqual(['benefitPush']);
   });
 
-  it('모두 동의는 선택까지 켜고, 다시 누르면 출생연도 확인만 남긴다', () => {
-    const on = agreeAgeByBirthYear(toggleAllTerms(new Set()), 2000, now);
-    expect(on.size).toBe(termsItems.length);
-    expect(allAgreed(on)).toBe(true);
-    expect([...toggleAllTerms(on)]).toEqual(['age']);
+  it('필수 하나를 끄면 다음으로 갈 수 없고, 다시 누르면 채운다', () => {
+    const some = toggleTerm(toggleAllRequired(new Set()), 'privacy');
+    expect(requiredAgreed(some)).toBe(false);
+    expect(requiredAgreed(toggleAllRequired(some))).toBe(true);
   });
 
-  it('남은 일을 필수 동의 → 출생연도 → 나이 확인 순서로 알려 준다', () => {
-    const terms = toggleAllTerms(new Set());
-    expect(termsStep(new Set(), null)).toBe('terms');
-    expect(termsStep(new Set<TermsItem>(['adPersonalization', 'benefitPush']), 2000)).toBe('terms');
-    expect(termsStep(terms, null)).toBe('birthYear');
-    expect(termsStep(agreeAgeByBirthYear(terms, 2012, now), 2012)).toBe('tooYoung');
-    expect(termsStep(agreeAgeByBirthYear(terms, 2000, now), 2000)).toBe('ready');
-  });
-
-  it('선택 하나를 끄면 모두 동의가 풀리지만 다음으로는 갈 수 있다. 다시 누르면 나머지를 채운다', () => {
-    const some = toggleTerm(agreeAgeByBirthYear(toggleAllTerms(new Set()), 2000, now), 'benefitPush');
-    expect(allAgreed(some)).toBe(false);
-    expect(requiredAgreed(some)).toBe(true);
-    expect(allAgreed(toggleAllTerms(some))).toBe(true);
+  it('출생연도가 만 14세가 안 되면 나이 확인이 풀린다', () => {
+    const on = toggleAllRequired(new Set());
+    expect(requiredAgreed(agreeAgeByBirthYear(on, 2000, now))).toBe(true);
+    expect(requiredAgreed(agreeAgeByBirthYear(on, 2013, now))).toBe(false);
   });
 });
 

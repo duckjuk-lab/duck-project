@@ -49,9 +49,8 @@ describe('혜택', () => {
     const api = member();
     await api.ads.claim({ channel: 'toss', placement: 'home_mission', requestId: 'a' });
     const { moves } = renderApp(<BenefitScreen />, { api });
-    await screen.findByLabelText('광고 보고 먹이 10개, 오늘 10번 중 1번 봤어요');
-    await waitFor(() => expect(screen.getByLabelText('출석하기')).toBeEnabled());
-    fireEvent.press(screen.getByLabelText('출석하기'));
+    await screen.findByText('오늘 10번 중 1번 봤어요');
+    fireEvent.press(screen.getByTestId('attendance-card'));
     await waitFor(() => expect(moves).toEqual(['push /attendance']));
   });
 });
@@ -62,8 +61,8 @@ describe('포인트 내역', () => {
     await api.attendance.checkIn();
     renderApp(<PointsScreen />, { api });
     await screen.findByText('12월 18일 오늘');
-    expect(screen.getByTestId('points-balance')).toHaveTextContent('1P');
-    expect(screen.getByLabelText(/^출석, 1P 적립, 오후 12:00/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('points-balance')).toHaveTextContent('1P'));
+    expect(screen.getByLabelText(/^출석, 1P 적립, 12:00/)).toBeTruthy();
     fireEvent.press(screen.getByLabelText('사용'));
     await screen.findByText('아직 쓴 포인트가 없어요');
   });
@@ -79,7 +78,7 @@ describe('곧 사라질 포인트', () => {
     });
     renderApp(<PointsScreen />, { api });
     await screen.findByTestId('points-expiring');
-    expect(screen.getByText(/^320P가 \d+월 \d+일부터 사라져요$/)).toBeTruthy();
+    expect(screen.getByText(/^320P가 \d+월 \d+일에 사라져요$/)).toBeTruthy();
   });
 
   it('없으면 알리지 않는다', async () => {
@@ -94,11 +93,11 @@ describe('곧 사라질 포인트', () => {
 describe('알림함', () => {
   it('알림을 누르면 적힌 화면으로 가고, 탭으로 거른다', async () => {
     const { moves } = renderApp(<InboxScreen />, { api: member() });
-    fireEvent.press(await screen.findByText('콩떡이가 배고파요'));
+    fireEvent.press(await screen.findByText('콩떡이 배고파해요'));
     expect(moves).toEqual(['push /pet']);
     fireEvent.press(screen.getByLabelText('공지'));
-    expect(screen.queryByText('콩떡이가 배고파요')).toBeNull();
-    expect(screen.getByText('덕분에를 시작했어요')).toBeTruthy();
+    expect(screen.queryByText('콩떡이 배고파해요')).toBeNull();
+    expect(screen.getByText('광고 보너스 확률표를 공개해요')).toBeTruthy();
   });
 });
 
@@ -128,16 +127,15 @@ describe('뒤로 버튼', () => {
 });
 
 describe('MY·설정', () => {
-  it('MY 는 포인트와 함께한 날을 보여 주고 설정으로 간다', async () => {
+  it('MY 는 포인트와 키우는 펫을 보여 주고 설정으로 간다', async () => {
     const api = member();
     await api.pet.choose('cat');
     await api.attendance.checkIn();
     const { moves } = renderApp(<MyScreen />, { api });
-    await screen.findByText('인절미와 함께한 지 1일');
-    await screen.findByText('지금까지 모은 포인트 1P');
-    expect(screen.getByText('고양이 1단계 · 토스로 시작했어요')).toBeTruthy();
+    await screen.findByLabelText('인절미, 덕분에에서 키우는 고양이, 1단계');
+    await waitFor(() => expect(screen.getByTestId('my-points')).toHaveTextContent('1P'));
     fireEvent.press(screen.getByLabelText('설정'));
-    fireEvent.press(screen.getByTestId('my-support'));
+    fireEvent.press(screen.getByLabelText('고객센터'));
     expect(moves).toEqual(['push /settings', 'push /support']);
   });
 
@@ -161,7 +159,7 @@ describe('MY·설정', () => {
     expect(screen.queryByText('Apps in Toss Framework')).toBeNull();
   });
 
-  it('단독 앱은 알림 설정이 있고, 끌 수 없는 알림은 항상 켜짐이다', async () => {
+  it('단독 앱은 알림 설정이 있고, 누르면 그 화면으로 간다', async () => {
     const platform = createMockPlatform({ channel: 'app' });
     const { moves } = renderApp(<SettingsScreen />, { api: member(), platform });
     fireEvent.press(await screen.findByTestId('settings-notifications'));
@@ -171,8 +169,7 @@ describe('MY·설정', () => {
   it('알림을 끄면 기기에 남는다', async () => {
     const platform = createMockPlatform({ channel: 'app' });
     renderApp(<NotificationSettingsScreen />, { platform });
-    expect((await screen.findAllByText('항상 켜짐')).length).toBe(3);
-    fireEvent(await screen.findByTestId('push-mealBreakfast'), 'valueChange', false);
+    fireEvent.press(await screen.findByTestId('push-mealBreakfast'));
     await waitFor(async () => expect(JSON.parse((await platform.storage.getItem('pushPrefs')) ?? '[]')).not.toContain('mealBreakfast'));
     expect(JSON.parse((await platform.storage.getItem('pushPrefs')) ?? '[]')).toContain('giftArrived');
   });
@@ -193,19 +190,17 @@ describe('MY·설정', () => {
 });
 
 describe('공지·고객센터', () => {
-  it('공지는 종류로 거르고 눌러서 펼친다', async () => {
+  it('공지는 눌러서 펼친다', async () => {
     renderApp(<NoticesScreen />, { api: member() });
-    fireEvent.press(await screen.findByLabelText(/^오늘의 퀴즈가 열렸어요, /));
-    expect(screen.getByText('하루 한 문제, 맞히면 1P와 먹이 5개를 받아요.')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('이벤트'));
-    await screen.findByText('아직 이벤트 공지가 없어요');
+    fireEvent.press(await screen.findByLabelText(/^덕분에를 시작했어요, /));
+    expect(screen.getByText(/^매일 출석하고 펫을 키우면서/)).toBeTruthy();
   });
 
   it('미니앱에서는 교환·충전소 질문을 숨긴다', async () => {
     renderApp(<SupportScreen />, { api: member() });
-    await screen.findByLabelText(/^펫을 다 키우면 어떻게 돼요\?, /);
-    await waitFor(() => expect(screen.queryByLabelText('기프티콘은 언제 와요?')).toBeNull());
-    expect(screen.queryByLabelText('충전소 미션을 했는데 포인트가 안 들어와요')).toBeNull();
+    await screen.findByText('펫이 다 자라면 무엇을 받나요?');
+    await waitFor(() => expect(screen.queryByText('기프티콘은 언제 오나요?')).toBeNull());
+    expect(screen.queryByText('충전소 미션을 했는데 포인트가 안 와요')).toBeNull();
   });
 
   it('카카오톡 채널은 단독 앱에만 보인다', async () => {
@@ -224,10 +219,10 @@ describe('공지·고객센터', () => {
     renderApp(<InquiryScreen />, { api: member() });
     fireEvent.changeText(screen.getByTestId('inquiry-body'), '짧아');
     fireEvent.press(screen.getByTestId('inquiry-send'));
-    expect(screen.queryByText('문의를 보냈어요')).toBeNull();
+    expect(screen.queryByText(/^문의를 보냈어요/)).toBeNull();
     fireEvent.press(screen.getByLabelText('계정'));
     fireEvent.changeText(screen.getByTestId('inquiry-body'), '탈퇴 전에 포인트를 어떻게 쓰나요?');
     fireEvent.press(screen.getByTestId('inquiry-send'));
-    await screen.findByText('문의를 보냈어요');
+    await screen.findByText(/^문의를 보냈어요/);
   });
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Art } from './Art';
+import { Emoji } from './Emoji';
 import { Text } from './Text';
 import { colors, radius } from './tokens';
 
@@ -38,10 +38,10 @@ export function AttendanceStamp({ state, label, size = 40 }: { state: StampState
         borderRadius: radius.pill,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: state === 'done' ? colors.primaryTint : state === 'gift' ? colors.tileYellow : colors.bg,
+        backgroundColor: state === 'done' ? colors.primaryTint : state === 'gift' ? colors.primary : colors.bg,
       }}
     >
-      {state === 'done' ? <DuckFootStamp size={size * 0.55} /> : state === 'gift' ? <Art name="gift" size={size * 0.62} /> : (
+      {state === 'done' ? <DuckFootStamp size={size * 0.68} /> : state === 'gift' ? <Emoji name="wrapped-gift" size={size * 0.64} /> : (
         <Text size="caption" weight="bold" color="sub" compact>
           {label}
         </Text>

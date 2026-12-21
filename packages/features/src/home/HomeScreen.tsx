@@ -1,153 +1,470 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { adDailyLimit, adFood, formatNumber, hungerAt, hungerLabels, mealStatusLabel, mealsFedToday, quizDone, speciesInfo } from '@dukbune/core';
-import { usePlatform } from '@dukbune/platform';
-import { Art, Card, colors, HeaderIconButton, Icon, MascotAvatar, MissionRow, radius, space, Tap, Text } from '@dukbune/ui';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { adDailyLimit, adFood, daysToAttendanceGift, formatNumber, hungerAt, hungerLabels, mealBadge, mealsFedToday, nextAttendanceDay, quizDone, rouletteAdSpinLimit, speciesInfo, type PetSpecies } from '@dukbune/core';
+import { FitBox,
+  Bounce,
+  CountUp,
+  DividedRow,
+  Emoji,
+  EmojiTile,
+  GrayWideButton,
+  Icon,
+  MascotBubble,
+  PetArt,
+  ProgressBar,
+  RingProgress,
+  SmallPrimaryButton,
+  Tap,
+  Text,
+  TitleSub,
+  colors,
+  radius,
+  size,
+  space,
+  useFlash,
+  type ColorName,
+  type EmojiName,
+} from '@dukbune/ui';
+import type { ReactNode } from 'react';
 import { useClock } from '../app/api';
-import { loadOf, LoadView } from '../app/load';
+import { LoadView, loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
-import { useTabs } from '../app/tabs';
 import { useQuiz } from '../app/quiz';
-import { adErrorMessage, adMissMessage, snackAdPlacement as homePlacement, useAdAvailable, useAdUsed, useAttendance, usePet, useWallet, useWatchAd } from '../app/server';
+import { useAttendance, usePet, useWallet } from '../app/server';
+import { stepFood, stepGoal, useTodaySteps } from '../app/steps';
+import { useGoTab } from '../app/tabs';
+import { useToday } from '../app/today';
+import { OfferDetailSheet } from '../benefit/OfferSheets';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
-import { usePetNews, useToday } from '../app/today';
-import { PetHero } from './PetHero';
-import { TodayCard } from './TodayCard';
+import { PetNews } from '../pet/PetNews';
+import { useFeedPet } from '../pet/useFeedPet';
+import { useSnackAd } from '../rewards/useSnackAd';
+import { popularGifticons, productById, type Product } from '../sample/catalog';
+import { offerToCover, sampleOffers, topOfferPoints } from '../sample/offers';
+import { useSample } from '../sample/store';
+import { useOpenProduct } from '../sample/useOpenProduct';
 import { mascotBubble } from './bubble';
-import { useFeedBatch } from './useFeedBatch';
+import { TodayTasksCard } from './TodayTasks';
 
-const coinArtSize = 32;
+/** 펫·포인트 카드 줄 높이 (글자를 크게 하면 함께 늘어난다) */
+const petRowHeight = 250;
+/** 펫 카드가 이 폭보다 좁으면 펫 그림을 줄인다 */
+const petTileNarrowWidth = 170;
 
-/**
- * 홈: 더기 안내 한 줄 → 펫(주인공) → 포인트 한 줄 → 오늘 할 일 → 더기 간식.
- * 채운 주황 버튼은 먹이 주기 하나만 둔다. 출석·퀴즈는 오늘 할 일에서만 보여 준다.
- * 아직 안 옮긴 것: 룰렛, 목표 상품·인기 기프티콘(교환 플래그 뒤).
- */
+/** 상품 이름 끝의 크기 표시(T)를 뗀다 */
+const plainName = (p: Product) => p.name.replace(/ T$/, '');
+
+/** 홈. Flutter: home/presentation/home_screen.dart */
 export function HomeScreen() {
-  const clock = useClock();
-  const { capabilities } = usePlatform();
   const attendance = useAttendance();
   const wallet = useWallet();
   const pet = usePet();
+  const load = loadOf(attendance, wallet, pet);
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView testID="home" style={{ flex: 1, backgroundColor: colors.surface }} contentContainerStyle={{ flexGrow: 1 }}>
+        {load.state === 'ready' ? (
+          <>
+            <TopArea />
+            <View style={{ height: space.s32 }} />
+            <PopularGifticons />
+            <View style={{ height: space.s40 }} />
+          </>
+        ) : (
+          <LoadView load={load} />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function TopArea() {
   const nav = useNavigator();
-  const tabs = useTabs();
-  const attendFlow = useAttendanceFlow();
+  const goTab = useGoTab();
+  const attendance = useAttendance();
+  const wallet = useWallet();
   const quiz = useQuiz('daily');
-  const quizFinished = quizDone(quiz.state);
-  const watchAd = useWatchAd(homePlacement);
-  const adsWatched = useAdUsed(homePlacement);
-  const adsAvailable = useAdAvailable(homePlacement);
-  const food = wallet.data?.food ?? 0;
-  const [notice, setNotice] = useState<string | null>(null);
-  const feeder = useFeedBatch(food, () => setNotice('먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요'));
   const today = useToday();
-  const petNews = usePetNews(today);
+  const ad = useSnackAd();
+  const attend = useAttendanceFlow();
+  const feeding = useFeedPet({ onAttend: attend.start });
+  const goalId = useSample((s) => s.goalProductId);
+  const joined = useSample((s) => s.participations);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const left = goalId ? productById(goalId).price - (wallet.data?.points ?? 0) : 0;
+  const goalOffer = left > 0 ? offerToCover(sampleOffers, joined, left) : null;
 
-  const attend = attendFlow.start;
-  const showAd = () =>
-    watchAd.mutate(undefined, {
-      onSuccess: (r) => setNotice(r.kind === 'rewarded' ? `먹이 ${r.food}개를 받았어요` : adMissMessage(r.reason)),
-      onError: (e) => setNotice(adErrorMessage(e)),
-    });
-  const feed = () => {
-    if (!feeder.feedOnce()) setNotice(adsAvailable ? `먹이가 없어요. 광고 하나 보면 먹이 ${adFood}개가 생겨요` : '먹이가 없어요. 출석하고 퀴즈를 맞히면 생겨요');
-  };
-
-  const bubble = mascotBubble({ attendedToday: attendance.state.attendedToday, adsWatched, adCap: adDailyLimit, quizDone: quizFinished, adsAvailable });
-  const onBubble = { attend, watchAd: showAd, quiz: () => nav.push(routes.quiz), feed }[bubble.action];
-
-  const now = clock();
-  const info = speciesInfo((pet.data?.species as 'dog' | 'cat' | 'duck' | undefined) ?? 'dog');
-  const lastFedAt = feeder.pending > 0 ? now : (pet.data?.lastFedAt ?? null);
-  const adDone = adsWatched >= adDailyLimit;
-  const openPet = () => (tabs ? tabs.select('pet') : nav.push(routes.pet));
-  const points = formatNumber(wallet.data?.points ?? 0);
-  const pointsToday = wallet.data?.pointsToday ?? 0;
-
-  const load = loadOf(pet, wallet, attendance);
-  if (load.state !== 'ready') return <LoadView load={load} />;
+  const bubble = mascotBubble({
+    attendedToday: attendance.state.attendedToday,
+    adsWatched: ad.watched,
+    adCap: adDailyLimit,
+    quizDone: quizDone(quiz.state),
+    adsAvailable: ad.available,
+    goalOffer: goalOffer?.shortName,
+    adWaitMs: ad.waitMs(),
+    tasksLeft: today.tasks.length - today.done,
+    todayBoxOpened: today.todayBoxOpened,
+  });
+  const onBubble = {
+    attend: attend.start,
+    watchAd: ad.watch,
+    quiz: () => nav.push(routes.quiz),
+    feed: () => goTab('pet'),
+    today: () => goTab('pet'),
+    goalOffer: () => setOfferOpen(true),
+  }[bubble.action];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ paddingHorizontal: space.s16, paddingTop: space.s12, paddingBottom: space.s24, gap: space.s12 }} testID="home">
+    <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s18, paddingBottom: space.s24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Tap onPress={onBubble} accessibilityLabel={bubble.message} style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <MascotAvatar />
-            <Text size="label" weight="semibold" leading="normal" keepAll style={{ marginLeft: space.s10, flex: 1 }}>
-              {bubble.message}
-            </Text>
-          </View>
+        {/* 더기나 말풍선을 누르면 지금 할 일로 바로 간다 */}
+        <Tap onPress={onBubble} accessibilityLabel={`더기: ${bubble.message}`} testID="mascot-bubble" style={{ flex: 1, flexDirection: 'row' }}>
+          <MascotBubble message={bubble.message} />
         </Tap>
-        <HeaderIconButton icon="bell" label="알림함" onPress={() => nav.push(routes.inbox)} />
+        <Tap onPress={() => nav.push(routes.inbox)} accessibilityLabel="알림" testID="open-inbox" style={{ marginLeft: space.s10, width: size.iconButton, height: size.iconButton, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="bell" size="md" color="bell" filled />
+        </Tap>
       </View>
+      <View style={{ flexDirection: 'row', gap: space.s12, marginTop: space.s16, minHeight: petRowHeight }}>
+        <PetTile feeding={feeding} />
+        <PointTile />
+      </View>
+      {/* 펫이 먼저 거는 오늘의 한 줄 (누르면 펫 탭) */}
+      <Tap onPress={() => goTab('pet')} style={{ marginTop: space.s12, minHeight: size.iconButton, justifyContent: 'center' }} testID="pet-news">
+        <PetNews />
+      </Tap>
+      <View style={{ height: space.s12 }} />
+      <TodayTasksCard />
+      <View style={{ height: space.s12 }} />
+      <TodayFoodCard onAttend={attend.start} />
+      <View style={{ height: space.s16 }} />
+      <AdBanner />
+      {attend.sheet}
+      {feeding.sheet}
+      <OfferDetailSheet offer={offerOpen ? goalOffer : null} onClose={() => setOfferOpen(false)} />
+    </View>
+  );
+}
 
-      <PetHero
-        info={info}
-        mood={feeder.pending > 0 ? '냠냠!' : hungerLabels[hungerAt(lastFedAt, now)]}
-        mealStatus={mealStatusLabel(mealsFedToday(wallet.data?.feedTimesToday ?? [], now), now)}
-        news={petNews}
-        food={Math.max(0, food - feeder.pending)}
-        onOpen={openPet}
-        onFeed={feed}
-      />
-
-      {attendFlow.error ? (
-        <Text size="label" color="danger" announce="show">
-          {attendFlow.error}
+function PetTile({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
+  const goTab = useGoTab();
+  const clock = useClock();
+  const pet = usePet();
+  const wallet = useWallet();
+  const [width, setWidth] = useState(petTileNarrowWidth);
+  const now = clock();
+  const info = speciesInfo((pet.data?.species ?? 'dog') as PetSpecies);
+  const mood = hungerLabels[feeding.pending > 0 ? 'full' : hungerAt(pet.data?.lastFedAt ?? null, now)];
+  const shownMood = useFlash(feeding.totalFed, mood, '냠냠!');
+  const meals = mealsFedToday([...(wallet.data?.feedTimesToday ?? []), ...(feeding.pending > 0 ? [now] : [])], now);
+  // 밥 시간이 가까우면 밥 시간 배지, 아니면 먹이 수
+  const foodLine = feeding.food === 0 ? '먹이가 없어요' : `먹이 ${feeding.food}개 있어요`;
+  const line = mealBadge(meals, now) ?? foodLine;
+  const narrow = width < petTileNarrowWidth;
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.primary, overflow: 'hidden' }}>
+      <Tap onPress={() => goTab('pet')} testID="home-pet" accessibilityLabel={`${info.petName} 방으로, ${mood}, ${line}`} style={{ flex: 1, paddingHorizontal: space.s20, paddingTop: space.s22, paddingBottom: 130 }}>
+        <View style={{ position: 'absolute', right: -10, bottom: narrow ? 64 : 66 }}>
+          <Bounce trigger={feeding.totalFed}>
+            <PetArt species={info.id} variant="face" size={narrow ? 84 : 104} />
+          </Bounce>
+        </View>
+        <Text size="label" weight="bold" color="onPrimarySub">
+          {info.petName}
         </Text>
+        <Text size="headline1" weight="heavy" color="onPrimary" announce="change" style={{ marginTop: space.s2 }}>
+          {shownMood}
+        </Text>
+        <Text size="label" weight="semibold" color="onPrimarySub" keepAll style={{ marginTop: space.s4 }}>
+          {line}
+        </Text>
+      </Tap>
+      <View style={{ position: 'absolute', left: space.s16, right: space.s16, bottom: space.s18 }}>
+        <Tap onPress={feeding.feed} accessibilityLabel={`먹이 주기, ${foodLine}`} testID="feed" style={{ minHeight: size.buttonSm, borderRadius: radius.button, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <Text size="bodyLarge" weight="heavy" color="primaryStrong">
+            먹이 주기
+          </Text>
+        </Tap>
+      </View>
+    </View>
+  );
+}
+
+const giftEmojiSize = 30;
+
+// 안쪽 여백은 한 겹 안에 둔다 (flex 칸에 두면 여백만큼 펫 카드보다 넓어진다)
+function PointTile() {
+  const goTab = useGoTab();
+  const wallet = useWallet();
+  const attendance = useAttendance();
+  const goalId = useSample((s) => s.goalProductId);
+  const reachedId = useSample((s) => s.goalReachedId);
+  const points = wallet.data?.points ?? 0;
+  const days = daysToAttendanceGift(attendance.state);
+  const giftLine = days <= 0 ? '오늘 받을 수 있어요' : `${days}일 남았어요`;
+  return (
+    <View style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.surface }}>
+      <View style={{ flex: 1, padding: space.cardPad, justifyContent: 'space-between' }}>
+        <Tap onPress={() => goTab('my')} testID="home-points" accessibilityLabel={`내 포인트 ${formatNumber(points)}포인트, 오늘 ${wallet.data?.pointsToday ?? 0}포인트 받았어요`}>
+          <Text weight="bold" color="sub" numberOfLines={1}>
+            내 포인트
+          </Text>
+          <CountUp value={points}>
+            {(n) => (
+              <Text size="display2" weight="heavy" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: space.s4 }}>
+                {`${formatNumber(n)}P`}
+              </Text>
+            )}
+          </CountUp>
+          <Text size="label" weight="bold" color="successText" numberOfLines={1} style={{ marginTop: space.s4 }}>
+            {`오늘 +${formatNumber(wallet.data?.pointsToday ?? 0)}P`}
+          </Text>
+        </Tap>
+        {goalId ? (
+          <GoalBox product={productById(goalId)} points={points} />
+        ) : reachedId ? (
+          <NextGoalBox reached={productById(reachedId)} />
+        ) : (
+          <View accessible accessibilityLabel={`선물 상자까지 ${giftLine}`} style={{ padding: space.s10, borderRadius: radius.button, backgroundColor: colors.bg }}>
+            <PointLine emoji="wrapped-gift" title="선물 상자까지" sub={giftLine} />
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function PointLine({ emoji, title, sub, strong }: { emoji: EmojiName; title: string; sub: string; strong?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Emoji name={emoji} size={giftEmojiSize} />
+      <View style={{ flex: 1, marginLeft: space.s8 }}>
+        <FitBox>
+          <Text size="caption" weight="heavy">
+            {title}
+          </Text>
+          <Text size="caption" weight={strong ? 'bold' : 'regular'} color={strong ? 'primaryStrong' : 'sub'}>
+            {sub}
+          </Text>
+        </FitBox>
+      </View>
+    </View>
+  );
+}
+
+/** 목표 상품 진행. 누르면 그 상품 교환 화면 */
+function GoalBox({ product, points }: { product: Product; points: number }) {
+  const open = useOpenProduct();
+  const gate = useSample((s) => s.gate);
+  const left = product.price - points;
+  const [title, sub] =
+    left > 0 ? [`${plainName(product)}까지`, `${formatNumber(left)}P`] : gate.gate === 'needAds' ? ['포인트는 다 모였어요!', `광고 ${gate.adsNeeded}번만 더`] : ['지금 바꿀 수 있어요', plainName(product)];
+  return (
+    <Tap onPress={() => open(product.id)} accessibilityLabel={`목표 상품, ${title} ${sub}`} testID="goal-box" style={{ padding: space.s10, borderRadius: radius.button, backgroundColor: left > 0 ? colors.bg : colors.primaryTint }}>
+      <PointLine emoji={product.emoji} title={title} sub={sub} strong={left <= 0} />
+      {left > 0 ? (
+        <View style={{ marginTop: space.s6 }}>
+          <ProgressBar value={points / product.price} height={4} trackColor="line" />
+        </View>
       ) : null}
-      {notice ? (
-        <View style={{ padding: space.s14, backgroundColor: colors.ink, borderRadius: radius.tile }}>
-          <Text size="label" weight="semibold" color="onFill" announce="show" onPress={() => setNotice(null)}>
-            {notice}
+    </Tap>
+  );
+}
+
+/** 목표 상품을 교환한 뒤: 다음 목표 고르기 */
+function NextGoalBox({ reached }: { reached: Product }) {
+  const nav = useNavigator();
+  return (
+    <Tap onPress={() => nav.push(routes.products)} accessibilityLabel={`${plainName(reached)} 받았어요. 다음 목표를 골라 볼까요?`} style={{ padding: space.s10, borderRadius: radius.button, backgroundColor: colors.primaryTint }}>
+      <PointLine emoji={reached.emoji} title="목표 달성!" sub="다음 목표를 골라 볼까요?" strong />
+    </Tap>
+  );
+}
+
+/** 더기 간식 받기 카드: 출석·광고·퀴즈·걸음 */
+function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
+  const nav = useNavigator();
+  const goTab = useGoTab();
+  const { state } = useAttendance();
+  const ad = useSnackAd();
+  const quiz = useQuiz('daily');
+  const steps = useTodaySteps();
+  const freeUsed = useSample((s) => s.rouletteFreeUsed);
+  const adSpins = useSample((s) => s.rouletteAdSpins);
+  const joined = useSample((s) => s.participations);
+  const adDone = ad.reachedLimit;
+  const freeSpin = adDone && !freeUsed;
+  const solved = quizDone(quiz.state);
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.s20, paddingTop: space.s20, paddingBottom: space.s6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s8 }}>
+        <RingProgress value={ad.watched / adDailyLimit}>
+          <Icon name="bowl" color="primary" />
+        </RingProgress>
+        <View style={{ flex: 1, marginLeft: space.s16 }}>
+          <TitleSub
+            title={`더기 간식 받기 ${ad.watched}/${adDailyLimit}`}
+            sub={adDone ? '오늘 간식을 다 받았어요. 룰렛을 돌려 보세요' : ad.available ? `광고 1번에 먹이 ${adFood}개와 1~10P` : '출석하고 퀴즈를 맞히면 먹이가 생겨요'}
+            titleSize="title4"
+            titleWeight="heavy"
+            subSize="label"
+            gap={4}
+          />
+        </View>
+      </View>
+      <MissionRow
+        emoji="spiral-calendar"
+        tile="primaryTint"
+        title="출석체크"
+        sub={state.attendedToday ? `${state.streak}일째 출석했어요` : `${nextAttendanceDay(state)}일째 이어가기`}
+        button={state.attendedToday ? undefined : { label: '출석하기', onPress: onAttend, testID: 'attend' }}
+        onPress={state.attendedToday ? () => nav.push(routes.attendance) : onAttend}
+      />
+      {adDone ? (
+        <>
+          <MissionRow
+            emoji="wrapped-gift"
+            tile="tileSky"
+            title="오늘의 룰렛"
+            sub={freeSpin ? '무료 1회 남았어요' : adSpins < rouletteAdSpinLimit ? '광고 보고 한 번 더' : '내일 다시 돌릴 수 있어요'}
+            button={freeSpin ? { label: '돌리기', onPress: () => nav.push(routes.roulette) } : undefined}
+            onPress={() => nav.push(routes.roulette)}
+          />
+          {/* 광고 한도를 다 쓴 뒤 남은 의욕을 충전소로 */}
+          <MissionRow emoji="money-bag" tile="tileYellow" title="포인트 충전소" sub={`광고는 다 봤어요. 미션 하나에 최대 ${formatNumber(topOfferPoints(sampleOffers, joined))}P`} onPress={() => nav.push(routes.pointStation)} />
+        </>
+      ) : ad.available ? (
+        <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 1~10P`} onPress={ad.watch} testID="snack-ad" />
+      ) : null}
+      <MissionRow emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={solved ? '오늘 풀었어요' : '아직 안 풀었어요'} onPress={() => nav.push(routes.quiz)} showDivider={steps !== null} testID="open-quiz" />
+      {steps !== null ? (
+        <MissionRow emoji="person-walking" tile="tileMint" title="걸음 수" sub={`${formatNumber(stepGoal)}보면 먹이 ${stepFood}개 · 지금 ${formatNumber(steps)}걸음`} showDivider={false} onPress={() => goTab('pet')} />
+      ) : null}
+    </View>
+  );
+}
+
+interface MissionRowProps {
+  emoji: EmojiName;
+  tile: ColorName;
+  title: string;
+  sub: string;
+  onPress: () => void;
+  button?: { label: string; onPress: () => void; testID?: string };
+  showDivider?: boolean;
+  testID?: string;
+}
+
+/** 줄 끝 버튼은 줄을 누르는 영역 밖에 나란히 둔다 (버튼 안에 버튼을 넣지 않는다) */
+function MissionRow({ emoji, tile, title, sub, onPress, button, showDivider = true, testID }: MissionRowProps) {
+  const body: ReactNode = (
+    <>
+      <EmojiTile name={emoji} color={tile} tileSize={size.tileSm} emojiSize={28} />
+      <View style={{ flex: 1, marginLeft: space.s14 }}>
+        <TitleSub title={title} sub={sub} />
+      </View>
+    </>
+  );
+  if (button) {
+    return (
+      <DividedRow showDivider={showDivider}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Tap onPress={onPress} accessibilityLabel={`${title}, ${sub}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
+            {body}
+          </Tap>
+          <SmallPrimaryButton label={button.label} onPress={button.onPress} testID={button.testID} />
+        </View>
+      </DividedRow>
+    );
+  }
+  return (
+    <DividedRow onPress={onPress} showDivider={showDivider} accessibilityLabel={`${title}, ${sub}`}>
+      <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {body}
+        <Icon name="chevronRight" size="sm" color="chevron" />
+      </View>
+    </DividedRow>
+  );
+}
+
+const bannerHeight = 116;
+const bannerArtWidth = 120;
+/** 홈 배너에 보여 주는 포인트 충전소 광고 */
+const bannerOffer = sampleOffers[0]!;
+
+function AdBanner() {
+  const goTab = useGoTab();
+  const points = `${formatNumber(bannerOffer.points)}P`;
+  return (
+    <Tap onPress={() => goTab('benefit')} testID="home-banner" accessibilityLabel={`제휴 광고: ${bannerOffer.title}만 해도 ${points} 적립`} style={{ minHeight: bannerHeight, borderRadius: radius.cardLg, backgroundColor: colors.inverse, overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: bannerArtWidth, backgroundColor: colors.inverseRaised, alignItems: 'center', justifyContent: 'center' }}>
+        <Emoji name="shield" size={72} />
+      </View>
+      <View style={{ paddingLeft: space.s24, paddingTop: space.s22, paddingBottom: space.s16, paddingRight: 130 }}>
+        <Text size="title3" weight="heavy" color="onFill" leading="tight" numberOfLines={2} adjustsFontSizeToFit>
+          {`펫보험 견적만 받아도\n${points} 적립`}
+        </Text>
+        <Text size="caption" weight="semibold" color="onInverseSub" style={{ marginTop: space.s6 }}>
+          제휴 광고 자리
+        </Text>
+      </View>
+      <View style={{ position: 'absolute', right: space.s12, bottom: space.s12, height: 24, paddingHorizontal: space.s10, borderRadius: radius.pill, backgroundColor: colors.scrim, justifyContent: 'center' }}>
+        <Text size="caption2" weight="bold" color="onFill" compact>
+          1 / 3 +
+        </Text>
+      </View>
+    </Tap>
+  );
+}
+
+/** 인기 기프티콘 (가로로 넘기지 않고 한 묶음만) */
+function PopularGifticons() {
+  const nav = useNavigator();
+  const open = useOpenProduct();
+  const top = popularGifticons[0]!;
+  return (
+    <View style={{ paddingHorizontal: space.s16 }}>
+      <Text size="headline3" weight="heavy" leading="tight" accessibilityRole="header">
+        {'요즘 제일 많이\n바꾸는 기프티콘'}
+      </Text>
+      <Tap onPress={() => open(top.id)} accessibilityLabel={`이번 주 1위 ${top.name}, ${formatNumber(top.price)}포인트`} testID="popular-top" style={{ marginTop: space.s18, height: 200, borderRadius: radius.cardSm, backgroundColor: colors.primaryTint, overflow: 'hidden' }}>
+        <View style={{ position: 'absolute', right: space.s18, bottom: space.s14, transform: [{ rotate: '-12deg' }] }}>
+          <Emoji name="cup-with-straw" size={132} />
+        </View>
+        <View style={{ position: 'absolute', right: 120, bottom: space.s18 }}>
+          <Emoji name="hot-beverage" size={56} />
+        </View>
+        <View style={{ position: 'absolute', left: space.s20, top: space.s20, width: 150 }}>
+          <Text size="label" weight="semibold" color="primaryStrong">
+            이번 주 1위
+          </Text>
+          <Text size="title3" weight="heavy" leading="tight" keepAll style={{ marginTop: space.s4 }}>
+            {top.name.replace(/ T$/, '\u00A0T')}
+          </Text>
+          <Text size="bodyLarge" weight="heavy" color="primaryStrong" style={{ marginTop: space.s8 }}>
+            {`${formatNumber(top.price)}P`}
           </Text>
         </View>
-      ) : null}
-
-      <Tap
-        onPress={() => nav.push(routes.points)}
-        accessibilityLabel={`내 포인트 ${points}P${pointsToday > 0 ? `, 오늘 ${formatNumber(pointsToday)}P 받음` : ''}, 포인트 내역 보기`}
-        testID="home-points-card"
-        style={{ backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.cardPad, paddingVertical: space.s16 }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Art name="coin" size={coinArtSize} />
-          <View style={{ flex: 1, marginLeft: space.s12, marginRight: space.s4, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s8 }}>
-            <Text weight="semibold">내 포인트</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s8 }}>
-              {pointsToday > 0 ? (
-                <Text size="caption" weight="semibold" color="successText">
-                  {`오늘 +${formatNumber(pointsToday)}P`}
-                </Text>
-              ) : null}
-              <Text size="title" weight="bold" testID="home-points">
-                {`${points}P`}
+      </Tap>
+      {popularGifticons.map((p, i) => (
+        <DividedRow key={p.id} onPress={() => open(p.id)} showDivider={i < popularGifticons.length - 1} accessibilityLabel={`${p.name}, ${formatNumber(p.price)}포인트`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <EmojiTile name={p.emoji} color={p.tile} tileSize={size.listThumb} emojiSize={44} tileRadius={radius.button} />
+            <View style={{ flex: 1, marginLeft: space.s16, gap: space.s2 }}>
+              <Text size="label" color="sub">
+                {p.category}
               </Text>
+              <Text size="subtitle" weight="medium" keepAll>
+                {p.name}
+              </Text>
+              <Text size="title4" weight="heavy">{`${formatNumber(p.price)}P`}</Text>
             </View>
           </View>
-          <Icon name="chevronRight" size="sm" color="chevron" />
-        </View>
-      </Tap>
-
-      <TodayCard today={today} onNotice={setNotice} onAttend={attendFlow.ready ? attend : undefined} attending={attendFlow.pending} onMeal={openPet} onQuiz={() => nav.push(routes.quiz)} />
-
-      {adsAvailable || capabilities.steps ? (
-        <Card style={{ paddingVertical: space.s6 }}>
-          {adsAvailable ? (
-            <MissionRow
-              art="food"
-              tile="primaryTint"
-              title={`더기 간식 받기 ${adsWatched}/${adDailyLimit}`}
-              sub={watchAd.isPending ? '잠시만 기다려 주세요…' : adDone ? '오늘 간식을 다 받았어요. 내일 또 만나요' : `광고 1번 보면 먹이 ${adFood}개`}
-              onPress={adDone || watchAd.isPending ? undefined : showAd}
-              showDivider={capabilities.steps}
-              testID="home-watch-ad"
-            />
-          ) : null}
-          {capabilities.steps ? <MissionRow art="shoe" tile="tileMint" title="걸음 수" sub="걸음 수를 연결하면 먹이를 받아요" showDivider={false} /> : null}
-        </Card>
-      ) : null}
-      {attendFlow.sheet}
-    </ScrollView>
+        </DividedRow>
+      ))}
+      <View style={{ height: space.s8 }} />
+      <GrayWideButton label="더보기" accessibilityLabel="요즘 제일 많이 바꾸는 기프티콘 더보기" onPress={() => nav.push(routes.products)} />
+    </View>
   );
 }
