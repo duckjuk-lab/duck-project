@@ -205,6 +205,20 @@ export function useSaveOnboarding() {
   });
 }
 
+/**
+ * 예시(가짜 API)에서만 포인트를 넣고 뺀다. 끝나면 지갑을 다시 읽어 모든 화면의 숫자를 맞춘다.
+ * 진짜 서버에 붙은 앱에서는 null
+ */
+export function useSamplePost() {
+  const { samples } = useApi();
+  const qc = useQueryClient();
+  if (!samples) return null;
+  return async (points: number, source: string, detail?: string) => {
+    await samples.post(points, source, detail);
+    void qc.invalidateQueries({ queryKey: queryKeys.wallet });
+  };
+}
+
 export function useAffection() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.affection, queryFn: () => api.pet.affection() });

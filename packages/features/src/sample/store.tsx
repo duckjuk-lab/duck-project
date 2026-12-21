@@ -111,6 +111,12 @@ export function sampleActions(store: StoreApi<SampleState>) {
       set({ deliveries: [delivery, ...s.deliveries], verified: true, ...(reached ? { goalProductId: null, goalReachedId: product.id } : null) });
       return delivery;
     },
+    /** 광고를 한 번 봤다: 교환에 모자란 광고 수를 줄인다 (진짜 서버는 서버가 센다) */
+    adWatched() {
+      const { gate } = get();
+      if (gate.gate !== 'needAds') return;
+      set({ gate: gate.adsNeeded > 1 ? { gate: 'needAds', adsNeeded: gate.adsNeeded - 1 } : { gate: 'open' } });
+    },
     markUsed: (id: string) => set({ coupons: get().coupons.map((c) => (c.id === id ? { ...c, used: true } : c)) }),
     joinOffer(offer: Offer, at: Date) {
       const { participations } = get();

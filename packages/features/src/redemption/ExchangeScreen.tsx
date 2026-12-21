@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { deliveryBusinessDays, formatPoint, josa } from '@dukbune/core';
 import { ConfirmSheet, EmojiTile, FlowScaffold, Icon, PrimaryCta, SmallPrimaryButton, SubtleButton, Tap, Text, TitleSub, colors, radius, showComingSoon, showToast, size, space, stroke, type ColorName } from '@dukbune/ui';
-import { useApi, useClock } from '../app/api';
+import { useClock } from '../app/api';
 import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
-import { useWallet } from '../app/server';
+import { useSamplePost, useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
 import { OfferDetailSheet, OfferRow } from '../benefit/OfferSheets';
+import { useSnackAd } from '../rewards/useSnackAd';
 import { productById } from '../sample/catalog';
 import { offerToCover, sampleOffers, type Offer } from '../sample/offers';
 import { useSample, useSampleActions } from '../sample/store';
@@ -19,7 +20,7 @@ const sheetEmojiSize = 46;
 /** 포인트로 상품 교환. Flutter: redemption/presentation/exchange_screen.dart */
 export function ExchangeScreen() {
   const nav = useNavigator();
-  const api = useApi();
+  const post = useSamplePost();
   const clock = useClock();
   const actions = useSampleActions();
   const points = useWallet().data?.points ?? 0;
@@ -39,10 +40,10 @@ export function ExchangeScreen() {
   // 본인인증은 인증 연동 때 붙인다. 지금은 바로 교환 신청
   const exchange = async () => {
     if (busy) return;
-    if (!api.samples) return showComingSoon();
+    if (!post) return showComingSoon();
     setBusy(true);
     try {
-      await api.samples.post(-product.price, 'redeem', product.name);
+      await post(-product.price, 'redeem', product.name);
       const by = actions.exchange(product, clock()).deliverBy;
       haptic();
       showToast(`${by.getMonth() + 1}월 ${by.getDate()}일까지 기프티콘함으로 보내 드려요`);
@@ -146,13 +147,16 @@ function BalanceRow({ label, value, color = 'ink', last }: { label: string; valu
 /** 포인트는 됐는데 광고가 모자랄 때. 탓하는 말투 없이 이유 한 줄 */
 function NeedAds({ count }: { count: number }) {
   const nav = useNavigator();
+  const ad = useSnackAd();
   return (
     <View style={{ marginTop: space.s12, padding: space.s16, borderRadius: radius.tile, backgroundColor: colors.primaryTint }}>
       <TitleSub title={`포인트는 다 모였어요! 광고 ${count}번만 더 보면 바꿀 수 있어요`} sub="포인트를 공정하게 나누려고, 받은 보상만큼 광고를 봐 주신 분께 먼저 보내 드려요" titleWeight="heavy" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginTop: space.s12 }}>
-        <View style={{ flex: 1 }}>
-          <SmallPrimaryButton label="광고 보기" onPress={() => nav.push(routes.adBonus)} />
-        </View>
+        {ad.available ? (
+          <View style={{ flex: 1 }}>
+            <SmallPrimaryButton label="광고 보기" onPress={ad.watch} testID="need-ads-watch" />
+          </View>
+        ) : null}
         <View style={{ flex: 1 }}>
           <SubtleButton label="충전소 가기" onPress={() => nav.push(routes.pointStation)} />
         </View>

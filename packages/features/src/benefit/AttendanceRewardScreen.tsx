@@ -1,10 +1,10 @@
 import { View } from 'react-native';
 import { attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, daysToAttendanceGift, isGiftDay, isSameDay, koreanDays, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { AttendanceStamp, DuckFootStamp, FlowScaffold, PetArt, PopIn, SmallPrimaryButton, StampRow, Text, TextLink, colors, radius, showToast, space } from '@dukbune/ui';
-import { useApi, useClock } from '../app/api';
+import { useClock } from '../app/api';
 import { useHapticOnShow, useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
-import { useAttendance, usePet } from '../app/server';
+import { useAttendance, usePet, useSamplePost } from '../app/server';
 import { FeedNowCta, useAskReview } from '../rewards/RewardParts';
 import { useSample, useSampleStore } from '../sample/store';
 
@@ -24,7 +24,7 @@ export function AttendanceRewardScreen() {
   const nav = useNavigator();
   const haptic = useRewardHaptic();
   useHapticOnShow();
-  const api = useApi();
+  const post = useSamplePost();
   const now = useClock()();
   const store = useSampleStore();
   const review = useAskReview();
@@ -43,7 +43,7 @@ export function AttendanceRewardScreen() {
   const close = () => (day === reviewStreakDay ? review.ask(nav.back) : nav.back());
   // 2배 받기는 서버에 없는 규칙이라 예시(가짜 API)에서만
   const double = async () => {
-    await api.samples?.post(attendanceGiftPoints, 'attendance', '선물 상자 2배');
+    await post?.(attendanceGiftPoints, 'attendance', '선물 상자 2배');
     store.setState({ giftDoubled: true });
     haptic();
     showToast('상자 포인트를 2배로 받았어요');
@@ -88,7 +88,7 @@ export function AttendanceRewardScreen() {
         <Text weight="semibold" align="center" keepAll style={{ marginTop: space.s14 }}>
           {giftToday ? `선물 상자에서 ${gift}P가 나왔어요` : left <= 0 ? '오늘 선물 상자를 열 수 있어요' : `${koreanDays(left)}만 더 오면 선물 상자를 열 수 있어요`}
         </Text>
-        {giftToday && !doubled && api.samples ? (
+        {giftToday && !doubled && post ? (
           <View style={{ marginTop: space.s12 }}>
             <SmallPrimaryButton label="광고 보고 상자 2배 받기" onPress={() => void double()} />
           </View>
