@@ -19,7 +19,8 @@ import { FitBox,
   TitleSub,
   colors,
   radius,
-  showComingSoon,
+  OnPrimaryChip,
+  isLargeText,
   space,
   type ColorName,
   type EmojiName,
@@ -36,7 +37,7 @@ import { useOpenProduct } from '../sample/useOpenProduct';
 import { OfferDetailSheet, OfferRow } from './OfferSheets';
 import { useAttendanceFlow } from './useAttendanceFlow';
 
-const adButtonHeight = 40;
+const adButtonHeight = 44;
 const quizDoneCircle = 32;
 const quizEmojiSize = 36;
 const productEmojiSize = 84;
@@ -63,6 +64,11 @@ export function BenefitScreen() {
 function Content() {
   const nav = useNavigator();
   const ad = useSnackAd();
+  const daily = quizDone(useQuiz('daily').state);
+  const brand = quizDone(useQuiz('brand').state);
+  const message = !daily ? `퀴즈 하나 풀면 먹이가 ${quizFood}개 생겨요` : !brand ? `브랜드 퀴즈도 풀면 먹이 ${quizFood}개를 더 받아요` : '오늘 퀴즈는 다 풀었어요. 내일 또 만나요!';
+  // 글자를 크게 쓰면 반쪽 칸에 다 안 들어가서 위아래로 놓는다
+  const row = ad.available && !isLargeText();
   return (
     <>
       <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s20, paddingBottom: space.s24 }}>
@@ -70,14 +76,14 @@ function Content() {
           혜택
         </Text>
         <View style={{ flexDirection: 'row', marginVertical: space.s14 }}>
-          <MascotBubble message={`퀴즈 하나 풀면 먹이가 ${quizFood}개 생겨요`} />
+          <MascotBubble message={message} />
         </View>
-        <View style={{ flexDirection: ad.available ? 'row' : 'column', gap: space.s12, minHeight: ad.available ? missionRowHeight : undefined }}>
-          {ad.available ? <AdTile ad={ad} /> : null}
-          <View style={{ flex: ad.available ? 1 : undefined, gap: space.s12 }}>
+        <View style={{ flexDirection: row ? 'row' : 'column', gap: space.s12, minHeight: row ? missionRowHeight : undefined }}>
+          {ad.available ? <AdTile ad={ad} fill={row} /> : null}
+          <View style={{ flex: row ? 1 : undefined, gap: space.s12 }}>
             <QuizTile kind="daily" title="오늘의 퀴즈" sub={`정답이면 ${quizPoints}P + 먹이 ${quizFood}개`} emoji="red-question-mark" />
             {/* 광고주가 낸 문제라 광고임을 밝힌다 (기획서 S12) */}
-            <QuizTile kind="brand" title="브랜드 퀴즈" sub={`광고 · 정답이면 ${quizPoints}P + 먹이 ${quizFood}개`} emoji="ticket" />
+            <QuizTile kind="brand" title="브랜드 퀴즈" sub={`정답이면 ${quizPoints}P + 먹이 ${quizFood}개`} emoji="ticket" sponsored />
           </View>
         </View>
         <View style={{ height: space.s12 }} />
@@ -90,7 +96,7 @@ function Content() {
       </View>
       <PartnerProducts />
       <View style={{ paddingHorizontal: space.s16, paddingTop: space.sectionGap, paddingBottom: space.s40 }}>
-        <SectionHeader title="덕분에 거쳐서 쇼핑하면 적립" onPress={showComingSoon} />
+        <SectionHeader title="덕분에 거쳐서 쇼핑하면 적립" />
         <View style={{ height: space.s18 }} />
         <Cashback />
       </View>
@@ -100,7 +106,7 @@ function Content() {
 }
 
 /** 광고 보고 포인트 받기. 다음 시청까지 남은 시간을 1초마다 갱신한다 */
-function AdTile({ ad }: { ad: ReturnType<typeof useSnackAd> }) {
+function AdTile({ ad, fill }: { ad: ReturnType<typeof useSnackAd>; fill: boolean }) {
   const [, tick] = useState(0);
   const waiting = ad.waitMs() > 0;
   useEffect(() => {
@@ -110,25 +116,21 @@ function AdTile({ ad }: { ad: ReturnType<typeof useSnackAd> }) {
   }, [waiting]);
   const left = Math.floor(ad.waitMs() / 1000);
   const ready = !ad.reachedLimit && left <= 0;
-  const status = ad.reachedLimit ? '오늘은 다 봤어요' : ready ? '지금 볼 수 있어요' : `${Math.floor(left / 60)}분 ${left % 60}초 뒤 다시 보기`;
-  // 알림을 보내는 기능이 생기기 전에는 알려 준다고 약속하지 않는다
-  const label = ad.reachedLimit ? '내일 다시 볼 수 있어요' : ready ? '광고 보기' : '잠시 뒤에 봐요';
+  // 못 보는 동안에는 버튼 자리에 언제 볼 수 있는지 적는다. 알려 준다고 약속하지는 않는다 (알림 기능이 아직 없다)
+  const label = ad.reachedLimit ? '내일 또 볼 수 있어요' : ready ? '광고 보기' : `${left >= 60 ? `${Math.floor(left / 60)}분 ` : ''}${left % 60}초 뒤에`;
   return (
-    <View style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.primary, paddingTop: space.s22, paddingBottom: space.s22, justifyContent: 'space-between' }}>
+    <View style={{ flex: fill ? 1 : undefined, borderRadius: radius.cardLg, backgroundColor: colors.primary, paddingTop: space.s22, paddingBottom: space.s22, justifyContent: 'space-between' }}>
       <View style={{ paddingHorizontal: space.s20 }}>
         <Text size="headline3" weight="heavy" color="onPrimary" leading="tight">
           {'광고 보고\n포인트 받기'}
         </Text>
-        <Text size="label" weight="semibold" color="onPrimarySub" leading="normal" keepAll style={{ marginTop: space.s6 }}>
-          {`오늘 ${adDailyLimit}번 중 ${ad.watched}번 봤어요`}
-        </Text>
+        <View style={{ marginTop: space.s10 }}>
+          <OnPrimaryChip label={`오늘 ${ad.watched}/${adDailyLimit}번 봤어요`} />
+        </View>
       </View>
-      <View style={{ paddingHorizontal: space.s20, marginTop: space.s12 }}>
-        <Text size="label" weight="bold" color="onPrimary" style={{ marginBottom: space.s12, marginRight: -space.s12 }}>
-          {status}
-        </Text>
-        <Tap onPress={ready ? ad.watch : null} accessibilityLabel={label} testID="benefit-ad" style={{ minHeight: adButtonHeight, paddingHorizontal: space.s6, borderRadius: radius.input, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-          <Text weight="heavy" color="primaryStrong" align="center" keepAll>
+      <View style={{ paddingHorizontal: space.s20, marginTop: space.s16 }}>
+        <Tap onPress={ready ? ad.watch : null} accessibilityLabel={label} testID="benefit-ad" style={{ minHeight: adButtonHeight, paddingHorizontal: space.s6, borderRadius: radius.input, backgroundColor: ready ? colors.surface : colors.primaryStrong, alignItems: 'center', justifyContent: 'center' }}>
+          <Text weight="heavy" color={ready ? 'primaryStrong' : 'onPrimary'} align="center" keepAll>
             {label}
           </Text>
         </Tap>
@@ -137,15 +139,21 @@ function AdTile({ ad }: { ad: ReturnType<typeof useSnackAd> }) {
   );
 }
 
-function QuizTile({ kind, title, sub, emoji }: { kind: QuizKind; title: string; sub: string; emoji: EmojiName }) {
+function QuizTile({ kind, title, sub, emoji, sponsored }: { kind: QuizKind; title: string; sub: string; emoji: EmojiName; sponsored?: boolean }) {
   const nav = useNavigator();
   const solved = quizDone(useQuiz(kind).state);
   const line = solved ? '오늘 풀었어요' : sub;
   return (
-    <Tap onPress={() => nav.push(kind === 'daily' ? routes.quiz : routes.brandQuiz)} accessibilityLabel={`${title}, ${line}`} testID={`quiz-${kind}`} style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.surface, paddingHorizontal: space.s18, paddingTop: space.s18, paddingBottom: space.s44 }}>
+    <Tap onPress={() => nav.push(kind === 'daily' ? routes.quiz : routes.brandQuiz)} accessibilityLabel={`${sponsored ? '광고, ' : ''}${title}, ${line}`} testID={`quiz-${kind}`} style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.surface, paddingHorizontal: space.s18, paddingTop: space.s18, paddingBottom: sponsored ? space.s18 : space.s44 }}>
       <FitBox>
         <TitleSub title={title} sub={line} titleSize="title4" titleWeight="heavy" gap={space.s4} />
       </FitBox>
+      {sponsored ? (
+        <>
+          <View style={{ flexGrow: 1, minHeight: space.s8 }} />
+          <Badge label="광고" />
+        </>
+      ) : null}
       <View style={{ position: 'absolute', right: space.s12, bottom: space.s12 }}>
         {solved ? (
           <View style={{ width: quizDoneCircle, height: quizDoneCircle, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
@@ -161,12 +169,13 @@ function QuizTile({ kind, title, sub, emoji }: { kind: QuizKind; title: string; 
 
 function AttendanceCard() {
   const { state } = useAttendance();
+  const nav = useNavigator();
   const attend = useAttendanceFlow();
   const done = state.streak === 0 ? 0 : ((state.streak - 1) % attendanceCycle) + 1;
   const rule = `매일 ${attendancePoints}P, ${attendanceCycle}일째엔 ${attendanceGiftPoints}P 상자`;
   return (
     <>
-      <Tap onPress={attend.start} accessibilityLabel={`출석체크, ${rule}, ${attendanceCycle}일 중 ${done}일 출석했어요`} testID="attendance-card" style={{ borderRadius: radius.cardLg, backgroundColor: colors.surface, padding: space.cardPad }}>
+      <Tap onPress={state.attendedToday ? () => nav.push(routes.attendance) : attend.start} accessibilityLabel={`출석체크, ${rule}, ${attendanceCycle}일 중 ${done}일 출석했어요`} testID="attendance-card" style={{ borderRadius: radius.cardLg, backgroundColor: colors.surface, padding: space.cardPad }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', marginBottom: space.s16 }}>
           <Text size="title4" weight="heavy" style={{ flex: 1 }}>
             출석체크
@@ -250,13 +259,13 @@ function Cashback() {
   return (
     <View style={{ flexDirection: 'row' }}>
       {cashback.map((item) => (
-        <Tap plain key={item.label} onPress={showComingSoon} accessibilityLabel={`${item.label}, 최대 ${item.rate}% 적립`} style={{ flex: 1, alignItems: 'center' }}>
+        <View key={item.label} accessible accessibilityLabel={`${item.label}, 최대 ${item.rate}% 적립, 준비 중`} style={{ flex: 1, alignItems: 'center' }}>
           <EmojiCircle name={item.emoji} color={item.tile} circleSize={cashbackCircle} emojiSize={cashbackEmojiSize} />
           <Text weight="bold" align="center" style={{ marginTop: space.s8 }}>
             {item.label}
           </Text>
           <Text size="caption" weight="bold" color="primaryStrong">{`최대 ${item.rate}%`}</Text>
-        </Tap>
+        </View>
       ))}
     </View>
   );

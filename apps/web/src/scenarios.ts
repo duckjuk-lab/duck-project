@@ -105,7 +105,7 @@ const flutterSections: readonly { title: string; description?: string; items: re
     title: '보상',
     items: [
       { ...app, title: '출석 보상', route: routes.attendance },
-      { ...app, title: '광고 보너스', route: routes.adBonus },
+      { ...app, title: '광고 보너스', route: routes.adBonus, seed: withSample({ lastAdBonus: 3 }) },
       { ...app, title: '룰렛', route: routes.roulette },
       { ...app, title: '확률표', route: routes.odds },
       { ...app, title: '전면 광고 자리', route: routes.interstitial },

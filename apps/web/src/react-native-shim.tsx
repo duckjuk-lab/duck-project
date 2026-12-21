@@ -7,7 +7,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { TextProps } from 'react-native';
-import { Modal as WebModal, StyleSheet, Text as WebText, View } from 'react-native-web';
+import { Modal as WebModal, PixelRatio as WebPixelRatio, StyleSheet, Text as WebText, View } from 'react-native-web';
 
 export * from 'react-native-web';
 
@@ -40,6 +40,9 @@ export function Modal(props: ModalProps) {
 }
 
 const fontScale = Math.min(Math.max(Number(new URLSearchParams(window.location.search).get('font')) || 1, 1), 2);
+
+/** 큰 글자 배치(위아래로 놓기, 줄이지 않고 줄바꿈)도 같은 배율을 보게 한다 */
+export const PixelRatio = { get: () => WebPixelRatio.get(), getFontScale: () => fontScale, getPixelSizeForLayoutSize: (n: number) => WebPixelRatio.getPixelSizeForLayoutSize(n), roundToNearestPixel: (n: number) => WebPixelRatio.roundToNearestPixel(n) };
 
 /** RN 과 같은 규칙: 글자 크기·줄 높이·자간이 함께 커지고 maxFontSizeMultiplier 에서 멈춘다 */
 export function Text({ allowFontScaling = true, maxFontSizeMultiplier, ...props }: TextProps) {

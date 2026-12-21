@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { agreeAgeByBirthYear, requiredAgreed, termsItems } from '@dukbune/core';
-import { FlowScaffold, PrimaryCta, SquareCheck, Tap, Text, TextLink, colors, radius, showToast, space } from '@dukbune/ui';
+import { agreeAgeByBirthYear, allAgreed, requiredAgreed, termsItems } from '@dukbune/core';
+import { FlowScaffold, PrimaryCta, SquareCheck, Tap, Text, TextLink, TitleSub, colors, radius, showToast, space } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useOpenTerms } from '../settings/TermsListScreen';
@@ -39,17 +39,17 @@ export function TermsScreen() {
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s16 }}>
         <OnboardingTitle title={'덕분에를 시작하려면\n동의가 필요해요'} />
         <Tap
-          onPress={s.toggleAllRequired}
+          onPress={s.toggleAllTerms}
           accessibilityRole="checkbox"
-          accessibilityLabel="필수 항목 모두 동의"
-          checked={ready}
+          accessibilityLabel="모두 동의, 선택 항목도 함께 동의해요"
+          checked={allAgreed(s.agreed)}
           testID="terms-all"
-          style={{ marginTop: space.s28, marginBottom: space.s8, minHeight: allRowHeight, borderRadius: radius.tile, backgroundColor: colors.bg, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
+          style={{ marginTop: space.s28, marginBottom: space.s8, minHeight: allRowHeight, borderRadius: radius.tile, backgroundColor: colors.bg, paddingVertical: space.s10, paddingHorizontal: space.s16, flexDirection: 'row', alignItems: 'center' }}
         >
-          <SquareCheck checked={ready} />
-          <Text size="subtitle" weight="heavy" keepAll style={{ marginLeft: space.s12, flex: 1 }}>
-            필수 항목 모두 동의
-          </Text>
+          <SquareCheck checked={allAgreed(s.agreed)} />
+          <View style={{ marginLeft: space.s12, flex: 1 }}>
+            <TitleSub title="모두 동의" sub="선택 항목도 함께 동의해요" titleSize="subtitle" titleWeight="heavy" />
+          </View>
         </Tap>
         {termsItems.map((t) => (
           <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.s12 }}>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Badge } from './boxes';
 import { SmallPrimaryButton } from './buttons';
 import { EmojiCircle, type EmojiName } from './Emoji';
 import { Icon } from './Icon';
@@ -63,13 +64,26 @@ export function DividedRow({ children, onPress, showDivider = true, paddingVerti
   );
 }
 
-/** 섹션 제목 + 오른쪽 화살표 */
-export function SectionHeader({ title, onPress }: { title: string; onPress: () => void }) {
+/** 섹션 제목. 갈 곳이 있으면 오른쪽 화살표, 아직 못 쓰는 기능이면 '준비 중' 배지 */
+export function SectionHeader({ title, onPress }: { title: string; onPress?: () => void }) {
+  const text = (
+    <Text size="title2" weight="heavy" keepAll accessibilityRole="header" style={{ flexShrink: 1 }}>
+      {title}
+    </Text>
+  );
+  if (!onPress) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        {text}
+        <View style={{ alignSelf: 'center' }}>
+          <Badge label="준비 중" />
+        </View>
+      </View>
+    );
+  }
   return (
-    <Tap onPress={onPress} accessibilityLabel={title} style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text size="title2" weight="heavy" keepAll style={{ flex: 1 }}>
-        {title}
-      </Text>
+    <Tap onPress={onPress} accessibilityLabel={title} hitSlop={space.s10} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      {text}
       <Icon name="chevronRight" />
     </Tap>
   );

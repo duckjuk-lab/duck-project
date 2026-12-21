@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import { todayBoxFood } from '@dukbune/core';
-import { Emoji, Icon, ProgressBar, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, showToast, size, space, stroke } from '@dukbune/ui';
+import { Emoji, Icon, ProgressBar, SmallPrimaryButton, Tap, TapOrView, Text, TitleSub, colors, radius, showToast, size, space, stroke } from '@dukbune/ui';
 import { useRewardHaptic } from '../app/haptics';
-import { useGoTab } from '../app/tabs';
-import { useToday } from '../app/today';
+import { useGoPetSection } from '../app/tabs';
+import { useToday, type TodayTask } from '../app/today';
 
 /** 상자 그림 */
 const boxEmojiSize = 40;
@@ -25,14 +25,14 @@ function useOpenBox() {
 
 /** 홈 "오늘 할 일 2/4" 카드. 누르면 펫 탭 목록으로. Flutter: TodayTasksCard */
 export function TodayTasksCard() {
-  const goTab = useGoTab();
+  const goPet = useGoPetSection();
   const { tasks, done, todayBoxOpened: opened } = useToday();
   const openBox = useOpenBox();
   const all = done === tasks.length;
   const sub = opened ? '오늘 상자를 열었어요. 내일 또 만나요!' : all ? '다 했어요! 오늘 상자를 열어 보세요' : `다 하면 오늘 상자에서 먹이 ${todayBoxFood}개`;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radius.cardLg, paddingHorizontal: space.cardPad, paddingVertical: space.s18 }}>
-      <Tap onPress={() => goTab('pet')} accessibilityLabel={`오늘 할 일 ${tasks.length}개 중 ${done}개 했어요. ${sub}`} testID="today-card" style={{ flex: 1 }}>
+      <Tap onPress={() => goPet('tasks')} accessibilityLabel={`오늘 할 일 ${tasks.length}개 중 ${done}개 했어요. ${sub}`} testID="today-card" style={{ flex: 1 }}>
         <Text size="title4" weight="heavy">{`오늘 할 일 ${done}/${tasks.length}`}</Text>
         <Text size="label" color="sub" keepAll style={{ marginTop: space.s4, marginBottom: space.s10 }}>
           {sub}
@@ -44,17 +44,17 @@ export function TodayTasksCard() {
   );
 }
 
-/** 펫 탭 "오늘 할 일" 목록 + 오늘 상자. Flutter: TodayTaskList */
-export function TodayTaskList() {
+/** 펫 탭 "오늘 할 일" 목록 + 오늘 상자. 아직 안 한 일을 누르면 바로 하러 간다. Flutter: TodayTaskList */
+export function TodayTaskList({ onTask }: { onTask: (id: TodayTask['id']) => void }) {
   const { tasks, done, todayBoxOpened: opened } = useToday();
   const openBox = useOpenBox();
   const ready = done === tasks.length && !opened;
   return (
     <View>
       {tasks.map((t) => (
-        <View
+        <TapOrView
           key={t.id}
-          accessible
+          onPress={t.done ? null : () => onTask(t.id)}
           accessibilityLabel={`${t.title}, ${t.done ? '완료' : '아직'}`}
           testID={`task-${t.id}`}
           style={{ minHeight: size.iconButton, paddingVertical: space.s12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: stroke.line, borderBottomColor: colors.line }}
@@ -64,7 +64,12 @@ export function TodayTaskList() {
             {t.title}
           </Text>
           {t.goal ? <Text size="label" weight="bold" color="sub">{`${t.current}/${t.goal}`}</Text> : null}
-        </View>
+          {t.done ? null : (
+            <View style={{ marginLeft: space.s8 }}>
+              <Icon name="chevronRight" size="sm" color="chevron" />
+            </View>
+          )}
+        </TapOrView>
       ))}
       <View style={{ marginTop: space.s16, padding: space.s16, borderRadius: radius.cardSm, backgroundColor: ready ? colors.primaryTint : colors.bg, flexDirection: 'row', alignItems: 'center' }}>
         <Emoji name="wrapped-gift" size={boxEmojiSize} />

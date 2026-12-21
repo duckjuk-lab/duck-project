@@ -42,7 +42,12 @@ export interface SampleState {
   termsId: string | null;
   /** 위에 쌓인 화면에서 옮겨 갈 탭 (useGoTab) */
   pendingTab: 'home' | 'benefit' | 'pet' | 'my' | null;
+  /** 펫 탭을 열 때 내려가 보여 줄 자리 (useGoPetSection) */
+  petSection: PetSection | null;
 }
+
+/** 펫 탭 안에서 바로 갈 수 있는 자리 */
+export type PetSection = 'top' | 'tasks' | 'steps' | 'decor';
 
 export const rouletteLoweredOdds: readonly RouletteOdd[] = [
   { points: 1, percent: 68 },
@@ -75,6 +80,7 @@ export const initialSampleState = (now: Date): SampleState => ({
   couponId: null,
   termsId: null,
   pendingTab: null,
+  petSection: null,
 });
 
 const SampleContext = createContext<StoreApi<SampleState> | null>(null);

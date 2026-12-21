@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { formatPoint, withdrawReasons, type WithdrawReason } from '@dukbune/core';
-import { colors, FlowScaffold, PrimaryCta, radius, selectedStyle, Sheet, space, SquareCheck, SubtleButton, Tap, Text } from '@dukbune/ui';
+import { colors, FlowScaffold, PrimaryCta, radius, selectedStyle, Sheet, size, space, SquareCheck, SubtleButton, Tap, Text } from '@dukbune/ui';
 import { useApi } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useFlags, useWallet } from '../app/server';
@@ -81,7 +81,7 @@ export function WithdrawScreen() {
           checked={understood}
           accessibilityLabel={understoodLabel}
           testID="withdraw-understood"
-          style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.s28 }}
+          style={{ minHeight: size.iconButton, flexDirection: 'row', alignItems: 'center', marginTop: space.s16 }}
         >
           <SquareCheck checked={understood} />
           <Text weight="semibold" style={{ marginLeft: space.s10, flex: 1 }}>

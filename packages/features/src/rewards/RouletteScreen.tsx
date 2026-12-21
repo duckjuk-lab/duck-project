@@ -89,7 +89,7 @@ export function RouletteScreen() {
         </Text>
         <Text color="sub" align="center" keepAll style={{ marginTop: space.s6 }}>{`오늘의 미션을 다 하면 한 번 무료, 가끔 ${rouletteJackpot}P가 나와요`}</Text>
         {lowered ? (
-          <Tap onPress={() => nav.push(routes.odds)} accessibilityLabel="오늘은 확률이 바뀌었어요. 바뀐 확률 보기" style={{ marginTop: space.s12, borderRadius: radius.buttonSm, backgroundColor: colors.primaryTint, paddingHorizontal: space.s14, paddingVertical: space.s8 }}>
+          <Tap onPress={() => nav.push(routes.odds)} accessibilityLabel="오늘은 확률이 바뀌었어요. 바뀐 확률 보기" hitSlop={space.s6} style={{ marginTop: space.s12, borderRadius: radius.buttonSm, backgroundColor: colors.primaryTint, paddingHorizontal: space.s14, paddingVertical: space.s8 }}>
             <Text size="label" weight="heavy" color="primaryStrong">
               오늘은 확률이 바뀌었어요 · 바뀐 확률 보기
             </Text>
