@@ -49,7 +49,7 @@ describe('혜택', () => {
     const api = member();
     await api.ads.claim({ channel: 'toss', placement: 'home_mission', requestId: 'a' });
     const { moves } = renderApp(<BenefitScreen />, { api });
-    await screen.findByText('오늘 10번 중 1번 봤어요');
+    await screen.findByText('오늘 1/10번 봤어요');
     fireEvent.press(screen.getByTestId('attendance-card'));
     await waitFor(() => expect(moves).toEqual(['push /attendance']));
   });

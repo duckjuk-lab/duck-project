@@ -20,9 +20,9 @@ describe('온보딩', () => {
     fireEvent.press(await screen.findByTestId('terms-next'));
     expect(moves).toEqual([]);
 
-    // 모두 동의는 필수만 켠다
+    // 모두 동의는 선택까지 켠다
     fireEvent.press(screen.getByTestId('terms-all'));
-    expect(useOnboarding.getState().agreed.has('benefitPush')).toBe(false);
+    expect(useOnboarding.getState().agreed.has('benefitPush')).toBe(true);
     // 다음을 누르면 출생연도를 한 번 묻는다
     fireEvent.press(screen.getByTestId('terms-next'));
     expect(moves).toEqual([]);
@@ -76,7 +76,7 @@ describe('온보딩', () => {
 
   it('시작하기를 누르면 약관 동의를 남기고 첫 출석을 한 뒤, 토스에서는 알림을 묻지 않고 처음 화면으로 간다', async () => {
     act(() => {
-      useOnboarding.getState().toggleAllRequired();
+      useOnboarding.getState().toggleAllTerms();
       useOnboarding.getState().setBirthYear(2000, now);
     });
     const { moves, api } = setup(<FirstPointScreen />);
@@ -89,7 +89,7 @@ describe('온보딩', () => {
 
   it('첫 출석이 실패해도 가입은 마친다', async () => {
     act(() => {
-      useOnboarding.getState().toggleAllRequired();
+      useOnboarding.getState().toggleAllTerms();
       useOnboarding.getState().setBirthYear(2000, now);
     });
     const api = createMockApi({ clock: () => now });

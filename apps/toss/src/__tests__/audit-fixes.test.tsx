@@ -102,7 +102,7 @@ describe('다음 광고 안내', () => {
 
   it('혜택 탭은 기다리는 동안 알림을 약속하지 않는다', async () => {
     renderApp(<BenefitScreen />, { api: createMockApi({ clock, onboarded: true }), clock, sample: { adNextAt: new Date(now.getTime() + 60_000) } });
-    await screen.findByLabelText('잠시 뒤에 봐요');
+    await screen.findByLabelText('1분 0초 뒤에');
     expect(screen.queryByText('되면 알려주세요')).toBeNull();
   });
 });
