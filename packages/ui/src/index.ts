@@ -6,6 +6,7 @@ export * from './Icon';
 export * from './Emoji';
 export * from './BrandLogos';
 export * from './motion';
+export * from './snap';
 export * from './useReduceMotion';
 export * from './boxes';
 export * from './PetArt';

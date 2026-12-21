@@ -4,6 +4,8 @@ import { PetArt, Text, colors, radius, space } from '@dukbune/ui';
 import { usePet } from '../app/server';
 import { usePetNews, useToday } from '../app/today';
 
+const faceSize = 32;
+
 /** 펫이 먼저 거는 오늘의 한 줄 (홈·펫 탭). Flutter: pet/presentation/pet_news.dart */
 export function PetNews() {
   const pet = usePet();
@@ -13,7 +15,7 @@ export function PetNews() {
   if (!line) return null;
   return (
     <View accessible accessibilityLabel={`${speciesInfo(species).petName}의 오늘 소식: ${line}`} style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <PetArt species={species} variant="face" size={32} />
+      <PetArt species={species} variant="face" size={faceSize} />
       <View
         style={{
           marginLeft: space.s8,

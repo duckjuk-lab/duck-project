@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { formatNumber } from '@dukbune/core';
+import { formatNumber, formatPoint } from '@dukbune/core';
 import { ChipTabs, EmojiTile, FlowScaffold, Tap, Text, radius, space } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
 import { useWallet } from '../app/server';
@@ -30,7 +30,7 @@ export function ProductsScreen() {
     <FlowScaffold title="포인트로 교환" onLeading={nav.back}>
       <View style={{ paddingTop: space.s4, paddingBottom: space.s40 }}>
         <Text color="sub" accessibilityLabel={`지금 ${formatNumber(points)}포인트로 바꿀 수 있어요`} style={{ paddingHorizontal: space.s20, marginBottom: space.s16 }}>
-          지금 <Text weight="heavy" color="primaryStrong">{`${formatNumber(points)}P`}</Text>로 바꿀 수 있어요
+          지금 <Text weight="heavy" color="primaryStrong">{formatPoint(points)}</Text>로 바꿀 수 있어요
         </Text>
         <ChipTabs items={categories} value={category} onChange={setCategory} />
         <View style={{ marginTop: space.s20, paddingHorizontal: space.s20 }}>
@@ -47,9 +47,9 @@ export function ProductsScreen() {
 
 /** shortBy: 0 보다 크면 그만큼 모자람 */
 function ProductCard({ product, width, shortBy, onPress }: { product: Product; width: number; shortBy: number; onPress: () => void }) {
-  const short = shortBy > 0 ? `${formatNumber(shortBy)}P 더 모으면 돼요` : null;
+  const short = shortBy > 0 ? `${formatPoint(shortBy)} 더 모으면 돼요` : null;
   return (
-    <Tap onPress={onPress} accessibilityLabel={[product.category, product.name, `${formatNumber(product.price)}포인트`, short].filter(Boolean).join(', ')} testID={`product-${product.id}`} style={{ width }}>
+    <Tap plain onPress={onPress} accessibilityLabel={[product.category, product.name, `${formatNumber(product.price)}포인트`, short].filter(Boolean).join(', ')} testID={`product-${product.id}`} style={{ width }}>
       <EmojiTile name={product.emoji} color={product.tile} tileSize={width} emojiSize={width * 0.56} tileRadius={radius.cardSm} />
       <Text size="caption" color="sub" style={{ marginTop: space.s10 }}>
         {product.category}
@@ -57,7 +57,7 @@ function ProductCard({ product, width, shortBy, onPress }: { product: Product; w
       <Text weight="medium" numberOfLines={2} style={{ marginTop: space.s2 }}>
         {product.name}
       </Text>
-      <Text size="title5" weight="heavy" style={{ marginTop: space.s2 }}>{`${formatNumber(product.price)}P`}</Text>
+      <Text size="title5" weight="heavy" style={{ marginTop: space.s2 }}>{formatPoint(product.price)}</Text>
       {short ? (
         <Text size="caption" weight="semibold" color="sub">
           {short}

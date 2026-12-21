@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { adDailyLimit, attendanceCycle, attendanceGiftPoints, attendancePoints, formatNumber, quizDone, quizFood, quizPoints, type QuizKind } from '@dukbune/core';
+import { adDailyLimit, attendanceCycle, attendanceGiftPoints, attendancePoints, formatNumber, formatPoint, quizDone, quizFood, quizPoints, type QuizKind } from '@dukbune/core';
 import { FitBox,
   AdBannerSlot,
   AttendanceStamp,
@@ -36,6 +36,13 @@ import { useSample } from '../sample/store';
 import { useOpenProduct } from '../sample/useOpenProduct';
 import { OfferDetailSheet, OfferRow } from './OfferSheets';
 import { useAttendanceFlow } from './useAttendanceFlow';
+
+const adButtonHeight = 40;
+const quizDoneCircle = 32;
+const quizEmojiSize = 36;
+const productEmojiSize = 84;
+const cashbackCircle = 68;
+const cashbackEmojiSize = 40;
 
 /** 광고·퀴즈 카드 줄 높이 (글자를 크게 하면 함께 늘어난다) */
 const missionRowHeight = 268;
@@ -122,7 +129,7 @@ function AdTile({ ad }: { ad: ReturnType<typeof useSnackAd> }) {
         <Text size="label" weight="bold" color="onPrimary" style={{ marginBottom: space.s12, marginRight: -space.s12 }}>
           {status}
         </Text>
-        <Tap onPress={ad.reachedLimit ? null : onButton} accessibilityLabel={label} testID="benefit-ad" style={{ minHeight: 40, paddingHorizontal: space.s6, borderRadius: radius.input, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap onPress={ad.reachedLimit ? null : onButton} accessibilityLabel={label} testID="benefit-ad" style={{ minHeight: adButtonHeight, paddingHorizontal: space.s6, borderRadius: radius.input, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Text weight="heavy" color="primaryStrong" align="center" keepAll>
             {label}
           </Text>
@@ -139,15 +146,15 @@ function QuizTile({ kind, title, sub, emoji }: { kind: QuizKind; title: string; 
   return (
     <Tap onPress={() => nav.push(kind === 'daily' ? routes.quiz : routes.brandQuiz)} accessibilityLabel={`${title}, ${line}`} testID={`quiz-${kind}`} style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.surface, paddingHorizontal: space.s18, paddingTop: space.s18, paddingBottom: space.s44 }}>
       <FitBox>
-        <TitleSub title={title} sub={line} titleSize="title4" titleWeight="heavy" gap={4} />
+        <TitleSub title={title} sub={line} titleSize="title4" titleWeight="heavy" gap={space.s4} />
       </FitBox>
       <View style={{ position: 'absolute', right: space.s12, bottom: space.s12 }}>
         {solved ? (
-          <View style={{ width: 32, height: 32, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: quizDoneCircle, height: quizDoneCircle, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="check" size="sm" color="primary" strokeWidth="bold" />
           </View>
         ) : (
-          <Emoji name={emoji} size={36} />
+          <Emoji name={emoji} size={quizEmojiSize} />
         )}
       </View>
     </Tap>
@@ -218,8 +225,8 @@ function PartnerProducts() {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.s16 }} contentContainerStyle={{ paddingHorizontal: space.s16, gap: space.s12 }}>
       {partnerProducts.map((p) => (
-        <Tap key={p.id} onPress={() => open(p.id)} accessibilityLabel={`광고, ${p.name}, ${formatNumber(p.price)}포인트`} style={{ width: productTileSize }}>
-          <EmojiTile name={p.emoji} color={p.tile} tileSize={productTileSize} emojiSize={84} tileRadius={radius.cardSm} />
+        <Tap plain key={p.id} onPress={() => open(p.id)} accessibilityLabel={`광고, ${p.name}, ${formatNumber(p.price)}포인트`} style={{ width: productTileSize }}>
+          <EmojiTile name={p.emoji} color={p.tile} tileSize={productTileSize} emojiSize={productEmojiSize} tileRadius={radius.cardSm} />
           {/* 제휴 상품은 광고임을 밝힌다 */}
           <View style={{ position: 'absolute', left: space.s8, top: space.s8 }}>
             <Badge label="광고" background="surface" />
@@ -227,7 +234,7 @@ function PartnerProducts() {
           <Text weight="medium" numberOfLines={1} style={{ marginTop: space.s10 }}>
             {p.name.replace(/ T$/, '')}
           </Text>
-          <Text size="title5" weight="heavy" style={{ marginTop: space.s2 }}>{`${formatNumber(p.price)}P`}</Text>
+          <Text size="title5" weight="heavy" style={{ marginTop: space.s2 }}>{formatPoint(p.price)}</Text>
         </Tap>
       ))}
     </ScrollView>
@@ -245,8 +252,8 @@ function Cashback() {
   return (
     <View style={{ flexDirection: 'row' }}>
       {cashback.map((item) => (
-        <Tap key={item.label} onPress={showComingSoon} accessibilityLabel={`${item.label}, 최대 ${item.rate}% 적립`} style={{ flex: 1, alignItems: 'center' }}>
-          <EmojiCircle name={item.emoji} color={item.tile} circleSize={68} emojiSize={40} />
+        <Tap plain key={item.label} onPress={showComingSoon} accessibilityLabel={`${item.label}, 최대 ${item.rate}% 적립`} style={{ flex: 1, alignItems: 'center' }}>
+          <EmojiCircle name={item.emoji} color={item.tile} circleSize={cashbackCircle} emojiSize={cashbackEmojiSize} />
           <Text weight="bold" align="center" style={{ marginTop: space.s8 }}>
             {item.label}
           </Text>

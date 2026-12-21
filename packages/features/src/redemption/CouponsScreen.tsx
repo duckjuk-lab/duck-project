@@ -7,6 +7,10 @@ import { routes, useNavigator } from '../app/navigation';
 import type { Coupon, Delivery } from '../sample/catalog';
 import { useSample, useSampleStore } from '../sample/store';
 
+const deliveryTileSize = 44;
+const deliveryEmojiSize = 30;
+const couponEmojiSize = 44;
+
 type CouponTab = 'usable' | 'used' | 'expired';
 const ymd = (d: Date) => `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 
@@ -69,7 +73,7 @@ function CouponRow({ coupon: c, now, last }: { coupon: Coupon; now: Date; last: 
       accessibilityLabel={[c.product.brand, c.product.name, soon ? (left === 0 ? '오늘까지' : `${left}일 남음`) : null, state].filter(Boolean).join(', ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', opacity: over ? 0.5 : 1 }}>
-        <EmojiTile name={c.product.emoji} color={c.product.tile} tileSize={size.listThumb} emojiSize={44} tileRadius={radius.button} />
+        <EmojiTile name={c.product.emoji} color={c.product.tile} tileSize={size.listThumb} emojiSize={couponEmojiSize} tileRadius={radius.button} />
         <View style={{ flex: 1, marginLeft: space.s16 }}>
           <Text size="label" color="sub">
             {c.product.brand}
@@ -102,7 +106,7 @@ function DeliveryCard({ delivery: d }: { delivery: Delivery }) {
   return (
     <View style={{ marginHorizontal: space.s20, marginVertical: space.s8, padding: space.s16, borderRadius: radius.tile, backgroundColor: review ? colors.wrongTint : colors.primaryTint }} testID={`delivery-${d.status}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <EmojiTile name={d.product.emoji} color={d.product.tile} tileSize={44} emojiSize={30} tileRadius={radius.tileSm} />
+        <EmojiTile name={d.product.emoji} color={d.product.tile} tileSize={deliveryTileSize} emojiSize={deliveryEmojiSize} tileRadius={radius.tileSm} />
         <View style={{ flex: 1, marginLeft: space.s12 }}>
           <TitleSub title={review ? '확인이 더 필요해요' : '발송 준비 중'} sub={`${d.product.name} · ${d.requestedAt.getMonth() + 1}월 ${d.requestedAt.getDate()}일 교환`} titleWeight="heavy" titleColor={review ? 'wrongText' : 'primaryStrong'} />
         </View>

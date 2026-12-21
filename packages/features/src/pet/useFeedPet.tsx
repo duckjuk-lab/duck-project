@@ -2,12 +2,17 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { adFood, attendanceFood, petGrowth, quizDone, quizFood } from '@dukbune/core';
 import { EmojiCircle, EmojiTile, Icon, Sheet, Tap, Text, TitleSub, colors, radius, showToast, space, type ColorName, type EmojiName } from '@dukbune/ui';
+import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
 import { useAttendance, usePet, useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
 import { useFeedBatch } from '../home/useFeedBatch';
 import { useSnackAd } from '../rewards/useSnackAd';
+
+const sheetCircle = 80;
+const sheetEmojiSize = 52;
+const rowEmojiSize = 28;
 
 /**
  * 먹이 1개 주기 (홈·펫 탭·보상 화면이 함께 쓴다). Flutter: pet/presentation/feed_action.dart
@@ -21,6 +26,7 @@ export function useFeedPet({ onAttend }: { onAttend?: () => void } = {}) {
   const pet = usePet();
   const { feedOnce, pending } = useFeedBatch(wallet.data?.food ?? 0, () => showToast('먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요'));
   const [empty, setEmpty] = useState(false);
+  const haptic = useRewardHaptic();
   const totalFed = (pet.data?.totalFed ?? 0) + pending;
 
   const feed = (): boolean => {
@@ -28,6 +34,7 @@ export function useFeedPet({ onAttend }: { onAttend?: () => void } = {}) {
       setEmpty(true);
       return false;
     }
+    haptic();
     const before = petGrowth(totalFed);
     const after = petGrowth(totalFed + 1);
     if (!before.grown && after.grown) {
@@ -61,7 +68,7 @@ function NoFoodSheet({ visible, onClose, onAttend }: { visible: boolean; onClose
   return (
     <Sheet visible={visible} onClose={onClose}>
       <View style={{ alignItems: 'center' }}>
-        <EmojiCircle name="bowl-with-spoon" color="bg" circleSize={80} emojiSize={52} />
+        <EmojiCircle name="bowl-with-spoon" color="bg" circleSize={sheetCircle} emojiSize={sheetEmojiSize} />
         <Text size="title3" weight="heavy" align="center" accessibilityRole="header" style={{ marginTop: space.s16 }}>
           먹이가 다 떨어졌어요
         </Text>
@@ -79,7 +86,7 @@ function NoFoodSheet({ visible, onClose, onAttend }: { visible: boolean; onClose
 function Shortcut({ emoji, tile, title, sub, onPress }: { emoji: EmojiName; tile: ColorName; title: string; sub: string; onPress: () => void }): ReactNode {
   return (
     <Tap onPress={onPress} accessibilityLabel={`${title}, ${sub}`} style={{ marginBottom: space.s8, backgroundColor: colors.bg, borderRadius: radius.tile, padding: space.s14, flexDirection: 'row', alignItems: 'center' }}>
-      <EmojiTile name={emoji} color={tile} emojiSize={28} />
+      <EmojiTile name={emoji} color={tile} emojiSize={rowEmojiSize} />
       <View style={{ flex: 1, marginLeft: space.s14 }}>
         <TitleSub title={title} sub={sub} />
       </View>

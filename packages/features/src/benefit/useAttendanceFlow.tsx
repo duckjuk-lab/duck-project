@@ -7,6 +7,8 @@ import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
 import { useAdAvailable, useAttendance, useCheckIn } from '../app/server';
 
+const sheetEmojiSize = 64;
+
 /** 연속 지키기 광고 자리 */
 const protectPlacement = 'streak_protect';
 
@@ -72,7 +74,7 @@ export function useAttendanceFlow() {
   const sheet = (
     <Sheet visible={asking} onClose={() => setAsking(false)}>
       <View style={{ alignItems: 'center' }}>
-        <Emoji name="spiral-calendar" size={64} />
+        <Emoji name="spiral-calendar" size={sheetEmojiSize} />
       </View>
       <Text size="title3" weight="heavy" leading="tight" accessibilityRole="header" style={{ marginTop: space.s16 }}>
         {title}

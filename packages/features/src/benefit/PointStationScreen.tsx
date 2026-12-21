@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { formatNumber } from '@dukbune/core';
+import { formatPoint } from '@dukbune/core';
 import { Badge, ChipTabs, DividedRow, EmojiTile, EmptyState, FlowScaffold, Icon, Sheet, Tap, Text, colors, radius, showToast, size, space, stroke, type ColorName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { useNavigator } from '../app/navigation';
 import { canInquire, collectablePoints, offerKinds, offerSorts, offerStatuses, sampleOffers, visibleOffers, type Offer, type OfferKind, type OfferSort, type OfferStatus, type Participation } from '../sample/offers';
 import { useSample, useSampleActions } from '../sample/store';
 import { OfferDetailSheet, OfferInquirySheet, OfferRow } from './OfferSheets';
+
+const joinedTileSize = 48;
+const joinedEmojiSize = 28;
+const pendingBadgeHeight = 32;
 
 const kindChips = [{ id: 'all', label: '전체' }, ...(Object.keys(offerKinds) as OfferKind[]).map((id) => ({ id, label: offerKinds[id] }))] as const;
 const sorts = Object.keys(offerSorts) as OfferSort[];
@@ -24,10 +28,10 @@ export function PointStationScreen() {
           <Text size="label" color="onInverseSub">
             지금 모을 수 있는 포인트
           </Text>
-          <Text size="display2" weight="heavy" color="onPrimary" leading="display" style={{ marginTop: space.s2 }}>{`${formatNumber(collectablePoints(sampleOffers, joined))}P`}</Text>
+          <Text size="display2" weight="heavy" color="onPrimary" leading="display" style={{ marginTop: space.s2 }}>{formatPoint(collectablePoints(sampleOffers, joined))}</Text>
           {pending > 0 ? (
             <Tap onPress={() => setTab('mine')} accessibilityLabel={`확인 중인 미션 ${pending}건 보기`} style={{ marginTop: space.s12, alignSelf: 'flex-start', minHeight: size.iconButton, justifyContent: 'center' }}>
-              <View style={{ minHeight: 32, paddingHorizontal: space.s12, borderRadius: radius.pill, backgroundColor: colors.inverseRaised, justifyContent: 'center' }}>
+              <View style={{ minHeight: pendingBadgeHeight, paddingHorizontal: space.s12, borderRadius: radius.pill, backgroundColor: colors.inverseRaised, justifyContent: 'center' }}>
                 <Text size="caption" weight="bold" color="onPrimary">{`확인 중인 미션 ${pending}건 보기`}</Text>
               </View>
             </Tap>
@@ -45,7 +49,7 @@ export function PointStationScreen() {
 
 function UnderlineTab({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Tap onPress={onPress} selected={on} accessibilityRole="tab" accessibilityLabel={label} style={{ flex: 1, minHeight: size.buttonMd, alignItems: 'center', justifyContent: 'center', borderBottomWidth: on ? stroke.selected : 1, borderBottomColor: on ? colors.ink : colors.line }}>
+    <Tap onPress={onPress} selected={on} accessibilityRole="tab" accessibilityLabel={label} style={{ flex: 1, minHeight: size.buttonMd, alignItems: 'center', justifyContent: 'center', borderBottomWidth: on ? stroke.selected : stroke.line, borderBottomColor: on ? colors.ink : colors.line }}>
       <Text size="bodyLarge" weight={on ? 'heavy' : 'medium'} color={on ? 'ink' : 'sub'}>
         {label}
       </Text>
@@ -130,7 +134,7 @@ function MyParticipations() {
         return (
           <DividedRow key={p.offer.id} showDivider={i < joined.length - 1}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <EmojiTile name={p.offer.emoji} color={p.offer.tile} tileSize={48} emojiSize={28} />
+              <EmojiTile name={p.offer.emoji} color={p.offer.tile} tileSize={joinedTileSize} emojiSize={joinedEmojiSize} />
               <View style={{ flex: 1, marginLeft: space.s14 }}>
                 <Text size="bodyLarge" weight="semibold" keepAll>
                   {p.offer.title}
@@ -148,7 +152,7 @@ function MyParticipations() {
                   </Tap>
                 ) : null}
               </View>
-              <Text size="bodyLarge" weight="heavy" color={granted ? 'primaryStrong' : 'placeholder'} style={{ marginLeft: space.s8 }}>{`${granted ? '+' : ''}${formatNumber(p.offer.points)}P`}</Text>
+              <Text size="bodyLarge" weight="heavy" color={granted ? 'primaryStrong' : 'placeholder'} style={{ marginLeft: space.s8 }}>{`${granted ? '+' : ''}${formatPoint(p.offer.points)}`}</Text>
             </View>
           </DividedRow>
         );

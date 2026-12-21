@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { adDailyLimit, adFood, daysToAttendanceGift, formatNumber, hungerAt, hungerLabels, mealBadge, mealsFedToday, nextAttendanceDay, quizDone, rouletteAdSpinLimit, speciesInfo, type PetSpecies } from '@dukbune/core';
+import { adDailyLimit, adFood, daysToAttendanceGift, formatNumber, formatPoint, hungerAt, hungerLabels, mealBadge, mealsFedToday, nextAttendanceDay, quizDone, rouletteAdSpinLimit, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { FitBox,
   Bounce,
   CountUp,
@@ -22,7 +22,7 @@ import { FitBox,
   radius,
   size,
   space,
-  useFlash,
+  FlashText,
   type ColorName,
   type EmojiName,
 } from '@dukbune/ui';
@@ -46,6 +46,23 @@ import { useSample } from '../sample/store';
 import { useOpenProduct } from '../sample/useOpenProduct';
 import { mascotBubble } from './bubble';
 import { TodayTasksCard } from './TodayTasks';
+
+/** 펫 카드 아래쪽 그림·버튼 자리 */
+const petTileBottom = 130;
+const petFaceRight = -10;
+const petFace = { narrow: { size: 84, bottom: 64 }, wide: { size: 104, bottom: 66 } };
+const goalBarHeight = 4;
+const rowEmojiSize = 28;
+const bannerEmojiSize = 72;
+const bannerTextRight = 130;
+const bannerCountHeight = 24;
+/** 이번 주 1위 카드 */
+const topCardHeight = 200;
+const topCupSize = 132;
+const topCoffeeSize = 56;
+const topCoffeeRight = 120;
+const topTextWidth = 150;
+const giftEmojiInRow = 44;
 
 /** 펫·포인트 카드 줄 높이 (글자를 크게 하면 함께 늘어난다) */
 const petRowHeight = 250;
@@ -119,7 +136,7 @@ function TopArea() {
     <View style={{ backgroundColor: colors.bg, paddingHorizontal: space.s16, paddingTop: space.s18, paddingBottom: space.s24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {/* 더기나 말풍선을 누르면 지금 할 일로 바로 간다 */}
-        <Tap onPress={onBubble} accessibilityLabel={`더기: ${bubble.message}`} testID="mascot-bubble" style={{ flex: 1, flexDirection: 'row' }}>
+        <Tap plain onPress={onBubble} accessibilityLabel={`더기: ${bubble.message}`} testID="mascot-bubble" style={{ flex: 1, flexDirection: 'row' }}>
           <MascotBubble message={bubble.message} />
         </Tap>
         <Tap onPress={() => nav.push(routes.inbox)} accessibilityLabel="알림" testID="open-inbox" style={{ marginLeft: space.s10, width: size.iconButton, height: size.iconButton, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
@@ -131,7 +148,7 @@ function TopArea() {
         <PointTile />
       </View>
       {/* 펫이 먼저 거는 오늘의 한 줄 (누르면 펫 탭) */}
-      <Tap onPress={() => goTab('pet')} style={{ marginTop: space.s12, minHeight: size.iconButton, justifyContent: 'center' }} testID="pet-news">
+      <Tap plain onPress={() => goTab('pet')} style={{ marginTop: space.s12, minHeight: size.iconButton, justifyContent: 'center' }} testID="pet-news">
         <PetNews />
       </Tap>
       <View style={{ height: space.s12 }} />
@@ -156,26 +173,25 @@ function PetTile({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
   const now = clock();
   const info = speciesInfo((pet.data?.species ?? 'dog') as PetSpecies);
   const mood = hungerLabels[feeding.pending > 0 ? 'full' : hungerAt(pet.data?.lastFedAt ?? null, now)];
-  const shownMood = useFlash(feeding.totalFed, mood, '냠냠!');
   const meals = mealsFedToday([...(wallet.data?.feedTimesToday ?? []), ...(feeding.pending > 0 ? [now] : [])], now);
   // 밥 시간이 가까우면 밥 시간 배지, 아니면 먹이 수
   const foodLine = feeding.food === 0 ? '먹이가 없어요' : `먹이 ${feeding.food}개 있어요`;
   const line = mealBadge(meals, now) ?? foodLine;
-  const narrow = width < petTileNarrowWidth;
+  const face = width < petTileNarrowWidth ? petFace.narrow : petFace.wide;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.primary, overflow: 'hidden' }}>
-      <Tap onPress={() => goTab('pet')} testID="home-pet" accessibilityLabel={`${info.petName} 방으로, ${mood}, ${line}`} style={{ flex: 1, paddingHorizontal: space.s20, paddingTop: space.s22, paddingBottom: 130 }}>
-        <View style={{ position: 'absolute', right: -10, bottom: narrow ? 64 : 66 }}>
+      <Tap onPress={() => goTab('pet')} testID="home-pet" accessibilityLabel={`${info.petName} 방으로, ${mood}, ${line}`} style={{ flex: 1, paddingHorizontal: space.s20, paddingTop: space.s22, paddingBottom: petTileBottom }}>
+        <View style={{ position: 'absolute', right: petFaceRight, bottom: face.bottom }}>
           <Bounce trigger={feeding.totalFed}>
-            <PetArt species={info.id} variant="face" size={narrow ? 84 : 104} />
+            <PetArt species={info.id} variant="face" size={face.size} />
           </Bounce>
         </View>
         <Text size="label" weight="bold" color="onPrimarySub">
           {info.petName}
         </Text>
-        <Text size="headline1" weight="heavy" color="onPrimary" announce="change" style={{ marginTop: space.s2 }}>
-          {shownMood}
-        </Text>
+        <View style={{ alignItems: 'flex-start', marginTop: space.s2 }}>
+          <FlashText trigger={feeding.totalFed} normal={mood} flash="냠냠!" size="headline1" weight="heavy" color="onPrimary" announce="change" />
+        </View>
         <Text size="label" weight="semibold" color="onPrimarySub" keepAll style={{ marginTop: space.s4 }}>
           {line}
         </Text>
@@ -213,12 +229,12 @@ function PointTile() {
           <CountUp value={points}>
             {(n) => (
               <Text size="display2" weight="heavy" numberOfLines={1} adjustsFontSizeToFit style={{ marginTop: space.s4 }}>
-                {`${formatNumber(n)}P`}
+                {formatPoint(n)}
               </Text>
             )}
           </CountUp>
           <Text size="label" weight="bold" color="successText" numberOfLines={1} style={{ marginTop: space.s4 }}>
-            {`오늘 +${formatNumber(wallet.data?.pointsToday ?? 0)}P`}
+            {`오늘 +${formatPoint(wallet.data?.pointsToday ?? 0)}`}
           </Text>
         </Tap>
         {goalId ? (
@@ -259,13 +275,13 @@ function GoalBox({ product, points }: { product: Product; points: number }) {
   const gate = useSample((s) => s.gate);
   const left = product.price - points;
   const [title, sub] =
-    left > 0 ? [`${plainName(product)}까지`, `${formatNumber(left)}P`] : gate.gate === 'needAds' ? ['포인트는 다 모였어요!', `광고 ${gate.adsNeeded}번만 더`] : ['지금 바꿀 수 있어요', plainName(product)];
+    left > 0 ? [`${plainName(product)}까지`, formatPoint(left)] : gate.gate === 'needAds' ? ['포인트는 다 모였어요!', `광고 ${gate.adsNeeded}번만 더`] : ['지금 바꿀 수 있어요', plainName(product)];
   return (
     <Tap onPress={() => open(product.id)} accessibilityLabel={`목표 상품, ${title} ${sub}`} testID="goal-box" style={{ padding: space.s10, borderRadius: radius.button, backgroundColor: left > 0 ? colors.bg : colors.primaryTint }}>
       <PointLine emoji={product.emoji} title={title} sub={sub} strong={left <= 0} />
       {left > 0 ? (
         <View style={{ marginTop: space.s6 }}>
-          <ProgressBar value={points / product.price} height={4} trackColor="line" />
+          <ProgressBar value={points / product.price} height={goalBarHeight} trackColor="line" />
         </View>
       ) : null}
     </Tap>
@@ -309,7 +325,7 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
             titleSize="title4"
             titleWeight="heavy"
             subSize="label"
-            gap={4}
+            gap={space.s4}
           />
         </View>
       </View>
@@ -332,7 +348,7 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
             onPress={() => nav.push(routes.roulette)}
           />
           {/* 광고 한도를 다 쓴 뒤 남은 의욕을 충전소로 */}
-          <MissionRow emoji="money-bag" tile="tileYellow" title="포인트 충전소" sub={`광고는 다 봤어요. 미션 하나에 최대 ${formatNumber(topOfferPoints(sampleOffers, joined))}P`} onPress={() => nav.push(routes.pointStation)} />
+          <MissionRow emoji="money-bag" tile="tileYellow" title="포인트 충전소" sub={`광고는 다 봤어요. 미션 하나에 최대 ${formatPoint(topOfferPoints(sampleOffers, joined))}`} onPress={() => nav.push(routes.pointStation)} />
         </>
       ) : ad.available ? (
         <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 1~10P`} onPress={ad.watch} testID="snack-ad" />
@@ -360,7 +376,7 @@ interface MissionRowProps {
 function MissionRow({ emoji, tile, title, sub, onPress, button, showDivider = true, testID }: MissionRowProps) {
   const body: ReactNode = (
     <>
-      <EmojiTile name={emoji} color={tile} tileSize={size.tileSm} emojiSize={28} />
+      <EmojiTile name={emoji} color={tile} tileSize={size.tileSm} emojiSize={rowEmojiSize} />
       <View style={{ flex: 1, marginLeft: space.s14 }}>
         <TitleSub title={title} sub={sub} />
       </View>
@@ -395,13 +411,13 @@ const bannerOffer = sampleOffers[0]!;
 
 function AdBanner() {
   const goTab = useGoTab();
-  const points = `${formatNumber(bannerOffer.points)}P`;
+  const points = formatPoint(bannerOffer.points);
   return (
     <Tap onPress={() => goTab('benefit')} testID="home-banner" accessibilityLabel={`제휴 광고: ${bannerOffer.title}만 해도 ${points} 적립`} style={{ minHeight: bannerHeight, borderRadius: radius.cardLg, backgroundColor: colors.inverse, overflow: 'hidden' }}>
       <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: bannerArtWidth, backgroundColor: colors.inverseRaised, alignItems: 'center', justifyContent: 'center' }}>
-        <Emoji name="shield" size={72} />
+        <Emoji name="shield" size={bannerEmojiSize} />
       </View>
-      <View style={{ paddingLeft: space.s24, paddingTop: space.s22, paddingBottom: space.s16, paddingRight: 130 }}>
+      <View style={{ paddingLeft: space.s24, paddingTop: space.s22, paddingBottom: space.s16, paddingRight: bannerTextRight }}>
         <Text size="title3" weight="heavy" color="onFill" leading="tight" numberOfLines={2} adjustsFontSizeToFit>
           {`펫보험 견적만 받아도\n${points} 적립`}
         </Text>
@@ -409,7 +425,7 @@ function AdBanner() {
           제휴 광고 자리
         </Text>
       </View>
-      <View style={{ position: 'absolute', right: space.s12, bottom: space.s12, height: 24, paddingHorizontal: space.s10, borderRadius: radius.pill, backgroundColor: colors.scrim, justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', right: space.s12, bottom: space.s12, height: bannerCountHeight, paddingHorizontal: space.s10, borderRadius: radius.pill, backgroundColor: colors.scrim, justifyContent: 'center' }}>
         <Text size="caption2" weight="bold" color="onFill" compact>
           1 / 3 +
         </Text>
@@ -428,14 +444,14 @@ function PopularGifticons() {
       <Text size="headline3" weight="heavy" leading="tight" accessibilityRole="header">
         {'요즘 제일 많이\n바꾸는 기프티콘'}
       </Text>
-      <Tap onPress={() => open(top.id)} accessibilityLabel={`이번 주 1위 ${top.name}, ${formatNumber(top.price)}포인트`} testID="popular-top" style={{ marginTop: space.s18, height: 200, borderRadius: radius.cardSm, backgroundColor: colors.primaryTint, overflow: 'hidden' }}>
+      <Tap onPress={() => open(top.id)} accessibilityLabel={`이번 주 1위 ${top.name}, ${formatNumber(top.price)}포인트`} testID="popular-top" style={{ marginTop: space.s18, height: topCardHeight, borderRadius: radius.cardSm, backgroundColor: colors.primaryTint, overflow: 'hidden' }}>
         <View style={{ position: 'absolute', right: space.s18, bottom: space.s14, transform: [{ rotate: '-12deg' }] }}>
-          <Emoji name="cup-with-straw" size={132} />
+          <Emoji name="cup-with-straw" size={topCupSize} />
         </View>
-        <View style={{ position: 'absolute', right: 120, bottom: space.s18 }}>
-          <Emoji name="hot-beverage" size={56} />
+        <View style={{ position: 'absolute', right: topCoffeeRight, bottom: space.s18 }}>
+          <Emoji name="hot-beverage" size={topCoffeeSize} />
         </View>
-        <View style={{ position: 'absolute', left: space.s20, top: space.s20, width: 150 }}>
+        <View style={{ position: 'absolute', left: space.s20, top: space.s20, width: topTextWidth }}>
           <Text size="label" weight="semibold" color="primaryStrong">
             이번 주 1위
           </Text>
@@ -443,14 +459,14 @@ function PopularGifticons() {
             {top.name.replace(/ T$/, '\u00A0T')}
           </Text>
           <Text size="bodyLarge" weight="heavy" color="primaryStrong" style={{ marginTop: space.s8 }}>
-            {`${formatNumber(top.price)}P`}
+            {formatPoint(top.price)}
           </Text>
         </View>
       </Tap>
       {popularGifticons.map((p, i) => (
         <DividedRow key={p.id} onPress={() => open(p.id)} showDivider={i < popularGifticons.length - 1} accessibilityLabel={`${p.name}, ${formatNumber(p.price)}포인트`}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <EmojiTile name={p.emoji} color={p.tile} tileSize={size.listThumb} emojiSize={44} tileRadius={radius.button} />
+            <EmojiTile name={p.emoji} color={p.tile} tileSize={size.listThumb} emojiSize={giftEmojiInRow} tileRadius={radius.button} />
             <View style={{ flex: 1, marginLeft: space.s16, gap: space.s2 }}>
               <Text size="label" color="sub">
                 {p.category}
@@ -458,7 +474,7 @@ function PopularGifticons() {
               <Text size="subtitle" weight="medium" keepAll>
                 {p.name}
               </Text>
-              <Text size="title4" weight="heavy">{`${formatNumber(p.price)}P`}</Text>
+              <Text size="title4" weight="heavy">{formatPoint(p.price)}</Text>
             </View>
           </View>
         </DividedRow>

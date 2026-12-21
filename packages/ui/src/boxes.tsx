@@ -2,7 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { Text } from './Text';
-import { colors, radius, size, type ColorName } from './tokens';
+import { colors, radius, size, space, type ColorName } from './tokens';
+
+const bannerHeight = 50;
+const badgeRadius = 7;
 
 /** 점선 테두리 상자 (비어 있는 자리). Flutter: DashedBorderBox */
 export function DashedBox({ children, borderRadius = radius.card, color = 'dashed' }: { children: ReactNode; borderRadius?: number; color?: ColorName }) {
@@ -23,7 +26,7 @@ export function DashedBox({ children, borderRadius = radius.card, color = 'dashe
 /** 배너 광고 자리 (높이 50) */
 export function AdBannerSlot() {
   return (
-    <View accessible accessibilityLabel="광고 자리" style={{ minHeight: 50, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessible accessibilityLabel="광고 자리" style={{ minHeight: bannerHeight, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
       <Text size="caption" color="sub">
         광고
       </Text>
@@ -34,7 +37,7 @@ export function AdBannerSlot() {
 /** 작은 표시 (광고, 제일 많이 줘요, 보유 중). Flutter: OfferBadge */
 export function Badge({ label, color = 'sub', background = 'bg' }: { label: string; color?: ColorName; background?: ColorName }) {
   return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: colors[background], borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>
+    <View style={{ alignSelf: 'flex-start', backgroundColor: colors[background], borderRadius: badgeRadius, paddingHorizontal: space.s6, paddingVertical: space.s2 }}>
       <Text size="caption2" weight="bold" color={color}>
         {label}
       </Text>

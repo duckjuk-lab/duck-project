@@ -5,12 +5,14 @@ import { Emoji } from './Emoji';
 import { Text } from './Text';
 import { colors, radius } from './tokens';
 
+const webStroke = 1.1;
+
 /** 출석 도장으로 쓰는 오리발 (브랜드색 발 + 물갈퀴 선). Flutter: DuckFootStamp */
 export function DuckFootStamp({ size = 26 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
       <Path fill={colors.primary} d="M12 21.5 3 6.5Q6.5 10 9.2 8.6L12 2.5l2.8 6.1Q17.5 10 21 6.5Z" />
-      <Path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke={colors.onPrimary} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+      <Path d="M12 16 5.5 8M12 16V5M12 16l6.5-8" stroke={colors.onPrimary} strokeWidth={webStroke} fill="none" strokeLinecap="round" />
     </Svg>
   );
 }

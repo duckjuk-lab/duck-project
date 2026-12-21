@@ -3,7 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { Tap } from './Tap';
 import { Text } from './Text';
-import { colors, radius, space } from './tokens';
+import { colors, radius, space, stroke } from './tokens';
+
+const floatingShadowY = 4;
+const floatingShadowBlur = 12;
 
 type TabItem<T extends string> = { id: T; label: string; icon: IconName };
 
@@ -36,12 +39,12 @@ export function TabBar<T extends string>({ tabs, value, onChange, floating = fal
               paddingVertical: space.s10,
               borderRadius: radius.pill,
               backgroundColor: colors.surface,
-              borderWidth: 1,
+              borderWidth: stroke.line,
               borderColor: colors.line,
               shadowColor: colors.ink,
               shadowOpacity: 0.08,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 4 },
+              shadowRadius: floatingShadowBlur,
+              shadowOffset: { width: 0, height: floatingShadowY },
               elevation: 4,
             }}
           >
@@ -52,7 +55,7 @@ export function TabBar<T extends string>({ tabs, value, onChange, floating = fal
     );
   }
   return (
-    <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line }}>
+    <SafeAreaView edges={['bottom']} style={{ backgroundColor: colors.surface, borderTopWidth: stroke.line, borderTopColor: colors.line }}>
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', paddingTop: space.s10, paddingBottom: space.s12 }}>
         {items}
       </View>

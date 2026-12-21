@@ -1,7 +1,7 @@
 import { ScrollView, View } from 'react-native';
 import { licensesFor, licenseSummary } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { colors, FlowScaffold, space, Text } from '@dukbune/ui';
+import { colors, FlowScaffold, space, Text, stroke } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
 
 /** 오픈소스 라이선스. Flutter 는 showLicensePage 를 썼다 */
@@ -17,7 +17,7 @@ export function LicensesScreen() {
           덕분에는 아래 오픈소스를 써서 만들었어요.
         </Text>
         {list.map((l) => (
-          <View key={l.name} style={{ paddingHorizontal: space.s20, paddingVertical: space.s14, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+          <View key={l.name} style={{ paddingHorizontal: space.s20, paddingVertical: space.s14, borderBottomWidth: stroke.line, borderBottomColor: colors.line }}>
             <Text size="body" weight="semibold">
               {l.name}
             </Text>

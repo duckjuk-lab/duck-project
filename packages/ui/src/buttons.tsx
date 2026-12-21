@@ -110,7 +110,7 @@ export function SmallPrimaryButton({ label, onPress, muted, height = 36, borderR
 /** 밑줄 있는 글자 버튼 (나중에 할게요, 확률 보기). 보이는 글자는 작아도 세로 48 을 차지한다 */
 export function TextLink({ label, onPress, size: textSize = 'label', color = 'sub', weight, accessibilityLabel = label, testID }: { label: string; onPress: () => void; accessibilityLabel?: string; size?: FontSize; color?: ColorName; weight?: Weight; testID?: string }) {
   return (
-    <Tap onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID} style={{ minHeight: size.iconButton, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
+    <Tap plain onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID} style={{ minHeight: size.iconButton, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' }}>
       <Text size={textSize} color={color} weight={weight} style={{ textDecorationLine: 'underline' }}>
         {label}
       </Text>

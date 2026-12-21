@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { formatNumber, withdrawReasons, type WithdrawReason } from '@dukbune/core';
+import { formatPoint, withdrawReasons, type WithdrawReason } from '@dukbune/core';
 import { colors, FlowScaffold, PrimaryCta, radius, selectedStyle, Sheet, space, SquareCheck, SubtleButton, Tap, Text } from '@dukbune/ui';
 import { useApi } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
@@ -29,7 +29,7 @@ export function WithdrawScreen() {
   });
   const redemption = flags.data?.redemption ?? false;
 
-  const lost = [wallet.data ? `포인트 ${formatNumber(wallet.data.points)}P` : '모은 포인트', ...(redemption ? ['기프티콘 (받기 전·쓰기 전 것 포함)'] : []), '키우던 펫과 먹이'];
+  const lost = [wallet.data ? `포인트 ${formatPoint(wallet.data.points)}` : '모은 포인트', ...(redemption ? ['기프티콘 (받기 전·쓰기 전 것 포함)'] : []), '키우던 펫과 먹이'];
 
   const understoodLabel = redemption ? '포인트와 기프티콘이 모두 사라지는 걸 확인했어요' : '포인트와 펫이 모두 사라지는 걸 확인했어요';
 

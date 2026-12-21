@@ -4,13 +4,18 @@ import { daysTogether, foodPerStage, formatNumber, josa, petGiftWon, petGrowth, 
 import { usePlatform } from '@dukbune/platform';
 import { FlowScaffold, PetArt, PopIn, PrimaryCta, SubtleButton, Text, colors, radius, space } from '@dukbune/ui';
 import { useClock } from '../app/api';
+import { useHapticOnShow } from '../app/haptics';
 import { useNavigator } from '../app/navigation';
 import { usePet } from '../app/server';
 import { useAskReview } from '../rewards/RewardParts';
 
+const petCircle = 136;
+const petFaceSize = 96;
+
 /** 성장 단계가 오른 순간. 마지막 단계는 PetGrownScreen 이 맡는다. Flutter: pet/presentation/pet_stage_up_screen.dart */
 export function PetStageUpScreen() {
   const nav = useNavigator();
+  useHapticOnShow();
   const platform = usePlatform();
   const now = useClock()();
   const review = useAskReview();
@@ -46,8 +51,8 @@ export function PetStageUpScreen() {
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s24 }}>
         <View style={{ alignItems: 'center', paddingHorizontal: space.s20, paddingTop: space.s28, paddingBottom: space.s20, borderRadius: radius.cardLg, backgroundColor: colors.primaryTint }}>
           <PopIn>
-            <View style={{ width: 136, height: 136, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <PetArt species={info.id} variant="face" size={96} label={info.petName} />
+            <View style={{ width: petCircle, height: petCircle, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <PetArt species={info.id} variant="face" size={petFaceSize} label={info.petName} />
             </View>
           </PopIn>
           <Text size="label" weight="heavy" color="primaryStrong" style={{ marginTop: space.s20 }}>

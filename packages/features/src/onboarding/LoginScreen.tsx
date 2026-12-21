@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { usePlatform } from '@dukbune/platform';
-import { Emoji, FlowScaffold, GoogleG, KakaoSymbol, Tap, Text, colors, fontSize, radius, showToast, size, space, type ColorName } from '@dukbune/ui';
+import { Emoji, FlowScaffold, GoogleG, KakaoSymbol, Tap, Text, colors, fontSize, radius, showToast, size, space, stroke, type ColorName } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { useSampleStore } from '../sample/store';
 import { HeaderSpace } from './parts';
+
+const topSpace = 100;
+const brandLogoSize = 22;
 
 const logoBox = 132;
 const logoEmoji = 104;
@@ -33,7 +36,7 @@ export function LoginScreen() {
 
   return (
     <FlowScaffold
-      header={<HeaderSpace height={100} />}
+      header={<HeaderSpace height={topSpace} />}
       bottom={
         <View>
           <LoginButton label="카카오 로그인" background="kakao" color="kakaoLabel" logo={<KakaoSymbol />} onPress={() => void logIn('kakao')} testID="login-kakao" />
@@ -66,9 +69,9 @@ function LoginButton({ label, background, color, border, logo, onPress, testID }
       onPress={onPress}
       accessibilityLabel={label}
       testID={testID}
-      style={{ minHeight: size.buttonHeight, borderRadius: radius.button, backgroundColor: colors[background], borderWidth: border ? 1 : 0, borderColor: border ? colors[border] : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s16 }}
+      style={{ minHeight: size.buttonHeight, borderRadius: radius.button, backgroundColor: colors[background], borderWidth: border ? stroke.line : 0, borderColor: border ? colors[border] : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s16 }}
     >
-      <View style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>{logo}</View>
+      <View style={{ width: brandLogoSize, height: brandLogoSize, alignItems: 'center', justifyContent: 'center' }}>{logo}</View>
       <Text size="subtitle" weight="bold" color={color} style={{ marginLeft: space.s8 }}>
         {label}
       </Text>

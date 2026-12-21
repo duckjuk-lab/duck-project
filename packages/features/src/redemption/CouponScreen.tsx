@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import { ConfirmSheet, EmojiTile, FlowScaffold, PrimaryCta, Text, colors, radius, space } from '@dukbune/ui';
+import { ConfirmSheet, EmojiTile, FlowScaffold, PrimaryCta, Text, colors, radius, space, stroke } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
 import { useAskReview } from '../rewards/RewardParts';
 import { useSample, useSampleActions } from '../sample/store';
+
+const missingTop = 120;
+const couponTileSize = 180;
+const couponEmojiSize = 112;
+const codeSpacing = 3;
 
 /** 교환한 기프티콘 바코드. Flutter: redemption/presentation/coupon_screen.dart */
 export function CouponScreen() {
@@ -17,7 +22,7 @@ export function CouponScreen() {
   if (!coupon) {
     return (
       <FlowScaffold title="기프티콘" onLeading={nav.back}>
-        <Text size="bodyLarge" color="sub" align="center" style={{ paddingTop: 120 }}>
+        <Text size="bodyLarge" color="sub" align="center" style={{ paddingTop: missingTop }}>
           기프티콘을 찾을 수 없어요
         </Text>
       </FlowScaffold>
@@ -28,7 +33,7 @@ export function CouponScreen() {
     <FlowScaffold title="기프티콘" onLeading={nav.back} bottom={<PrimaryCta label={used ? '사용 완료된 기프티콘이에요' : '사용 완료로 표시하기'} testID="coupon-use" onPress={used ? null : () => setAsking(true)} />}>
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s20, alignItems: 'center' }}>
         <View style={{ opacity: used ? 0.4 : 1 }}>
-          <EmojiTile name={p.emoji} color={p.tile} tileSize={180} emojiSize={112} tileRadius={radius.art} />
+          <EmojiTile name={p.emoji} color={p.tile} tileSize={couponTileSize} emojiSize={couponEmojiSize} tileRadius={radius.art} />
         </View>
         <Text color="sub" style={{ marginTop: space.s18 }}>
           {p.brand}
@@ -36,11 +41,11 @@ export function CouponScreen() {
         <Text size="title1" weight="heavy" align="center" keepAll accessibilityRole="header" style={{ marginTop: space.s4 }}>
           {p.name}
         </Text>
-        <View style={{ alignSelf: 'stretch', alignItems: 'center', marginTop: space.s22, paddingHorizontal: space.s16, paddingVertical: space.s20, borderRadius: radius.card, borderWidth: 1, borderColor: colors.borderSoft }}>
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', marginTop: space.s22, paddingHorizontal: space.s16, paddingVertical: space.s20, borderRadius: radius.card, borderWidth: stroke.line, borderColor: colors.borderSoft }}>
           <View accessible accessibilityRole="image" accessibilityLabel="바코드" style={{ opacity: used ? 0.25 : 1 }}>
             <Barcode code={coupon.barcode} />
           </View>
-          <Text size="subtitle" weight="bold" style={{ marginTop: space.s10, letterSpacing: 3 }}>
+          <Text size="subtitle" weight="bold" style={{ marginTop: space.s10, letterSpacing: codeSpacing }}>
             {coupon.barcode}
           </Text>
         </View>

@@ -1,10 +1,14 @@
 import { View } from 'react-native';
 import { adBonusOdds, adDailyLimit, adFood, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { CountUp, Emoji, FlowScaffold, PopIn, Text, TextLink, colors, radius, showToast, space } from '@dukbune/ui';
+import { useHapticOnShow } from '../app/haptics';
 import { useNavigator } from '../app/navigation';
 import { snackAdPlacement, useAdUsed, usePet } from '../app/server';
 import { useSample } from '../sample/store';
 import { FeedNowCta, OddsTable } from './RewardParts';
+
+const boxSize = 120;
+const boxEmojiSize = 76;
 
 /** 광고 사이 쉬는 시간 (분) */
 const cooldownMinutes = 5;
@@ -12,6 +16,7 @@ const cooldownMinutes = 5;
 /** 광고 본 뒤 보너스 상자. Flutter: rewards/presentation/ad_bonus_screen.dart */
 export function AdBonusScreen() {
   const nav = useNavigator();
+  useHapticOnShow();
   const pet = usePet();
   const bonus = useSample((s) => s.lastAdBonus);
   const watched = useAdUsed(snackAdPlacement);
@@ -31,15 +36,15 @@ export function AdBonusScreen() {
       }
     >
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, alignItems: 'center' }}>
-        <View style={{ width: 120, height: 120, borderRadius: radius.artLg, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: boxSize, height: boxSize, borderRadius: radius.artLg, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
           <PopIn>
-            <Emoji name="wrapped-gift" size={76} />
+            <Emoji name="wrapped-gift" size={boxEmojiSize} />
           </PopIn>
         </View>
         <Text size="bodyLarge" weight="bold" color="primaryStrong" style={{ marginTop: space.s20 }}>
           보너스 상자를 열었어요
         </Text>
-        <CountUp value={bonus}>
+        <CountUp value={bonus} begin={0}>
           {(n) => (
             <Text size="hero" weight="heavy" leading="display" accessibilityRole="header" accessibilityLabel={`${bonus}포인트`} style={{ marginVertical: space.s6 }} testID="ad-bonus-points">
               {`+${n}P`}
