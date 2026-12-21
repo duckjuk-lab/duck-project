@@ -47,7 +47,7 @@ export async function ActivityTools({ service, admin, query }: { service: Servic
                   <Td className="whitespace-nowrap">{q.show_on}{q.show_on === today && <span className="ml-1.5"><Badge tone="blue">오늘</Badge></span>}</Td>
                   <Td>{q.kind === 'daily' ? '오늘의 퀴즈' : '브랜드'}</Td>
                   <Td className="text-ink-2">{q.category}</Td>
-                  <Td><Link href={`${base}?quiz=${q.id}`} scroll={false} className="line-clamp-1 hover:text-accent">{q.question}</Link></Td>
+                  <Td><Link prefetch={false} href={`${base}?quiz=${q.id}`} scroll={false} className="line-clamp-1 hover:text-accent">{q.question}</Link></Td>
                 </tr>
               ))}
             </tbody>
@@ -177,7 +177,7 @@ export async function RevisitTools({ service, admin, query }: { service: Service
                 <tr key={n.id}>
                   <Td className="whitespace-nowrap text-ink-2">{fmtDateTime(n.published_at)}{n.published_at > now && <span className="ml-1.5"><Badge tone="orange">예약</Badge></span>}</Td>
                   <Td>{NOTICE_KIND[n.kind] ?? n.kind}</Td>
-                  <Td><Link href={`${base}?notice=${n.id}`} scroll={false} className="hover:text-accent">{n.title}</Link></Td>
+                  <Td><Link prefetch={false} href={`${base}?notice=${n.id}`} scroll={false} className="hover:text-accent">{n.title}</Link></Td>
                 </tr>
               ))}
             </tbody>

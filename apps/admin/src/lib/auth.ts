@@ -18,19 +18,21 @@ export type Admin = {
 /** 로그인한 운영자. 로그인 안 했으면 /login, 운영자 목록에 없으면 /no-access. */
 export const requireAdmin = cache(async (): Promise<Admin> => {
   const auth = await createAuthServerClient();
-  const { data } = await auth.auth.getUser();
-  if (!data.user) redirect('/login');
+  // 서명만 확인해 인증 서버 왕복을 줄인다. 운영자에서 빠졌는지는 아래에서 매번 DB 로 확인한다.
+  const { data } = await auth.auth.getClaims();
+  const userId = data?.claims.sub;
+  if (!userId) redirect('/login');
 
   const { data: row } = await controlDb()
     .from('admin_members')
     .select('email, role, services')
-    .eq('user_id', data.user.id)
+    .eq('user_id', userId)
     .maybeSingle();
   if (!row || !isRole(row.role)) redirect('/no-access');
 
   const services = SERVICES.map((s) => s.id).filter((id) => row.services.includes(id));
   if (services.length === 0) redirect('/no-access');
-  return { userId: data.user.id, email: row.email, role: row.role, services };
+  return { userId, email: row.email, role: row.role, services };
 });
 
 /** URL 의 서비스 값을 확인한다. 'all' 은 맡은 서비스를 합쳐 본다. */

@@ -52,7 +52,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
                   <tr key={r.id} className={selected?.id === r.id ? 'bg-accent-soft' : ''}>
                     <Td className="whitespace-nowrap text-ink-2">{fmtDateTime(r.created_at)}</Td>
                     <Td><Badge>{KIND[r.kind] ?? r.kind}</Badge></Td>
-                    <Td><Link href={`${base}?${tab === 'answered' ? 'tab=answered&' : ''}q=${r.id}`} className="line-clamp-1 hover:text-accent">{r.body}</Link></Td>
+                    <Td><Link prefetch={false} href={`${base}?${tab === 'answered' ? 'tab=answered&' : ''}q=${r.id}`} className="line-clamp-1 hover:text-accent">{r.body}</Link></Td>
                     <Td className="text-ink-3">{shortId(r.user_id)}</Td>
                   </tr>
                 ))}
