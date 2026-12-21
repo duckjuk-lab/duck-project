@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createMockApi } from '@dukbune/api';
 import { emptyQuizDay, encodeQuizDay, quizStorageKey } from '@dukbune/core';
 import { HomeScreen, PetScreen } from '@dukbune/features';
@@ -26,7 +26,7 @@ describe('오늘 할 일', () => {
     await api.attendance.checkIn();
     await api.pet.feed(1, 'req-1');
     await platform.storage.setItem(quizStorageKey('daily', now), encodeQuizDay({ ...emptyQuizDay, doneElsewhere: true }));
-    for (const id of ['a', 'b', 'c']) await api.ads.claim({ channel: 'toss', placement: 'home_mission', requestId: id });
+    for (const id of ['a', 'b', 'c']) await api.ads.claim({ channel: 'toss', placement: 'mission_box', requestId: id });
     const before = (await api.wallet.snapshot()).food;
     renderApp(<HomeScreen />, { api, clock, platform });
 
@@ -39,13 +39,51 @@ describe('오늘 할 일', () => {
     await expect(api.rewards.claimFood('today_box')).rejects.toThrow('limit_reached');
   });
 
-  it('광고를 낼 수 없으면 광고 칸을 빼고 3개로 센다', async () => {
+  it('출석하면 상자가 오고, 광고를 보면 열려서 먹이 10개를 받는다', async () => {
+    const api = createMockApi({ clock, onboarded: true });
+    await api.attendance.checkIn();
+    const before = (await api.wallet.snapshot()).food;
+    renderApp(<HomeScreen />, { api, clock });
+    await screen.findByText('출석 상자가 도착했어요');
+    fireEvent.press(screen.getByTestId('open-box'));
+    await screen.findByText('출석 상자에서 먹이 10개가 나왔어요');
+    await waitFor(() => expect(screen.queryByTestId('unopened-boxes')).toBeNull());
+    expect((await api.wallet.snapshot()).food - before).toBe(10);
+    // 간식 광고 횟수는 그대로다
+    expect(await api.ads.usedToday('toss')).toEqual({ mission_box: 1 });
+  });
+
+  it('광고를 중간에 닫으면 상자는 그대로 남는다', async () => {
+    const api = createMockApi({ clock, onboarded: true });
+    const platform = createMockPlatform({ channel: 'toss' });
+    platform.ads.showRewarded = async () => ({ rewarded: false, reason: 'closed_early' });
+    await api.attendance.checkIn();
+    renderApp(<HomeScreen />, { api, clock, platform });
+    fireEvent.press(await screen.findByTestId('open-box'));
+    await screen.findByText('광고를 끝까지 보면 먹이를 받아요');
+    expect(screen.getByText('출석 상자가 도착했어요')).toBeTruthy();
+  });
+
+  it('상자가 여러 개면 목록에서 하나씩 연다', async () => {
+    const api = createMockApi({ clock, onboarded: true });
+    await api.attendance.checkIn();
+    await api.pet.feed(1, 'req-1');
+    renderApp(<PetScreen />, { api, clock });
+    fireEvent.press(await screen.findByLabelText('열지 않은 상자 2개 보기'));
+    fireEvent.press(await screen.findByTestId('open-lunch'));
+    await screen.findByText('점심밥 상자에서 먹이 10개가 나왔어요');
+    await screen.findByLabelText('열지 않은 상자 1개 보기');
+    await screen.findByLabelText('미션 상자 3개 열기, 3개 중 1개');
+  });
+
+  it('광고를 낼 수 없으면 상자 칸을 빼고 3개로 센다', async () => {
     const api = createMockApi({ clock, onboarded: true });
     const platform = createMockPlatform({ channel: 'toss' });
     platform.ads.isAvailable = async () => false;
     await api.attendance.checkIn();
     renderApp(<HomeScreen />, { api, clock, platform });
     await screen.findByText('오늘 할 일 1/3');
+    expect(screen.queryByTestId('unopened-boxes')).toBeNull();
   });
 });
 

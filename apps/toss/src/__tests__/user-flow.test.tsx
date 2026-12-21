@@ -11,12 +11,13 @@ const clock = () => now;
 const member = (seed = {}) => createMockApi({ clock, onboarded: true, ...seed });
 
 describe('할 일을 누르면 바로 하러 간다', () => {
-  it('오늘 할 일의 출석·퀴즈·광고', async () => {
+  it('오늘 할 일의 출석·퀴즈·미션 상자', async () => {
     const { moves } = renderApp(<PetScreen />, { api: member(), clock });
     fireEvent.press(await screen.findByLabelText('오늘의 퀴즈 풀기, 아직'));
     expect(moves).toEqual(['push /quiz']);
-    fireEvent.press(await screen.findByLabelText('광고 3번 보기, 아직'));
-    await waitFor(() => expect(moves).toContain('push /ad-bonus'));
+    // 아직 받은 상자가 없으면 어떻게 받는지 알려 준다
+    fireEvent.press(await screen.findByLabelText('미션 상자 3개 열기, 3개 중 0개'));
+    await screen.findByText('출석·밥 시간·퀴즈를 하면 상자가 와요');
     fireEvent.press(screen.getByLabelText('출석하기, 아직'));
     await waitFor(() => expect(moves).toContain('push /attendance'));
   });

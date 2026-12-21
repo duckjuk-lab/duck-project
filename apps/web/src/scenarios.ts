@@ -71,6 +71,20 @@ const withPoints = (seed: Seed, points: number): Seed => ({ ...seed, api: { ...s
 const withSample = (sample: Partial<SampleState>) => (seed: Seed): Seed => ({ ...seed, sample: { ...seed.sample, ...sample } });
 const attended = (seed: Seed, now: Date, streak: number): Seed => ({ ...seed, api: { ...seed.api, attendance: { streak, lastDay: new Date(now.getFullYear(), now.getMonth(), now.getDate()), lastProtectedOn: null, monthDays: streak } } });
 
+const nextOdds = [
+  { points: 1, percent: 60 },
+  { points: 2, percent: 27 },
+  { points: 3, percent: 9 },
+  { points: 5, percent: 3 },
+  { points: 50, percent: 1 },
+];
+/** 오늘 출석하고 점심밥을 준 상태: 안 연 상자 2개 */
+const withBoxes = (s: Seed, now: Date): Seed => {
+  const base = attended(s, now, 4);
+  const lunchFeed: MockLedgerRow = { currency: 'care', delta: -1, source: 'feed', created_at: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 11, 30).toISOString() };
+  return { ...base, api: { ...base.api, seedLedger: [...(base.api.seedLedger ?? []), lunchFeed] } };
+};
+
 const app = { onboarded: true, channel: 'app' as const };
 const onboarding = { onboarded: false, channel: 'app' as const };
 const toss = { onboarded: true, channel: 'toss' as const };
@@ -168,8 +182,8 @@ const flutterSections: readonly { title: string; description?: string; items: re
         seed: (s, now) => withSample({ goalProductId: 'gift-card-10000' })(withPoints(attended(s, now, 5), 6000)),
       },
       { ...app, title: '목표 상품을 교환한 뒤', note: '포인트 카드에 다음 목표 고르기', route: routes.root, tab: 'home', seed: withSample({ goalReachedId: americano }) },
-      { ...app, title: '룰렛 확률이 바뀐 날', note: '서버가 판단하면 켜져요', route: routes.roulette, seed: withSample({ oddsLowered: true }) },
-      { ...app, title: '확률표 (바뀐 날)', note: '오늘 확률 + 평소 확률', route: routes.odds, seed: withSample({ oddsLowered: true }) },
+      { ...app, title: '미션 상자가 도착함', note: '출석·점심 상자를 광고 보고 열기', route: routes.root, tab: 'home', at: lunch, seed: withBoxes },
+      { ...app, title: '확률표 (바뀌기 3일 전)', note: '언제부터 어떻게 바뀌는지', route: routes.odds, seed: (s, now) => ({ ...s, api: { ...s.api, rouletteUpcoming: { from: new Date(now.getTime() + 3 * day), odds: nextOdds } } }) },
       { ...app, title: '리뷰 요청 (단계 업)', note: '계속하기를 누르면 스토어 리뷰 창 자리', route: routes.petStageUp },
       { ...app, title: '리뷰 요청 (14일 연속 출석)', note: '닫기(X)를 누르면 스토어 리뷰 창 자리', route: routes.attendance, seed: (s, now) => attended(s, now, 14) },
       { ...app, title: '포인트가 모자란 교환', route: routes.exchange, seed: (s) => exchange(withPoints(s, 1000)) },
