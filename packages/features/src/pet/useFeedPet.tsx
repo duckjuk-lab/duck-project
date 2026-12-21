@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { adFood, attendanceFood, petGrowth, quizDone, quizFood } from '@dukbune/core';
-import { EmojiCircle, EmojiTile, Icon, Sheet, Tap, Text, TitleSub, colors, radius, showToast, space, type ColorName, type EmojiName } from '@dukbune/ui';
+import { adFood, attendanceFood, josaRo, petGrowth, quizDone, quizFood } from '@dukbune/core';
+import { EmojiCircle, EmojiTile, Icon, PrimaryCta, Sheet, Tap, Text, TitleSub, colors, radius, showToast, space, type ColorName, type EmojiName } from '@dukbune/ui';
 import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
@@ -61,6 +61,12 @@ function NoFoodSheet({ visible, onClose, onAttend }: { visible: boolean; onClose
   const attendance = useAttendance();
   const quiz = useQuiz('daily');
   const ad = useSnackAd();
+  const goTab = useGoTab();
+  // 오늘 이미 한 것은 권하지 않는다. 출석 버튼이 없는 화면(보상 화면)에서는 홈으로 보낸다
+  const canAttend = attendance.isSuccess && !attendance.state.attendedToday;
+  const canWatch = ad.available && !ad.reachedLimit;
+  const canQuiz = !quizDone(quiz.state);
+  const ways = [canAttend && '출석', canWatch && '광고', canQuiz && '퀴즈'].filter((w) => w !== false);
   const go = (action: () => void) => () => {
     onClose();
     action();
@@ -73,12 +79,13 @@ function NoFoodSheet({ visible, onClose, onAttend }: { visible: boolean; onClose
           먹이가 다 떨어졌어요
         </Text>
         <Text color="sub" align="center" keepAll style={{ marginTop: space.s6, marginBottom: space.s20 }}>
-          출석, 광고, 퀴즈로 먹이를 모을 수 있어요
+          {ways.length > 0 ? `${josaRo(ways.join(', '))} 먹이를 모을 수 있어요` : `내일 출석하면 먹이 ${attendanceFood}개를 받아요`}
         </Text>
       </View>
-      {onAttend && !attendance.state.attendedToday ? <Shortcut emoji="spiral-calendar" tile="primaryTint" title="출석체크" sub={`먹이 ${attendanceFood}개`} onPress={go(onAttend)} /> : null}
-      {ad.available ? <Shortcut emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 포인트`} onPress={go(ad.watch)} /> : null}
-      {quizDone(quiz.state) ? null : <Shortcut emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={`맞히면 먹이 ${quizFood}개 + 포인트`} onPress={go(() => nav.push(routes.quiz))} />}
+      {canAttend ? <Shortcut emoji="spiral-calendar" tile="primaryTint" title="출석체크" sub={`먹이 ${attendanceFood}개`} onPress={go(onAttend ?? (() => goTab('home')))} /> : null}
+      {canWatch ? <Shortcut emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 포인트`} onPress={go(ad.watch)} /> : null}
+      {canQuiz ? <Shortcut emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={`맞히면 먹이 ${quizFood}개 + 포인트`} onPress={go(() => nav.push(routes.quiz))} /> : null}
+      {ways.length === 0 ? <PrimaryCta label="확인" testID="no-food-ok" onPress={onClose} /> : null}
     </Sheet>
   );
 }
