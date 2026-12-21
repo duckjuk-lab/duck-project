@@ -10,6 +10,15 @@ describe('지갑', () => {
     expect([snap.monthEarned, snap.monthSpent]).toEqual([3005, 4700]);
   });
 
+  it('어제 먹인 양은 어제 기록을 다 읽었을 때만 센다', () => {
+    const feed = (d: Date, n: number) => ({ currency: 'care', delta: -n, source: 'feed', created_at: d.toISOString() });
+    const ledger = [feed(new Date(2026, 11, 17, 8), 2), feed(new Date(2026, 11, 16, 20), 5), feed(new Date(2026, 11, 16, 7), 1)];
+    const read = (limit?: number, rows = ledger) => walletFromRows({ wallets: [], ledger: rows, month: [], now, limit });
+    expect(read()).toMatchObject({ fedToday: 2, fedYesterday: 6 });
+    expect(read(3).fedYesterday).toBeNull();
+    expect(read(4, [...ledger, feed(new Date(2026, 11, 15, 7), 9)]).fedYesterday).toBe(6);
+  });
+
   it('잔액은 통화별, 오늘 적립은 오늘 0시 이후 양수만', () => {
     const iso = (d: Date) => d.toISOString();
     const snap = walletFromRows({

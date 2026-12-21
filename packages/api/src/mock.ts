@@ -28,6 +28,7 @@ import {
   inquiryDailyLimit,
   inquiryReady,
   type QuizKind,
+  type RouletteOddsState,
   type QuizQuestion,
   type TermsItem,
 } from '@dukbune/core';
@@ -56,6 +57,8 @@ export interface MockApiOptions {
   attendance?: AttendanceRecord;
   /** 오늘 광고 자리마다 이미 본 횟수 */
   adUsed?: Record<string, number>;
+  /** 예약된 룰렛 확률 변경 */
+  rouletteUpcoming?: RouletteOddsState['upcoming'];
 }
 
 /** 서버 시드와 같은 예시 문제 (20261225000001_daily_quiz.sql) */
@@ -97,6 +100,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
   let attendance: AttendanceRecord = seed.attendance ?? emptyAttendanceRecord;
   let pet: GamePet | null = null;
   let agreedTypes: string[] = [];
+  const waitlist = new Set<string>();
   const inquiries: { kind: InquiryKind; body: string; at: Date }[] = [];
   let affection: AffectionRecord = { points: 0, playsToday: 0, playedOn: null };
   const quizAnswers = new Map<string, { attempts: number; correct: boolean }>();
@@ -234,7 +238,7 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
       },
       claimMission: notInMock('rewards.claimMission'),
       openTodayBox: notInMock('rewards.openTodayBox'),
-      rouletteOdds: () => wait({ odds: defaultRouletteOdds, upcoming: null }),
+      rouletteOdds: () => wait({ odds: defaultRouletteOdds, upcoming: seed.rouletteUpcoming ?? null }),
       recentRouletteWins: () => wait([]),
     },
 
@@ -294,6 +298,13 @@ export function createMockApi({ clock = () => new Date(), onboarded = false, lat
           { kind: 'info', title: '덕분에를 시작했어요', body: '매일 출석하고 펫을 키우면서 포인트를 모아 보세요. 모은 포인트는 기프티콘으로 바꿀 수 있어요.', publishedAt: new Date(2026, 11, 1) },
           { kind: 'info', title: '광고 보너스 확률표를 공개해요', body: '광고 시청 후 받는 보너스 포인트의 확률을 광고 보너스 화면에서 언제든 볼 수 있어요.', publishedAt: new Date(2026, 11, 8) },
         ]),
+    },
+    waitlist: {
+      joined: (feature: string) => wait(waitlist.has(feature)),
+      async join(feature: string) {
+        waitlist.add(feature);
+        await wait(null);
+      },
     },
     support: {
       async send(kind: InquiryKind, body: string) {

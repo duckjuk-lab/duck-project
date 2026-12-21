@@ -19,6 +19,13 @@ export const quizFood = 5;
 export const adDailyLimit = 10;
 export const adFood = 10;
 
+/** 버튼에 적는 광고 길이 (확정안 2-1: 보상과 길이를 먼저 보여 준다). 광고사가 정해지면 맞춘다 */
+export const adLengthSeconds = 15;
+/** 광고 버튼 문구: `광고 보고 보너스 받기 · 15초` */
+export const adLabel = (reward: string): string => `광고 보고 ${reward} · ${adLengthSeconds}초`;
+/** 보상을 바로 위에 적은 곳에서 짧게 */
+export const adShortLabel = `광고 보기 · ${adLengthSeconds}초`;
+
 /** 광고 보너스 확률표 (기대값 2P). 실제 확률·지급은 서버가 정한다. */
 export const adBonusOdds = [
   { label: '1P', points: 1, percent: 70 },
@@ -26,6 +33,17 @@ export const adBonusOdds = [
   { label: '5P', points: 5, percent: 10 },
   { label: '10P', points: 10, percent: 5 },
 ] as const;
+
+/** 광고 보너스 1번의 기대값 (확률표 기준, 반올림) */
+export const adBonusExpected = Math.round(adBonusOdds.reduce((s, o) => s + o.points * o.percent, 0) / 100);
+
+/**
+ * 오늘 더 받을 수 있는 포인트 (혜택 탭 맨 위 요약, 확정안 3-3).
+ * 출석·퀴즈·광고 보너스 남은 횟수만 센다. 광고 보너스는 랜덤이라 화면에서 "약"을 붙인다.
+ */
+export function pointsLeftToday(p: { attendedToday: boolean; quizzesLeft: number; adsLeft: number }): number {
+  return (p.attendedToday ? 0 : attendancePoints) + p.quizzesLeft * quizPoints + Math.max(0, p.adsLeft) * adBonusExpected;
+}
 
 /** 룰렛: 무료 1회(기대값 2P), 가끔 50P. 추가 회전은 광고. */
 export const rouletteJackpot = 50;
