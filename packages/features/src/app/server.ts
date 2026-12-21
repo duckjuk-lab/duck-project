@@ -245,6 +245,13 @@ export function useNotices() {
   return useQuery({ queryKey: queryKeys.notices, queryFn: () => api.notices.list() });
 }
 
+/** 간식 광고가 포인트도 주는지. 진짜 서버는 광고 배치 설정(reward_points)을 따른다: 안 주는 포인트를 준다고 적지 않는다 */
+export function useAdGivesPoints(): boolean {
+  const { samples } = useApi();
+  const { data } = useAdPlacements();
+  return !!samples || (data?.find((p) => p.placement === snackAdPlacement)?.rewardPoints ?? 0) > 0;
+}
+
 /** 지금 룰렛 확률과 예약된 변경. 읽기 전이나 못 읽으면 기본 확률 */
 export function useRouletteOdds() {
   const api = useApi();

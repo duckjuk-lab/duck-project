@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import type { StorageService } from '@dukbune/platform';
 import { createStore, useStore, type StoreApi } from 'zustand';
 import { addBusinessDays, deliveryBusinessDays, pickByOdds, defaultRouletteOdds, rouletteAdSpinLimit, type ExchangeGate } from '@dukbune/core';
-import { sampleCoupons, sampleDeliveries, type Coupon, type Delivery, type Product } from './catalog';
-import { participationOf, sampleParticipations, type Offer, type Participation } from './offers';
+import { sampleCoupons, sampleDeliveries, sampleProducts, type Coupon, type Delivery, type Product } from './catalog';
+import { participationOf, sampleOffers, sampleParticipations, type Offer, type Participation } from './offers';
 
 /**
  * 서버가 아직 없는 화면(충전소·룰렛·교환·기프티콘·목표 상품)의 예시 상태. Flutter 의 Riverpod 컨트롤러를 옮긴 것.
@@ -21,6 +22,8 @@ export interface SampleState {
   verified: boolean;
   gate: ExchangeGate;
   offerConsented: boolean;
+  /** 충전소 미션. 광고사가 붙기 전 진짜 서버에서는 비어 있다 */
+  offers: readonly Offer[];
   participations: readonly Participation[];
   rouletteFreeUsed: boolean;
   rouletteAdSpins: number;
@@ -58,6 +61,7 @@ export const initialSampleState = (now: Date): SampleState => ({
   verified: false,
   gate: { gate: 'open' },
   offerConsented: false,
+  offers: sampleOffers,
   participations: sampleParticipations(now),
   rouletteFreeUsed: false,
   rouletteAdSpins: 0,
@@ -75,10 +79,34 @@ export const initialSampleState = (now: Date): SampleState => ({
   petSection: null,
 });
 
+/** 진짜 서버에 붙었을 때: 받은 적 없는 기프티콘이나 참여하지 않은 미션을 보여 주지 않는다 */
+const serverState = { coupons: [], deliveries: [], offers: [], participations: [], ownedDecor: [] } satisfies Partial<SampleState>;
+
+/** 목표 상품은 서버에 자리가 없어 기기에 적어 둔다 */
+const goalStorageKey = 'goal-product';
+
 const SampleContext = createContext<StoreApi<SampleState> | null>(null);
 
-export function SampleProvider({ now, initial, children }: { now: Date; initial?: Partial<SampleState>; children: ReactNode }) {
-  const [store] = useState(() => createStore<SampleState>(() => ({ ...initialSampleState(now), ...initial })));
+/** server: 진짜 서버에 붙었을 때 주는 기기 저장소. 없으면 예시(가짜 API) */
+export function SampleProvider({ now, initial, server, children }: { now: Date; initial?: Partial<SampleState>; server?: StorageService; children: ReactNode }) {
+  const [store] = useState(() => createStore<SampleState>(() => ({ ...initialSampleState(now), ...(server ? serverState : null), ...initial })));
+  useEffect(() => {
+    if (!server) return;
+    let chosen = false;
+    const stop = store.subscribe((s, prev) => {
+      if (s.goalProductId === prev.goalProductId) return;
+      chosen = true;
+      void (s.goalProductId ? server.setItem(goalStorageKey, s.goalProductId) : server.removeItem(goalStorageKey)).catch(() => undefined);
+    });
+    server
+      .getItem(goalStorageKey)
+      .then((id) => {
+        // 읽는 사이에 새로 고른 목표를 덮어쓰지 않는다. 없어진 상품이면 잊는다
+        if (!chosen && id && sampleProducts.some((p) => p.id === id)) store.setState({ goalProductId: id });
+      })
+      .catch(() => undefined);
+    return stop;
+  }, [server, store]);
   return <SampleContext.Provider value={store}>{children}</SampleContext.Provider>;
 }
 

@@ -83,7 +83,7 @@ export interface Delivery {
   requestedAt: Date;
   /** 이 날까지 보낸다 (3영업일) */
   deliverBy: Date;
-  status: 'preparing' | 'needsReview';
+  status: 'preparing' | 'sent' | 'needsReview';
 }
 
 const days = (now: Date, n: number) => new Date(now.getTime() + n * 86_400_000);

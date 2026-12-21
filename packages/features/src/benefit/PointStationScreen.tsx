@@ -4,7 +4,7 @@ import { formatPoint } from '@dukbune/core';
 import { Badge, ChipTabs, DividedRow, EmojiTile, EmptyState, FlowScaffold, Icon, Sheet, Tap, Text, colors, radius, showToast, size, space, stroke, type ColorName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { useNavigator } from '../app/navigation';
-import { canInquire, collectablePoints, offerKinds, offerSorts, offerStatuses, sampleOffers, visibleOffers, type Offer, type OfferKind, type OfferSort, type OfferStatus, type Participation } from '../sample/offers';
+import { canInquire, collectablePoints, offerKinds, offerSorts, offerStatuses, visibleOffers, type Offer, type OfferKind, type OfferSort, type OfferStatus, type Participation } from '../sample/offers';
 import { useSample, useSampleActions } from '../sample/store';
 import { OfferDetailSheet, OfferInquirySheet, OfferRow } from './OfferSheets';
 
@@ -18,6 +18,7 @@ const sorts = Object.keys(offerSorts) as OfferSort[];
 /** 포인트 충전소: 미션 목록(종류·정렬) + 내 참여 내역. Flutter: benefit/presentation/point_station_screen.dart */
 export function PointStationScreen() {
   const nav = useNavigator();
+  const all = useSample((s) => s.offers);
   const joined = useSample((s) => s.participations);
   const [tab, setTab] = useState<'offers' | 'mine'>('offers');
   const pending = joined.filter((p) => p.status === 'pending').length;
@@ -28,7 +29,7 @@ export function PointStationScreen() {
           <Text size="label" color="onInverseSub">
             지금 모을 수 있는 포인트
           </Text>
-          <Text size="display2" weight="heavy" color="onPrimary" leading="display" style={{ marginTop: space.s2 }}>{formatPoint(collectablePoints(sampleOffers, joined))}</Text>
+          <Text size="display2" weight="heavy" color="onPrimary" leading="display" style={{ marginTop: space.s2 }}>{formatPoint(collectablePoints(all, joined))}</Text>
           {pending > 0 ? (
             <Tap onPress={() => setTab('mine')} accessibilityLabel={`확인 중인 미션 ${pending}건 보기`} style={{ marginTop: space.s12, alignSelf: 'flex-start', minHeight: size.iconButton, justifyContent: 'center' }}>
               <View style={{ minHeight: pendingBadgeHeight, paddingHorizontal: space.s12, borderRadius: radius.pill, backgroundColor: colors.inverseRaised, justifyContent: 'center' }}>
@@ -58,12 +59,14 @@ function UnderlineTab({ label, on, onPress }: { label: string; on: boolean; onPr
 }
 
 function OfferList() {
+  const all = useSample((s) => s.offers);
   const joined = useSample((s) => s.participations);
   const [kind, setKind] = useState<(typeof kindChips)[number]['id']>('all');
   const [sort, setSort] = useState<OfferSort>('points');
   const [sorting, setSorting] = useState(false);
   const [open, setOpen] = useState<Offer | null>(null);
-  const offers = visibleOffers(sampleOffers, joined, { kind: kind === 'all' ? undefined : kind, sort });
+  const offers = visibleOffers(all, joined, { kind: kind === 'all' ? undefined : kind, sort });
+  if (all.length === 0) return <EmptyState emoji="baby-chick" title="충전소를 준비하고 있어요" message="열리면 여기에 미션이 보여요" />;
   return (
     <View>
       <ChipTabs items={kindChips} value={kind} onChange={setKind} />

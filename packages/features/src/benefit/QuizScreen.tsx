@@ -1,10 +1,10 @@
 import { View } from 'react-native';
-import { adDailyLimit, adLabel, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
+import { adDailyLimit, adFood, adLabel, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { Announce, colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub, Icon, showToast } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
 import { useSampleStore } from '../sample/store';
-import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdUsed, useWatchAd } from '../app/server';
+import { adErrorMessage, adMissMessage, snackAdPlacement, useAdAvailable, useAdGivesPoints, useAdUsed, useWatchAd } from '../app/server';
 import { loadOf, LoadView } from '../app/load';
 import { useQuiz } from '../app/quiz';
 
@@ -37,6 +37,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const close = () => nav.back();
 
   const load = loadOf(quiz.question, quiz.day);
+  const adPoints = useAdGivesPoints();
   if (load.state !== 'ready') {
     return (
       <FlowScaffold title={title} leading="close" onLeading={close}>
@@ -85,7 +86,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
 
   const bottom = showBonus ? (
     <View>
-      <PrimaryCta label={adLabel('보너스 받기')} caption="1~10P 더, 확률 공개" fontSize="title5" testID="quiz-bonus" onPress={watchBonus.isPending ? null : takeBonus} />
+      <PrimaryCta label={adLabel('보너스 받기')} caption={adPoints ? '1~10P 더, 확률 공개' : `먹이 ${adFood}개 더`} fontSize="title5" testID="quiz-bonus" onPress={watchBonus.isPending ? null : takeBonus} />
       <View style={{ height: space.s10 }} />
       <SubtleButton label="다음에 할게요" onPress={close} />
     </View>

@@ -30,10 +30,10 @@ import { FitBox,
 import { LoadView, loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
-import { useAttendance, useWaitlist, useWallet } from '../app/server';
+import { useAdGivesPoints, useAttendance, useWaitlist, useWallet } from '../app/server';
 import { useSnackAd } from '../rewards/useSnackAd';
 import { partnerProducts } from '../sample/catalog';
-import { offerPreviewCount, sampleOffers, visibleOffers, type Offer } from '../sample/offers';
+import { offerPreviewCount, visibleOffers, type Offer } from '../sample/offers';
 import { useSample } from '../sample/store';
 import { useOpenProduct } from '../sample/useOpenProduct';
 import { OfferDetailSheet, OfferRow } from './OfferSheets';
@@ -119,11 +119,12 @@ function Content() {
 function TodaySummary({ adsLeft, quizzesLeft }: { adsLeft: number; quizzesLeft: number }) {
   const { state } = useAttendance();
   const got = useWallet().data?.pointsToday ?? 0;
-  // 광고 보너스는 1~10P 랜덤이라 기대값으로 세고 "약"을 붙인다
-  const left = pointsLeftToday({ attendedToday: state.attendedToday, quizzesLeft, adsLeft });
+  // 광고 보너스는 1~10P 랜덤이라 기대값으로 세고 "약"을 붙인다. 광고가 먹이만 주는 설정이면 세지 않는다
+  const adPoints = useAdGivesPoints() ? adsLeft : 0;
+  const left = pointsLeftToday({ attendedToday: state.attendedToday, quizzesLeft, adsLeft: adPoints });
   const cells = [
     { label: '오늘 받은', value: formatPoint(got) },
-    { label: '더 받을 수 있는', value: left === 0 ? '다 받았어요' : `${adsLeft > 0 ? '약 ' : ''}${formatPoint(left)}`, accent: true },
+    { label: '더 받을 수 있는', value: left === 0 ? '다 받았어요' : `${adPoints > 0 ? '약 ' : ''}${formatPoint(left)}`, accent: true },
   ];
   return (
     <View testID="benefit-summary" style={{ flexDirection: 'row', gap: space.s12, paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, backgroundColor: colors.surface }}>
@@ -160,6 +161,7 @@ function GroupLabel({ step, title, sub }: { step: number; title: string; sub: st
 
 /** 광고 보고 포인트 받기. 다음 시청까지 남은 시간을 1초마다 갱신한다 */
 function AdTile({ ad, fill }: { ad: ReturnType<typeof useSnackAd>; fill: boolean }) {
+  const adPoints = useAdGivesPoints();
   const [, tick] = useState(0);
   const waiting = ad.waitMs() > 0;
   useEffect(() => {
@@ -175,7 +177,7 @@ function AdTile({ ad, fill }: { ad: ReturnType<typeof useSnackAd>; fill: boolean
     <View style={{ flex: fill ? 1 : undefined, borderRadius: radius.cardLg, backgroundColor: colors.primary, paddingTop: space.s22, paddingBottom: space.s22, justifyContent: 'space-between' }}>
       <View style={{ paddingHorizontal: space.s20 }}>
         <Text size="headline3" weight="heavy" color="onPrimary" leading="tight">
-          {'광고 보고\n포인트 받기'}
+          {adPoints ? '광고 보고\n포인트 받기' : '광고 보고\n먹이 받기'}
         </Text>
         <View style={{ marginTop: space.s10 }}>
           <OnPrimaryChip label={`오늘 ${ad.watched}/${adDailyLimit}번 봤어요`} />
@@ -259,9 +261,10 @@ function AttendanceCard() {
 /** 포인트 충전소 (오퍼월). 포인트만 준다 */
 function PointStation() {
   const nav = useNavigator();
+  const offers = useSample((s) => s.offers);
   const joined = useSample((s) => s.participations);
   const [open, setOpen] = useState<Offer | null>(null);
-  const preview = visibleOffers(sampleOffers, joined).slice(0, offerPreviewCount);
+  const preview = visibleOffers(offers, joined).slice(0, offerPreviewCount);
   return (
     <View>
       <Text size="headline3" weight="heavy" leading="tight" accessibilityRole="header">
@@ -274,7 +277,13 @@ function PointStation() {
         <OfferRow key={o.id} offer={o} onPress={() => setOpen(o)} showDivider={i < preview.length - 1} />
       ))}
       <View style={{ height: space.s8 }} />
-      <GrayWideButton label="충전소 더보기" onPress={() => nav.push(routes.pointStation)} />
+      {offers.length > 0 ? (
+        <GrayWideButton label="충전소 더보기" onPress={() => nav.push(routes.pointStation)} />
+      ) : (
+        <Text color="sub" keepAll testID="offers-soon">
+          아직 준비하고 있어요. 열리면 여기에 미션이 보여요
+        </Text>
+      )}
       <OfferDetailSheet offer={open} onClose={() => setOpen(null)} />
     </View>
   );

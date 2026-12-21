@@ -37,13 +37,13 @@ export interface AppProvidersProps {
 /** 앱(토스·단독)이 화면 바깥에 한 번 두르는 공통 틀. PlatformProvider 안에 둔다 */
 export function AppProviders({ api, useNavigator, clock, queryClient, sample, children }: AppProvidersProps) {
   const [client] = useState(() => queryClient ?? createQueryClient());
-  const { capabilities } = usePlatform();
+  const { capabilities, storage } = usePlatform();
   return (
     <QueryClientProvider client={client}>
       <ApiProvider value={api}>
         <ClockProvider value={clock ?? (() => new Date())}>
           <NavigatorProvider value={useNavigator}>
-            <SampleProvider now={(clock ?? (() => new Date()))()} initial={sample}>
+            <SampleProvider now={(clock ?? (() => new Date()))()} initial={sample} server={api.samples ? undefined : storage}>
               <HostNavigationProvider value={capabilities.hostNavigationBar}>
                 {children}
                 <ToastHost bottom={toastBottom} />
