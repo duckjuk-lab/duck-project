@@ -18,5 +18,6 @@ export const queryKeys = {
   inbox: ['inbox'] as const,
   notices: ['notices'] as const,
   earnedPoints: ['wallet', 'earned'] as const,
+  waitlist: (feature: string) => ['waitlist', feature] as const,
   consents: ['consents'] as const,
 };

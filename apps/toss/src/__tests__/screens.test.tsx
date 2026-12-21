@@ -131,7 +131,9 @@ describe('홈', () => {
     await screen.findByTestId('snack-ad');
     fireEvent.press(screen.getByTestId('feed'));
     await screen.findByText('먹이가 다 떨어졌어요');
-    expect(screen.getByLabelText('광고 보기, 먹이 10개 + 포인트')).toBeTruthy();
+    expect(screen.getByLabelText('출석체크, 먹이 5개')).toBeTruthy();
+    // 광고는 혜택 탭에서만 권한다 (확정안 #9)
+    expect(screen.queryByLabelText('광고 보기, 먹이 10개 + 포인트')).toBeNull();
   });
 
   it('광고를 낼 수 없으면(토스 에러 1005) 광고 버튼과 광고 안내를 숨긴다', async () => {

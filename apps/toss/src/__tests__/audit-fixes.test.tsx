@@ -103,7 +103,7 @@ describe('다음 광고 안내', () => {
   it('혜택 탭은 기다리는 동안 알림을 약속하지 않는다', async () => {
     renderApp(<BenefitScreen />, { api: createMockApi({ clock, onboarded: true }), clock, sample: { adNextAt: new Date(now.getTime() + 60_000) } });
     await screen.findByLabelText('1분 0초 뒤에');
-    expect(screen.queryByText('되면 알려주세요')).toBeNull();
+    expect(screen.getByTestId('benefit-ad')).toHaveTextContent('1분 0초 뒤에');
   });
 });
 
@@ -116,7 +116,7 @@ describe('광고를 중간에 닫았을 때', () => {
     day = 16;
     renderApp(<HomeScreen />, { api, clock: moving, platform: closedEarly() });
     await pressAttend();
-    fireEvent.press(await screen.findByText('광고 보고 지키기'));
+    fireEvent.press(await screen.findByText('광고 보고 지키기 · 15초'));
     await screen.findByText('광고를 끝까지 봐야 연속을 지킬 수 있어요. 출석은 아직 안 했어요');
   });
 

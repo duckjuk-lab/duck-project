@@ -74,6 +74,8 @@ export interface WalletSnapshot {
   feedTimesToday: Date[];
   /** 오늘 먹인 먹이 수 */
   fedToday: number;
+  /** 어제 먹인 먹이 수. 읽은 기록이 어제를 다 담지 못하면 null (틀린 비교를 보여 주지 않는다) */
+  fedYesterday: number | null;
   /** 오늘 상자(오늘 할 일 4칸을 다 하면 여는 상자)를 열었는지. 서버 claim_food('today_box') 기록으로 본다 */
   todayBoxOpened: boolean;
 }
@@ -83,9 +85,15 @@ export function walletFromRows(input: {
   ledger: readonly { currency: string; delta: number; source: string; created_at: string; detail?: string }[];
   month: readonly { delta: number }[];
   now: Date;
+  /** 기록을 이만큼만 읽었다 */
+  limit?: number;
 }): WalletSnapshot {
   const balance = (currency: string) => input.wallets.filter((w) => w.currency === currency).reduce((s, w) => s + w.balance, 0);
   const today = new Date(input.now.getFullYear(), input.now.getMonth(), input.now.getDate());
+  const yesterday = new Date(input.now.getFullYear(), input.now.getMonth(), input.now.getDate() - 1);
+  // 기록이 잘렸으면 그저께 것까지 읽혔을 때만 어제를 다 읽은 것이다
+  const coversYesterday = !input.limit || input.ledger.length < input.limit || input.ledger.some((r) => new Date(r.created_at) < yesterday);
+  let fedYesterday = 0;
   let pointsToday = 0;
   let foodToday = 0;
   let fedToday = 0;
@@ -105,6 +113,7 @@ export function walletFromRows(input: {
         fedToday -= row.delta;
         feedTimesToday.push(at);
       }
+      if (!isToday && at >= yesterday && row.delta < 0 && row.source === 'feed') fedYesterday -= row.delta;
     }
   }
   history.sort((a, b) => b.at.getTime() - a.at.getTime());
@@ -118,9 +127,13 @@ export function walletFromRows(input: {
     monthSpent: input.month.filter((r) => r.delta < 0).reduce((s, r) => s - r.delta, 0),
     feedTimesToday,
     fedToday,
+    fedYesterday: coversYesterday ? fedYesterday : null,
     todayBoxOpened,
   };
 }
+
+/** 준비 중인 기능 (DB feature_waitlist.feature) */
+export type WaitlistFeature = 'shopping_cashback';
 
 export interface Notice {
   kind: string;
@@ -236,7 +249,7 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
           client.from('wallet_ledger').select('currency, delta, source, created_at').order('created_at', { ascending: false }).limit(walletHistoryLimit),
           client.from('wallet_ledger').select('delta').eq('currency', 'point').gte('created_at', monthStart).limit(walletMonthLimit),
         ]);
-        return walletFromRows({ wallets: unwrap(wallets), ledger: unwrap(ledger), month: unwrap(month), now });
+        return walletFromRows({ wallets: unwrap(wallets), ledger: unwrap(ledger), month: unwrap(month), now, limit: walletHistoryLimit });
       },
       /** 지금까지 모은 포인트 (MY 기록) */
       myEarnedPoints: () => rpc<number>('my_earned_points'),
@@ -388,6 +401,16 @@ export function createApi(client: ApiClient, clock: () => Date = () => new Date(
       async list(): Promise<Notice[]> {
         const rows = unwrap(await client.from('notices').select('kind, title, body, published_at').order('published_at', { ascending: false }).limit(50));
         return rows.map((r) => ({ kind: r.kind, title: r.title, body: r.body, publishedAt: new Date(r.published_at) }));
+      },
+    },
+
+    waitlist: {
+      /** "되면 알려주세요"를 이미 눌렀는지 (RLS 가 자기 신청만 보여 준다) */
+      joined: async (feature: WaitlistFeature): Promise<boolean> => unwrap(await client.from('feature_waitlist').select('feature').eq('feature', feature)).length > 0,
+      /** 신청. 한 사람은 한 번으로 센다 */
+      async join(feature: WaitlistFeature): Promise<void> {
+        const user = unwrap(await client.from('users').select('id').single());
+        unwrap(await client.from('feature_waitlist').upsert({ user_id: user.id, feature }, { onConflict: 'user_id,feature', ignoreDuplicates: true }));
       },
     },
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { deliveryBusinessDays, formatPoint, josa } from '@dukbune/core';
+import { adShortLabel, deliveryBusinessDays, formatPoint, josa } from '@dukbune/core';
 import { ConfirmSheet, EmojiTile, FlowScaffold, Icon, PrimaryCta, SmallPrimaryButton, SubtleButton, Tap, Text, TitleSub, colors, radius, showComingSoon, showToast, size, space, stroke, type ColorName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { useRewardHaptic } from '../app/haptics';
@@ -16,6 +16,8 @@ import { useSample, useSampleActions } from '../sample/store';
 const productTileSize = 88;
 const productEmojiSize = 56;
 const sheetEmojiSize = 46;
+/** 첫 교환 본인인증 순서 */
+const verifySteps = ['이름·생년월일·통신사·휴대폰 번호 입력', '문자로 온 인증번호 입력', '확인되면 바로 교환 신청'];
 
 /** 포인트로 상품 교환. Flutter: redemption/presentation/exchange_screen.dart */
 export function ExchangeScreen() {
@@ -115,6 +117,14 @@ export function ExchangeScreen() {
             <Text size="label" color="sub" leading="normal" keepAll style={{ marginTop: space.s8 }}>
               휴대폰 본인인증은 첫 교환 때 한 번만 해요. 한 사람은 한 기기에서 한 계정만 쓸 수 있어요.
             </Text>
+            <View style={{ marginTop: space.s12, gap: space.s4 }}>
+              {verifySteps.map((step, i) => (
+                <Text key={step} size="label" weight="semibold" keepAll>{`${i + 1}. ${step}`}</Text>
+              ))}
+            </View>
+            <Text size="label" weight="bold" color="primaryStrong" keepAll style={{ marginTop: space.s8 }}>
+              1분쯤 걸려요. 인증 정보는 본인 확인과 중복 가입 확인에만 써요.
+            </Text>
           </View>
         ) : null}
       </View>
@@ -150,11 +160,11 @@ function NeedAds({ count }: { count: number }) {
   const ad = useSnackAd();
   return (
     <View style={{ marginTop: space.s12, padding: space.s16, borderRadius: radius.tile, backgroundColor: colors.primaryTint }}>
-      <TitleSub title={`포인트는 다 모였어요! 광고 ${count}번만 더 보면 바꿀 수 있어요`} sub="포인트를 공정하게 나누려고, 받은 보상만큼 광고를 봐 주신 분께 먼저 보내 드려요" titleWeight="heavy" />
+      <TitleSub title={`포인트는 다 모였어요! 광고 ${count}번만 더 보면 바꿀 수 있어요`} sub="광고를 봐 주신 만큼 기프티콘을 드릴 수 있어요. 모두에게 공정하게 나누기 위한 규칙이에요" titleWeight="heavy" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginTop: space.s12 }}>
         {ad.available ? (
           <View style={{ flex: 1 }}>
-            <SmallPrimaryButton label="광고 보기" onPress={ad.watch} testID="need-ads-watch" />
+            <SmallPrimaryButton label={adShortLabel} onPress={ad.watch} testID="need-ads-watch" />
           </View>
         ) : null}
         <View style={{ flex: 1 }}>

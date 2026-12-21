@@ -48,9 +48,9 @@ export function PrimaryCta({ label, onPress, caption, inCard = false, fontSize =
 }
 
 /** 주 버튼 아래 회색 글씨 버튼 */
-export function SubtleButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function SubtleButton({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   return (
-    <Tap onPress={onPress} accessibilityLabel={label} style={{ minHeight: size.buttonMd, borderRadius: radius.buttonSm, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap onPress={onPress} testID={testID} accessibilityLabel={label} style={{ minHeight: size.buttonMd, borderRadius: radius.buttonSm, alignItems: 'center', justifyContent: 'center' }}>
       <Text size="bodyLarge" weight="bold" color="sub">
         {label}
       </Text>

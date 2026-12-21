@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
-import { adDailyLimit, rouletteAdSpinLimit, rouletteJackpot, rouletteSlots } from '@dukbune/core';
+import { adDailyLimit, adLabel, rouletteAdSpinLimit, rouletteJackpot, rouletteSlots, timeAgo } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
-import { CountUp, FlowScaffold, PopIn, PrimaryCta, Tap, Text, TextLink, announce, colors, fontSize, radius, showComingSoon, showToast, space, stroke } from '@dukbune/ui';
+import { CountUp, FlowScaffold, PopIn, PrimaryCta, Text, TextLink, announce, colors, fontSize, showComingSoon, showToast, space, stroke } from '@dukbune/ui';
+import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
-import { snackAdPlacement, useAdUsed, useSamplePost } from '../app/server';
+import { adMissMessage, snackAdPlacement, useAdUsed, useRouletteWins, useSamplePost } from '../app/server';
 import { useSample, useSampleActions, useSampleStore } from '../sample/store';
 
 const pointerWidth = 22;
@@ -30,7 +31,8 @@ export function RouletteScreen() {
   const watched = useAdUsed(snackAdPlacement);
   const freeUsed = useSample((s) => s.rouletteFreeUsed);
   const adSpins = useSample((s) => s.rouletteAdSpins);
-  const lowered = useSample((s) => s.oddsLowered);
+  const wins = useRouletteWins();
+  const now = useClock()();
   const turn = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [spinning, setSpinning] = useState(false);
@@ -39,7 +41,7 @@ export function RouletteScreen() {
 
   const hasFree = watched >= adDailyLimit && !freeUsed;
   const withAd = adSpins < rouletteAdSpinLimit;
-  const label = spinning ? '돌아가는 중…' : hasFree ? '무료로 돌리기' : withAd ? '광고 보고 한 번 더 돌리기' : '오늘은 다 돌렸어요';
+  const label = spinning ? '돌아가는 중…' : hasFree ? '무료로 돌리기' : withAd ? adLabel('한 번 더 돌리기') : '오늘은 다 돌렸어요';
 
   const spin = async () => {
     if (!post) return showComingSoon();
@@ -48,7 +50,7 @@ export function RouletteScreen() {
       const shown = await platform.ads.showRewarded('roulette_extra').catch(() => ({ rewarded: false }));
       if (!shown.rewarded) {
         setSpinning(false);
-        return showToast('광고를 끝까지 봐야 돌릴 수 있어요');
+        return showToast('reason' in shown && shown.reason !== 'closed_early' ? adMissMessage(shown.reason) : '광고를 끝까지 봐야 돌릴 수 있어요');
       }
     }
     const points = actions.spin(hasFree);
@@ -88,14 +90,7 @@ export function RouletteScreen() {
           오늘의 룰렛
         </Text>
         <Text color="sub" align="center" keepAll style={{ marginTop: space.s6 }}>{`오늘의 미션을 다 하면 한 번 무료, 가끔 ${rouletteJackpot}P가 나와요`}</Text>
-        {lowered ? (
-          <Tap onPress={() => nav.push(routes.odds)} accessibilityLabel="오늘은 확률이 바뀌었어요. 바뀐 확률 보기" hitSlop={space.s6} style={{ marginTop: space.s12, borderRadius: radius.buttonSm, backgroundColor: colors.primaryTint, paddingHorizontal: space.s14, paddingVertical: space.s8 }}>
-            <Text size="label" weight="heavy" color="primaryStrong">
-              오늘은 확률이 바뀌었어요 · 바뀐 확률 보기
-            </Text>
-          </Tap>
-        ) : null}
-        <View accessible accessibilityRole="image" accessibilityLabel="룰렛" style={{ width: wheelSize, height: wheelSize, marginTop: lowered ? space.s16 : space.s28, marginBottom: space.s24 }}>
+        <View accessible accessibilityRole="image" accessibilityLabel="룰렛" style={{ width: wheelSize, height: wheelSize, marginTop: space.s28, marginBottom: space.s24 }}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] }) }] }}>
             <Wheel />
           </Animated.View>
@@ -116,6 +111,9 @@ export function RouletteScreen() {
             </CountUp>
           </PopIn>
         ) : null}
+        {wins.map((w) => (
+          <Text key={`${w.won_at}-${w.points}`} size="label" color="sub" style={{ marginTop: space.s6 }}>{`${timeAgo(new Date(w.won_at), now)} 누군가 ${w.points}P 당첨`}</Text>
+        ))}
       </View>
     </FlowScaffold>
   );

@@ -91,7 +91,7 @@ describe('출석', () => {
     const { moves } = renderApp(<HomeScreen />, { api, clock });
     await pressAttend();
     await screen.findByText('어제 쉬었어요.\n5일 연속을 지킬까요?');
-    fireEvent.press(screen.getByText('광고 보고 지키기'));
+    fireEvent.press(screen.getByText('광고 보고 지키기 · 15초'));
     await waitFor(() => expect(moves).toEqual(['push /attendance']));
     expect((await api.attendance.status()).streak).toBe(6);
   });
@@ -106,7 +106,7 @@ describe('출석', () => {
     platform.ads.showRewarded = async () => ({ rewarded: false, reason: 'closed_early' });
     const { moves } = renderApp(<HomeScreen />, { api, clock, platform });
     await pressAttend();
-    fireEvent.press(await screen.findByText('광고 보고 지키기'));
+    fireEvent.press(await screen.findByText('광고 보고 지키기 · 15초'));
     await act(async () => {});
     expect(moves).toEqual([]);
     expect((await api.attendance.status()).streak).toBe(5);

@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { expiringPoints, formatNumber, formatPoint, isExpiringSoon, notificationSummary, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
+import { daysTogether, expiringPoints, formatNumber, formatPoint, isExpiringSoon, notificationSummary, petGrowth, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { AdBannerSlot, Announce, Badge, FitBox, Circle, CountUp, DashedBox, DividedRow, HeaderIconButton, Icon, PetArt, SmallPrimaryButton, Tap, Text, TitleSub, colors, radius, size, space, stroke, type IconName } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { loadOf } from '../app/load';
 import { routes, useNavigator, type AppRoute } from '../app/navigation';
-import { usePet, useWallet } from '../app/server';
+import { useEarnedPoints, usePet, useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
 import { useSample } from '../sample/store';
 import { expiringWindowDays } from '../rewards/PointsScreen';
@@ -97,6 +97,9 @@ export function MyScreen() {
             <SmallPrimaryButton label="교환하기" height={size.buttonMd} borderRadius={radius.button} fontSize="bodyLarge" paddingHorizontal={space.s18} onPress={() => nav.push(routes.products)} testID="open-products" />
           </View>
         </Padded>
+        <Padded>
+          <MyRecord days={pet.data ? daysTogether(pet.data.adoptedAt, now) : null} coupons={coupons.length} />
+        </Padded>
         <View style={{ flexDirection: 'row', paddingTop: space.s20, paddingBottom: space.s24, borderTopWidth: sectionBand, borderBottomWidth: sectionBand, borderColor: colors.bg }}>
           <QuickLink icon="ticket" label="기프티콘함" onPress={() => nav.push(routes.coupons)} alert={expiringCoupons > 0 ? `곧 만료 ${expiringCoupons}개` : undefined} />
           <QuickLink icon="calendarCheck" label="포인트 내역" onPress={() => nav.push(routes.points)} />
@@ -116,6 +119,30 @@ export function MyScreen() {
 }
 
 const Padded = ({ children }: { children: ReactNode }) => <View style={{ paddingHorizontal: space.s20 }}>{children}</View>;
+
+/** 나의 기록: 함께한 날 · 받은 기프티콘 · 모은 포인트 (확정안 3-6) */
+function MyRecord({ days, coupons }: { days: number | null; coupons: number }) {
+  const earned = useEarnedPoints().data;
+  const cells = [
+    { label: '함께한 날', value: days === null ? '-' : `${formatNumber(days)}일` },
+    { label: '받은 기프티콘', value: `${coupons}개` },
+    { label: '모은 포인트', value: earned === undefined ? '-' : formatPoint(earned) },
+  ];
+  return (
+    <View testID="my-record" style={{ flexDirection: 'row', marginTop: -space.s12, paddingVertical: space.s14, paddingHorizontal: space.s6, borderRadius: radius.tile, borderWidth: stroke.line, borderColor: colors.line }}>
+      {cells.map((c) => (
+        <View key={c.label} accessible accessibilityLabel={`${c.label} ${c.value}`} style={{ flex: 1, alignItems: 'center', paddingHorizontal: space.s2 }}>
+          <Text size="subtitle" weight="heavy" align="center">
+            {c.value}
+          </Text>
+          <Text size="caption" color="sub" align="center" keepAll style={{ marginTop: space.s2 }}>
+            {c.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function QuickLink({ icon, label, onPress, alert }: { icon: IconName; label: string; onPress: () => void; alert?: string }) {
   return (

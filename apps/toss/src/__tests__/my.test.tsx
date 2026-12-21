@@ -192,8 +192,15 @@ describe('MY·설정', () => {
 describe('공지·고객센터', () => {
   it('공지는 눌러서 펼친다', async () => {
     renderApp(<NoticesScreen />, { api: member() });
-    fireEvent.press(await screen.findByLabelText(/^덕분에를 시작했어요, /));
+    fireEvent.press(await screen.findByLabelText(/^안내, 덕분에를 시작했어요, /));
     expect(screen.getByText(/^매일 출석하고 펫을 키우면서/)).toBeTruthy();
+  });
+
+  it('공지를 종류로 골라 본다', async () => {
+    renderApp(<NoticesScreen />, { api: member() });
+    await screen.findByLabelText(/^안내, 덕분에를 시작했어요, /);
+    fireEvent.press(screen.getByLabelText('확률 변경'));
+    await screen.findByText('아직 확률 변경 공지가 없어요');
   });
 
   it('미니앱에서는 교환·충전소 질문을 숨긴다', async () => {

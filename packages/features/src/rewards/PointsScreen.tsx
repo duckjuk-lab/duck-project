@@ -7,6 +7,7 @@ import { LoadView, loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
+import { useSampleStore } from '../sample/store';
 
 type Filter = 'all' | 'earned' | 'spent';
 const filters: readonly { id: Filter; label: string }[] = [
@@ -23,6 +24,7 @@ const filters: readonly { id: Filter; label: string }[] = [
 export function PointsScreen() {
   const nav = useNavigator();
   const goTab = useGoTab();
+  const sample = useSampleStore();
   const now = useClock()();
   const wallet = useWallet();
   const [filter, setFilter] = useState<Filter>('all');
@@ -34,7 +36,12 @@ export function PointsScreen() {
       </FlowScaffold>
     );
   }
-  const { points, history } = wallet.data;
+  const { points, history, monthEarned, monthSpent } = wallet.data;
+  // 지금 포인트로 바꿀 수 있는 상품만 먼저 보여 준다
+  const useBeforeExpiry = () => {
+    sample.setState({ affordableOnly: true });
+    nav.push(routes.products);
+  };
   const expiring = expiringPoints({ balance: points, history, now, windowDays: expiringWindowDays });
   const entries = history.filter((e) => (filter === 'all' ? true : filter === 'earned' ? e.points > 0 : e.points < 0));
 
@@ -62,6 +69,9 @@ export function PointsScreen() {
               </Text>
             )}
           </CountUp>
+          <Text size="label" weight="semibold" color="sub" keepAll style={{ marginTop: space.s12 }} testID="points-month">
+            {`${now.getMonth() + 1}월 적립 +${formatPoint(monthEarned)} · 사용 −${formatPoint(monthSpent)}`}
+          </Text>
         </View>
         {/* 곧 사라질 포인트는 맨 위에 고정하고 바로 바꾸러 가게 한다 */}
         {expiring ? (
@@ -69,7 +79,7 @@ export function PointsScreen() {
             <View style={{ flex: 1, marginRight: space.s8 }}>
               <TitleSub title={`${formatPoint(expiring.points)}가 ${expiring.on.getMonth() + 1}월 ${expiring.on.getDate()}일에 사라져요`} sub="포인트는 모은 날부터 1년 동안 쓸 수 있어요" titleSize="body" titleWeight="heavy" titleColor="wrongText" />
             </View>
-            <SmallPrimaryButton label="소멸 전에 바꾸기" onPress={() => nav.push(routes.products)} />
+            <SmallPrimaryButton label="소멸 전에 바꾸기" onPress={useBeforeExpiry} />
           </View>
         ) : null}
         <ChipTabs items={filters} value={filter} onChange={setFilter} />

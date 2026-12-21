@@ -12,6 +12,8 @@ export interface BubbleInput {
   adsAvailable?: boolean;
   /** 목표 상품까지 모자란 포인트를 채울 수 있는 충전소 미션 이름 */
   goalOffer?: string | null;
+  /** 그 미션으로 목표를 다 채우지 못하면, 하고 났을 때 모이는 비율 */
+  goalPercent?: number | null;
   /** 다음 광고까지 남은 시간 */
   adWaitMs?: number;
   /** 남은 오늘 할 일 */
@@ -26,6 +28,7 @@ export interface BubbleInput {
 export function mascotBubble(input: BubbleInput): { message: string; action: BubbleAction } {
   const { quizDone, tasksLeft = 0, adWaitMs = 0 } = input;
   if (!input.attendedToday) return { message: `출석하면 먹이 ${attendanceFood}개, 오늘도 와 줘서 고마워요`, action: 'attend' };
+  if (input.goalOffer && input.goalPercent != null) return { message: `${input.goalOffer} 하면 목표의 ${input.goalPercent}%가 모여요`, action: 'goalOffer' };
   if (input.goalOffer) return { message: `${input.goalOffer} 하나면 목표까지 바로 모여요`, action: 'goalOffer' };
   if (input.adsAvailable === false) {
     if (!quizDone) return { message: '오늘의 퀴즈를 맞히면 먹이를 받아요', action: 'quiz' };

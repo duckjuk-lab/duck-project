@@ -41,18 +41,14 @@ export function usePushPrefs() {
   return { prefs: prefs.data, toggle };
 }
 
-/** 설정 화면에 보이는 알림 (끌 수 없는 알림은 늘 켜져 있어 보이지 않는다) */
-const shown: readonly PushKind[] = ['petHungry', 'adReady', 'attendance', 'benefit', 'mealBreakfast', 'mealLunch', 'mealDinner'];
-const shownKinds = shown.map((id) => pushKinds.find((k) => k.id === id)!);
-
-/** "5개 켜짐" 의 수: 설정 화면에 보이는 알림만 센다 */
-export const visiblePushCount = (prefs: ReadonlySet<PushKind>) => shown.filter((k) => prefs.has(k)).length;
+/** "5개 켜짐" 의 수: 켜고 끌 수 있는 알림만 센다 (항상 켜진 것까지 세면 모두 꺼도 3개로 보인다) */
+export const visiblePushCount = (prefs: ReadonlySet<PushKind>) => pushKinds.filter((k) => !k.locked && prefs.has(k.id)).length;
 
 /** 알림 설정. Flutter: settings/presentation/settings_screen.dart NotificationSettingsScreen */
 export function NotificationSettingsScreen() {
   const nav = useNavigator();
   const { prefs, toggle } = usePushPrefs();
-  const rows = (meal: boolean) => shownKinds.filter((k) => !!k.meal === meal).map((k) => <PushRow key={k.id} info={k} on={prefs?.has(k.id) ?? false} onToggle={() => toggle.mutate(k.id)} />);
+  const rows = (meal: boolean) => pushKinds.filter((k) => !!k.meal === meal).map((k) => <PushRow key={k.id} info={k} on={prefs?.has(k.id) ?? false} onToggle={() => toggle.mutate(k.id)} />);
   return (
     <FlowScaffold title="알림 설정" onLeading={nav.back}>
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s40 }}>
@@ -72,6 +68,19 @@ export function NotificationSettingsScreen() {
 
 /** 줄 어디를 눌러도 켜고 끈다 */
 function PushRow({ info, on, onToggle }: { info: PushKindInfo; on: boolean; onToggle: () => void }) {
+  // 받은 기프티콘과 포인트를 잃지 않게 끌 수 없는 알림
+  if (info.locked) {
+    return (
+      <View accessible accessibilityLabel={`${info.title}, 항상 켜짐, ${info.description}`} testID={`push-${info.id}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
+        <View style={{ flex: 1, marginRight: space.s12 }}>
+          <TitleSub title={info.title} sub={info.description} titleSize="subtitle" titleWeight="semibold" subSize="label" gap={space.s4} />
+        </View>
+        <Text size="label" weight="bold" color="sub">
+          항상 켜짐
+        </Text>
+      </View>
+    );
+  }
   return (
     <Tap onPress={onToggle} accessibilityRole="switch" checked={on} accessibilityLabel={`${info.title}, ${info.description}`} testID={`push-${info.id}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.s16 }}>
       <View style={{ flex: 1, marginRight: space.s12 }}>

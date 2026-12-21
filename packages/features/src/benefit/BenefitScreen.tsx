@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { adDailyLimit, attendanceCycle, attendanceGiftPoints, attendancePoints, formatNumber, formatPoint, quizDone, quizFood, quizPoints, type QuizKind } from '@dukbune/core';
+import { adDailyLimit, adShortLabel, attendanceCycle, attendanceGiftPoints, attendancePoints, formatNumber, formatPoint, pointsLeftToday, quizDone, quizFood, quizPoints, type QuizKind } from '@dukbune/core';
 import { FitBox,
   AdBannerSlot,
   AttendanceStamp,
@@ -13,6 +13,8 @@ import { FitBox,
   Icon,
   MascotBubble,
   SectionHeader,
+  SubtleButton,
+  showToast,
   StampRow,
   Tap,
   Text,
@@ -28,7 +30,7 @@ import { FitBox,
 import { LoadView, loadOf } from '../app/load';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
-import { useAttendance, useWallet } from '../app/server';
+import { useAttendance, useWaitlist, useWallet } from '../app/server';
 import { useSnackAd } from '../rewards/useSnackAd';
 import { partnerProducts } from '../sample/catalog';
 import { offerPreviewCount, sampleOffers, visibleOffers, type Offer } from '../sample/offers';
@@ -78,6 +80,10 @@ function Content() {
         <View style={{ flexDirection: 'row', marginVertical: space.s14 }}>
           <MascotBubble message={message} />
         </View>
+        <TodaySummary adsLeft={ad.available ? adDailyLimit - ad.watched : 0} quizzesLeft={(daily ? 0 : 1) + (brand ? 0 : 1)} />
+        <View style={{ marginTop: space.s20, marginBottom: space.s10 }}>
+          <GroupLabel step={1} title="오늘 받기" sub={ad.available ? '광고·퀴즈·출석으로 매일 조금씩' : '퀴즈·출석으로 매일 조금씩'} />
+        </View>
         <View style={{ flexDirection: row ? 'row' : 'column', gap: space.s12, minHeight: row ? missionRowHeight : undefined }}>
           {ad.available ? <AdTile ad={ad} fill={row} /> : null}
           <View style={{ flex: row ? 1 : undefined, gap: space.s12 }}>
@@ -90,8 +96,12 @@ function Content() {
         <AttendanceCard />
       </View>
       <View style={{ paddingHorizontal: space.s16, paddingTop: space.s32 }}>
+        <GroupLabel step={2} title="크게 모으기" sub="미션 하나에 수백~수천 포인트" />
+        <View style={{ height: space.s14 }} />
         <PointStation />
         <View style={{ height: space.sectionGap }} />
+        <GroupLabel step={3} title="쓰기" sub="모은 포인트로 사고, 쇼핑하며 또 모으기" />
+        <View style={{ height: space.s14 }} />
         <SectionHeader title="포인트로 바로 사는 제휴 상품" onPress={() => nav.push(routes.products)} />
       </View>
       <PartnerProducts />
@@ -102,6 +112,49 @@ function Content() {
       </View>
       <AdBannerSlot />
     </>
+  );
+}
+
+/** 맨 위 요약: 오늘 받은 포인트 / 더 받을 수 있는 포인트 (확정안 3-3) */
+function TodaySummary({ adsLeft, quizzesLeft }: { adsLeft: number; quizzesLeft: number }) {
+  const { state } = useAttendance();
+  const got = useWallet().data?.pointsToday ?? 0;
+  // 광고 보너스는 1~10P 랜덤이라 기대값으로 세고 "약"을 붙인다
+  const left = pointsLeftToday({ attendedToday: state.attendedToday, quizzesLeft, adsLeft });
+  const cells = [
+    { label: '오늘 받은', value: formatPoint(got) },
+    { label: '더 받을 수 있는', value: left === 0 ? '다 받았어요' : `${adsLeft > 0 ? '약 ' : ''}${formatPoint(left)}`, accent: true },
+  ];
+  return (
+    <View testID="benefit-summary" style={{ flexDirection: 'row', gap: space.s12, paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, backgroundColor: colors.surface }}>
+      {cells.map((c) => (
+        <View key={c.label} accessible accessibilityLabel={`${c.label} 포인트 ${c.value}`} style={{ flex: 1 }}>
+          <Text size="label" color="sub" keepAll>
+            {c.label}
+          </Text>
+          <Text size="title3" weight="heavy" color={c.accent ? 'primaryStrong' : 'ink'} keepAll style={{ marginTop: space.s2 }}>
+            {c.value}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** 세 덩어리 머리말: 1 오늘 받기 · 2 크게 모으기 · 3 쓰기 (확정안 3-3) */
+function GroupLabel({ step, title, sub }: { step: number; title: string; sub: string }) {
+  return (
+    <View accessible accessibilityRole="header" accessibilityLabel={`${step}. ${title}. ${sub}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s6 }}>
+      <Text size="label" weight="heavy" color="primaryStrong">
+        {String(step)}
+      </Text>
+      <Text size="subtitle" weight="heavy">
+        {title}
+      </Text>
+      <Text size="caption" color="sub" keepAll>
+        {sub}
+      </Text>
+    </View>
   );
 }
 
@@ -117,7 +170,7 @@ function AdTile({ ad, fill }: { ad: ReturnType<typeof useSnackAd>; fill: boolean
   const left = Math.floor(ad.waitMs() / 1000);
   const ready = !ad.reachedLimit && left <= 0;
   // 못 보는 동안에는 버튼 자리에 언제 볼 수 있는지 적는다. 알려 준다고 약속하지는 않는다 (알림 기능이 아직 없다)
-  const label = ad.reachedLimit ? '내일 또 볼 수 있어요' : ready ? '광고 보기' : `${left >= 60 ? `${Math.floor(left / 60)}분 ` : ''}${left % 60}초 뒤에`;
+  const label = ad.reachedLimit ? '내일 또 볼 수 있어요' : ready ? adShortLabel : `${left >= 60 ? `${Math.floor(left / 60)}분 ` : ''}${left % 60}초 뒤에`;
   return (
     <View style={{ flex: fill ? 1 : undefined, borderRadius: radius.cardLg, backgroundColor: colors.primary, paddingTop: space.s22, paddingBottom: space.s22, justifyContent: 'space-between' }}>
       <View style={{ paddingHorizontal: space.s20 }}>
@@ -255,18 +308,40 @@ const cashback: readonly { emoji: EmojiName; tile: ColorName; label: string; rat
   { emoji: 'airplane', tile: 'tileMint', label: '여행', rate: 6 },
 ];
 
+/** 아직 준비 중이라 "되면 알려주세요"로 수요를 모은다. 카테고리를 눌러도 신청된다 (확정안 3-3) */
 function Cashback() {
+  const { joined, join } = useWaitlist('shopping_cashback');
+  const onJoin = () => {
+    if (joined) return showToast('이미 신청했어요. 열리면 알려 드릴게요');
+    if (join.isPending) return;
+    join.mutate(undefined, {
+      onSuccess: () => showToast('쇼핑 적립이 열리면 알려 드릴게요'),
+      onError: () => showToast('신청하지 못했어요. 잠시 뒤 다시 해 주세요'),
+    });
+  };
   return (
-    <View style={{ flexDirection: 'row' }}>
-      {cashback.map((item) => (
-        <View key={item.label} accessible accessibilityLabel={`${item.label}, 최대 ${item.rate}% 적립, 준비 중`} style={{ flex: 1, alignItems: 'center' }}>
-          <EmojiCircle name={item.emoji} color={item.tile} circleSize={cashbackCircle} emojiSize={cashbackEmojiSize} />
-          <Text weight="bold" align="center" style={{ marginTop: space.s8 }}>
-            {item.label}
-          </Text>
-          <Text size="caption" weight="bold" color="primaryStrong">{`최대 ${item.rate}%`}</Text>
-        </View>
-      ))}
+    <View>
+      <View style={{ flexDirection: 'row' }}>
+        {cashback.map((item) => (
+          <Tap plain key={item.label} onPress={onJoin} accessibilityLabel={`${item.label}, 최대 ${item.rate}% 적립, 준비 중. ${joined ? '알림 신청했어요' : '누르면 알림을 신청해요'}`} style={{ flex: 1, alignItems: 'center' }}>
+            <EmojiCircle name={item.emoji} color={item.tile} circleSize={cashbackCircle} emojiSize={cashbackEmojiSize} />
+            <Text weight="bold" align="center" style={{ marginTop: space.s8 }}>
+              {item.label}
+            </Text>
+            <Text size="caption" weight="bold" color="primaryStrong">{`최대 ${item.rate}%`}</Text>
+          </Tap>
+        ))}
+      </View>
+      <Text size="label" color="sub" align="center" keepAll style={{ marginTop: space.s16, marginBottom: space.s10 }}>
+        원하는 분이 많으면 먼저 열게요
+      </Text>
+      {joined ? (
+        <Text weight="bold" color="primaryStrong" align="center" testID="waitlist-joined">
+          알림 신청했어요
+        </Text>
+      ) : (
+        <SubtleButton label="되면 알려주세요" testID="waitlist-join" onPress={onJoin} />
+      )}
     </View>
   );
 }

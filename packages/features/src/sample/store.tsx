@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
-import { addBusinessDays, deliveryBusinessDays, pickByOdds, defaultRouletteOdds, rouletteAdSpinLimit, type ExchangeGate, type RouletteOdd } from '@dukbune/core';
+import { addBusinessDays, deliveryBusinessDays, pickByOdds, defaultRouletteOdds, rouletteAdSpinLimit, type ExchangeGate } from '@dukbune/core';
 import { sampleCoupons, sampleDeliveries, type Coupon, type Delivery, type Product } from './catalog';
 import { participationOf, sampleParticipations, type Offer, type Participation } from './offers';
 
@@ -25,8 +25,6 @@ export interface SampleState {
   rouletteFreeUsed: boolean;
   rouletteAdSpins: number;
   interstitialShown: boolean;
-  /** 오늘 확률이 평소와 다른지 */
-  oddsLowered: boolean;
   /** 다음 광고를 볼 수 있는 시각 */
   adNextAt: Date | null;
   /** 마지막 광고 보너스 포인트 */
@@ -38,6 +36,8 @@ export interface SampleState {
   ownedDecor: readonly string[];
   /** 교환·기프티콘·약관 전문 화면이 볼 항목 */
   productId: string | null;
+  /** 상품 목록을 '바꿀 수 있어요'만 켠 채로 연다 (소멸 전에 바꾸기) */
+  affordableOnly: boolean;
   couponId: string | null;
   termsId: string | null;
   /** 위에 쌓인 화면에서 옮겨 갈 탭 (useGoTab) */
@@ -48,14 +48,6 @@ export interface SampleState {
 
 /** 펫 탭 안에서 바로 갈 수 있는 자리 */
 export type PetSection = 'top' | 'tasks' | 'steps' | 'decor';
-
-export const rouletteLoweredOdds: readonly RouletteOdd[] = [
-  { points: 1, percent: 68 },
-  { points: 2, percent: 24 },
-  { points: 3, percent: 6 },
-  { points: 5, percent: 1 },
-  { points: 50, percent: 1 },
-];
 
 export const initialSampleState = (now: Date): SampleState => ({
   account: null,
@@ -70,13 +62,13 @@ export const initialSampleState = (now: Date): SampleState => ({
   rouletteFreeUsed: false,
   rouletteAdSpins: 0,
   interstitialShown: false,
-  oddsLowered: false,
   adNextAt: null,
   lastAdBonus: 0,
   giftDoubled: false,
   reviewAsked: false,
   ownedDecor: ['check-scarf'],
   productId: null,
+  affordableOnly: false,
   couponId: null,
   termsId: null,
   pendingTab: null,
@@ -136,7 +128,7 @@ export function sampleActions(store: StoreApi<SampleState>) {
       const free = hasFree && !s.rouletteFreeUsed;
       if (!free && s.rouletteAdSpins >= rouletteAdSpinLimit) return null;
       set(free ? { rouletteFreeUsed: true } : { rouletteAdSpins: s.rouletteAdSpins + 1 });
-      return pickByOdds(s.oddsLowered ? rouletteLoweredOdds : defaultRouletteOdds, Math.floor(Math.random() * 100));
+      return pickByOdds(defaultRouletteOdds, Math.floor(Math.random() * 100));
     },
   };
 }

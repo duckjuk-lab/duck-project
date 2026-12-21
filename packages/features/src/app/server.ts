@@ -3,8 +3,8 @@
  * 지급 금액·한도는 서버가 정하고, 화면은 서버가 돌려준 값만 보인다.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isRejected, queryKeys, type GamePet, type WalletSnapshot } from '@dukbune/api';
-import { attendanceFromRecord, emptyAttendanceRecord, newRequestId, type TermsItem } from '@dukbune/core';
+import { isRejected, queryKeys, type GamePet, type WaitlistFeature, type WalletSnapshot } from '@dukbune/api';
+import { attendanceFromRecord, defaultRouletteOdds, emptyAttendanceRecord, newRequestId, rouletteJackpot, type TermsItem } from '@dukbune/core';
 import { usePlatform, type StorageService } from '@dukbune/platform';
 import { useApi, useClock } from './api';
 
@@ -171,7 +171,8 @@ export function adErrorMessage(e: unknown): string {
 
 /** 광고를 못 받았을 때 안내 */
 export function adMissMessage(reason: 'not_loaded' | 'closed_early' | 'unavailable' | undefined): string {
-  return reason === 'closed_early' ? '광고를 끝까지 보면 먹이를 받아요' : '지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요';
+  if (reason === 'closed_early') return '광고를 끝까지 보면 먹이를 받아요';
+  return reason === 'unavailable' ? '지금은 광고를 볼 수 없어요. 잠시 뒤 다시 해 주세요' : '광고를 불러오지 못했어요. 잠시 뒤 다시 해 볼까요?';
 }
 
 /** 오늘 광고 자리마다 본 횟수 (서버가 센 값) */
@@ -242,6 +243,30 @@ export function useInbox() {
 export function useNotices() {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.notices, queryFn: () => api.notices.list() });
+}
+
+/** 지금 룰렛 확률과 예약된 변경. 읽기 전이나 못 읽으면 기본 확률 */
+export function useRouletteOdds() {
+  const api = useApi();
+  const { data } = useQuery({ queryKey: queryKeys.rouletteOdds, queryFn: () => api.rewards.rouletteOdds() });
+  return data ?? { odds: defaultRouletteOdds, upcoming: null };
+}
+
+/** 룰렛 최근 큰 당첨 (서버에 남은 실제 기록만) */
+export function useRouletteWins() {
+  const api = useApi();
+  const { data } = useQuery({ queryKey: queryKeys.rouletteWins, queryFn: () => api.rewards.recentRouletteWins(rouletteJackpot) });
+  return data ?? [];
+}
+
+/** 준비 중인 기능 "되면 알려주세요" (확정안 3-3) */
+export function useWaitlist(feature: WaitlistFeature) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = queryKeys.waitlist(feature);
+  const { data } = useQuery({ queryKey: key, queryFn: () => api.waitlist.joined(feature) });
+  const join = useMutation({ mutationFn: () => api.waitlist.join(feature), onSuccess: () => qc.setQueryData(key, true) });
+  return { joined: data === true, join };
 }
 
 /** 지금까지 모은 포인트 (MY 기록) */
