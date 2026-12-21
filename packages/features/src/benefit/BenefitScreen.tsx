@@ -20,7 +20,6 @@ import { FitBox,
   colors,
   radius,
   showComingSoon,
-  showToast,
   space,
   type ColorName,
   type EmojiName,
@@ -112,9 +111,8 @@ function AdTile({ ad }: { ad: ReturnType<typeof useSnackAd> }) {
   const left = Math.floor(ad.waitMs() / 1000);
   const ready = !ad.reachedLimit && left <= 0;
   const status = ad.reachedLimit ? '오늘은 다 봤어요' : ready ? '지금 볼 수 있어요' : `${Math.floor(left / 60)}분 ${left % 60}초 뒤 다시 보기`;
-  const label = ad.reachedLimit ? '내일 다시 볼 수 있어요' : ready ? '광고 보기' : '되면 알려주세요';
-  // 버튼 글자가 "되면 알려주세요" 라서 시간 대신 알림 안내
-  const onButton = ready ? ad.watch : () => showToast('다시 볼 수 있을 때 알려드릴게요');
+  // 알림을 보내는 기능이 생기기 전에는 알려 준다고 약속하지 않는다
+  const label = ad.reachedLimit ? '내일 다시 볼 수 있어요' : ready ? '광고 보기' : '잠시 뒤에 봐요';
   return (
     <View style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.primary, paddingTop: space.s22, paddingBottom: space.s22, justifyContent: 'space-between' }}>
       <View style={{ paddingHorizontal: space.s20 }}>
@@ -129,7 +127,7 @@ function AdTile({ ad }: { ad: ReturnType<typeof useSnackAd> }) {
         <Text size="label" weight="bold" color="onPrimary" style={{ marginBottom: space.s12, marginRight: -space.s12 }}>
           {status}
         </Text>
-        <Tap onPress={ad.reachedLimit ? null : onButton} accessibilityLabel={label} testID="benefit-ad" style={{ minHeight: adButtonHeight, paddingHorizontal: space.s6, borderRadius: radius.input, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap onPress={ready ? ad.watch : null} accessibilityLabel={label} testID="benefit-ad" style={{ minHeight: adButtonHeight, paddingHorizontal: space.s6, borderRadius: radius.input, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Text weight="heavy" color="primaryStrong" align="center" keepAll>
             {label}
           </Text>
