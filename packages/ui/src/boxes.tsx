@@ -45,6 +45,17 @@ export function Badge({ label, color = 'sub', background = 'bg' }: { label: stri
   );
 }
 
+/** 브랜드색 카드 위 작은 글자. 흰 글자만 얹으면 흐려서 진한 바탕을 깐다 */
+export function OnPrimaryChip({ label }: { label: string }) {
+  return (
+    <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.primaryStrong, borderRadius: radius.chip, paddingHorizontal: space.s8, paddingVertical: space.s2 }}>
+      <Text size="caption" weight="bold" color="onPrimary" keepAll>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 /** 원 안에 아무거나 */
 export function Circle({ children, diameter = size.avatar, color = 'bg' }: { children?: ReactNode; diameter?: number; color?: ColorName }) {
   return <View style={{ width: diameter, height: diameter, borderRadius: radius.pill, backgroundColor: colors[color], alignItems: 'center', justifyContent: 'center' }}>{children}</View>;

@@ -1,6 +1,6 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './Icon';
 import { Tap } from './Tap';
 import { Text } from './Text';
@@ -46,6 +46,31 @@ export function FlowHeader({ title = '', leading = 'back', onLeading, trailing }
   );
 }
 
+/**
+ * 키보드가 가리는 높이 (아래 안전 영역 제외). iOS 는 키보드가 화면을 덮기만 해서 아래 버튼을 직접 올려야 한다.
+ * 안드로이드는 창이 스스로 줄어들어 0 이다. KeyboardAvoidingView 는 위에 토스 머리가 있으면 그만큼 덜 올라가서 쓰지 않는다.
+ */
+function useKeyboardCover(): number {
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      Keyboard.scheduleLayoutAnimation(e);
+      setHeight(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => {
+      Keyboard.scheduleLayoutAnimation(e);
+      setHeight(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return Math.max(height - bottomInset, 0);
+}
+
 export interface FlowScaffoldProps {
   children: ReactNode;
   title?: string;
@@ -67,6 +92,7 @@ export interface FlowScaffoldProps {
  * 토스 미니앱은 위쪽 내비게이션 바를 토스가 그리므로 아래쪽 안전 영역만 띄운다.
  */
 export function FlowScaffold({ children, title, leading = 'back', onLeading, header, bottom, fill, backgroundColor = 'surface', testID }: FlowScaffoldProps) {
+  const keyboard = useKeyboardCover();
   return (
     <SafeAreaView testID={testID} edges={['bottom']} style={{ flex: 1, backgroundColor: colors[backgroundColor] }}>
       {header ?? <FlowHeader title={title} leading={leading} onLeading={onLeading} />}
@@ -74,6 +100,7 @@ export function FlowScaffold({ children, title, leading = 'back', onLeading, hea
         {children}
       </ScrollView>
       {bottom ? <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s16 }}>{bottom}</View> : null}
+      <View testID="keyboard-space" style={{ height: keyboard }} />
     </SafeAreaView>
   );
 }

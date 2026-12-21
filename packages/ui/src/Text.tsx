@@ -1,7 +1,11 @@
-import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
+import { PixelRatio, Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 import { keepAll as keepAllText } from '@dukbune/core';
 import { useAnnounce, type AnnounceWhen } from './announce';
 import { colors, fontSize, leading as leadings, weight as weights, maxFontScale, type ColorName, type FontSize, type Leading, type Weight } from './tokens';
+
+/** 휴대폰 글자 크기를 눈에 띄게 키워 쓰는지. 반쪽 칸을 위아래로 놓거나 줄이지 않고 줄바꿈할 때 본다 */
+export const isLargeText = () => PixelRatio.getFontScale() > largeTextFrom;
+const largeTextFrom = 1.15;
 
 export interface TextProps extends RNTextProps {
   size?: FontSize;
