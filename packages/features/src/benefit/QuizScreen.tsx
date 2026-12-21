@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { adDailyLimit, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
+import { adDailyLimit, adLabel, canMarkHelpful, canRetryQuiz, offersQuizBonus, quizAnswered, quizFood, quizPoints, quizShowsAnswer, type QuizKind } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { Announce, colors, FlowScaffold, PrimaryCta, radius, space, stroke, SubtleButton, Tap, Text, TitleSub, Icon, showToast } from '@dukbune/ui';
 import { routes, useNavigator } from '../app/navigation';
@@ -61,7 +61,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
   const retry = async () => {
     const shown = await platform.ads.showRewarded(retryPlacement).catch(() => null);
     if (shown?.rewarded) return quiz.retry();
-    showToast(shown?.reason === 'closed_early' ? '광고를 끝까지 봐야 다시 풀 수 있어요' : adErrorMessage(null));
+    showToast(shown?.reason === 'closed_early' ? '광고를 끝까지 봐야 다시 풀 수 있어요' : adMissMessage('not_loaded'));
   };
 
   const reveal = () => {
@@ -85,7 +85,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
 
   const bottom = showBonus ? (
     <View>
-      <PrimaryCta label="광고 보고 보너스 받기" caption="1~10P 더, 확률 공개" fontSize="title5" testID="quiz-bonus" onPress={watchBonus.isPending ? null : takeBonus} />
+      <PrimaryCta label={adLabel('보너스 받기')} caption="1~10P 더, 확률 공개" fontSize="title5" testID="quiz-bonus" onPress={watchBonus.isPending ? null : takeBonus} />
       <View style={{ height: space.s10 }} />
       <SubtleButton label="다음에 할게요" onPress={close} />
     </View>
@@ -93,7 +93,7 @@ export function QuizScreen({ kind = 'daily' }: { kind?: QuizKind }) {
     <PrimaryCta label="확인" fontSize="title5" testID="quiz-close" onPress={close} />
   ) : answered && canRetryQuiz(state) && adsAvailable ? (
     <View>
-      <PrimaryCta label="광고 보고 다시 풀기" fontSize="title5" testID="quiz-retry" onPress={() => void retry()} />
+      <PrimaryCta label={adLabel('다시 풀기')} fontSize="title5" testID="quiz-retry" onPress={() => void retry()} />
       <View style={{ height: space.s10 }} />
       <SubtleButton label="정답 볼게요" onPress={reveal} />
     </View>

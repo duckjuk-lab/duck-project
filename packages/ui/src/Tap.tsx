@@ -4,6 +4,9 @@ import { duration } from './tokens';
 
 export interface TapProps {
   onPress?: (() => void) | null;
+  /** 길게 누르기와 손을 떼기 (먹이 연속으로 주기) */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
   /** 누를 때 살짝 줄어든다 (주 버튼) */
@@ -45,7 +48,7 @@ export function splitTapStyle(style: StyleProp<ViewStyle>): { outer: ViewStyle; 
 }
 
 /** 누를 수 있는 영역. Flutter Pressable / PlainTap. onPress 가 없으면 꺼진 상태로 읽힌다 */
-export function Tap({ onPress, children, style, scaleOnPress, plain, accessibilityLabel, accessibilityRole = 'button', selected, checked, expanded, testID, hitSlop }: TapProps) {
+export function Tap({ onPress, onLongPress, onPressOut, children, style, scaleOnPress, plain, accessibilityLabel, accessibilityRole = 'button', selected, checked, expanded, testID, hitSlop }: TapProps) {
   const scale = useRef(new Animated.Value(1)).current;
   const ink = useRef(new Animated.Value(0)).current;
   const press = (down: boolean) => {
@@ -59,7 +62,11 @@ export function Tap({ onPress, children, style, scaleOnPress, plain, accessibili
       onPress={onPress ?? undefined}
       disabled={disabled}
       onPressIn={() => press(true)}
-      onPressOut={() => press(false)}
+      onLongPress={onLongPress}
+      onPressOut={() => {
+        press(false);
+        onPressOut?.();
+      }}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected, checked, expanded }}

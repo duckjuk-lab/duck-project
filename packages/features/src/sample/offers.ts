@@ -79,6 +79,8 @@ export function visibleOffers(offers: readonly Offer[], joined: readonly Partici
 const fresh = (offers: readonly Offer[], joined: readonly Participation[]) => offers.filter((o) => !participationOf(joined, o.id));
 /** 아직 참여하지 않은 미션 포인트 합계 */
 export const collectablePoints = (offers: readonly Offer[], joined: readonly Participation[]) => fresh(offers, joined).reduce((s, o) => s + o.points, 0);
+/** 참여하지 않은 미션 중 포인트가 가장 큰 것. 없으면 null */
+export const topOffer = (offers: readonly Offer[], joined: readonly Participation[]) => fresh(offers, joined).reduce<Offer | null>((best, o) => (!best || o.points > best.points ? o : best), null);
 /** 참여하지 않은 미션 중 가장 큰 포인트 */
 export const topOfferPoints = (offers: readonly Offer[], joined: readonly Participation[]) => fresh(offers, joined).reduce((m, o) => Math.max(m, o.points), 0);
 

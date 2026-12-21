@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { formatNumber, hungerAt, mealAt, meals, mealsFedToday, petGiftWon, petGrowth } from '@dukbune/core';
+import { rejectReason } from '@dukbune/api';
+import { affectionDailyPlays, affectionLevel, affectionPlaysLeft, emptyAffection, fedCompareLabel, formatNumber, hungerAt, josa, mealAt, meals, mealsFedToday, petGiftWon, petGrowth, speciesInfo, type PetSpecies, type TodayTask } from '@dukbune/core';
 import { Emoji, EmojiTile, Icon, Nudge, OnPrimaryChip, ProgressBar, SectionHeader, SmallPrimaryButton, Tap, Text, colors, radius, showToast, size, space, stroke, type ColorName, type EmojiName } from '@dukbune/ui';
 import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
-import type { TodayTask } from '../app/today';
 import { useClock } from '../app/api';
 import { LoadView, loadOf } from '../app/load';
-import { usePet, useWallet } from '../app/server';
+import { useAffection, usePet, usePlay, useWallet } from '../app/server';
 import { stepFood, stepGoal, useStepReward, useTodaySteps } from '../app/steps';
 import { useAttendanceFlow } from '../benefit/useAttendanceFlow';
 import { TodayTaskList } from '../home/TodayTasks';
-import { useSnackAd } from '../rewards/useSnackAd';
 import { useSample, useSampleStore, type PetSection } from '../sample/store';
 import { PetNews } from './PetNews';
 import { Room } from './Room';
@@ -24,6 +23,8 @@ const actionEmojiSize = 34;
 const claimHeight = 34;
 const stepBarHeight = 6;
 const stepRewardWidth = 64;
+/** 애정도 하트 칸 */
+const affectionHearts = 5;
 const decorTileSize = 120;
 const decorEmojiSize = 72;
 
@@ -72,18 +73,16 @@ function usePetSections(scroll: RefObject<ScrollView | null>) {
 
 function Content({ scroll }: { scroll: RefObject<ScrollView | null> }) {
   const nav = useNavigator();
-  const ad = useSnackAd();
   const sections = usePetSections(scroll);
   const attend = useAttendanceFlow();
   const feeding = useFeedPet({ onAttend: attend.start });
   const steps = useTodaySteps();
-  const onTask = (id: TodayTask['id']) =>
+  const onTask = (id: Exclude<TodayTask['id'], 'boxes'>) =>
     ({
       attend: attend.start,
       // 밥 시간 칸과 먹이 주기 버튼이 있는 맨 위로
       meal: () => sections.go('top'),
       quiz: () => nav.push(routes.quiz),
-      ads: ad.watch,
     })[id]();
   return (
     <>
@@ -94,10 +93,11 @@ function Content({ scroll }: { scroll: RefObject<ScrollView | null> }) {
         <PetNews />
         <MealRow justFed={feeding.pending > 0} />
         <Room feeding={feeding} />
+        <AffectionRow />
         <ActionButtons feeding={feeding} onSteps={steps === null ? null : () => sections.go('steps')} onDecor={() => sections.go('decor')} />
       </View>
       <View onLayout={(e) => sections.onBody(e.nativeEvent.layout.y)} style={{ paddingHorizontal: space.s16, paddingTop: space.s24 }}>
-        <GoalCard totalFed={feeding.totalFed} />
+        <GoalCard totalFed={feeding.totalFed} fedToday={feeding.fedToday} />
         <View onLayout={sections.onSection('tasks')} style={{ marginTop: space.s32 }}>
           <Title style={{ marginBottom: space.s4 }}>오늘 할 일</Title>
           <TodayTaskList onTask={onTask} />
@@ -169,6 +169,48 @@ function MealRow({ justFed }: { justFed: boolean }) {
   );
 }
 
+/** 애정도: 먹이 성장(주황 막대)과 구분되는 분홍 하트 + 놀아주기. 하루 횟수는 서버가 센다 (확정안 3-5) */
+function AffectionRow() {
+  const now = useClock()();
+  const pet = usePet();
+  const affection = useAffection();
+  const play = usePlay();
+  const haptic = useRewardHaptic();
+  const record = affection.data ?? emptyAffection;
+  const level = affectionLevel(record.points);
+  const left = affectionPlaysLeft(record, now);
+  const name = speciesInfo((pet.data?.species ?? 'dog') as PetSpecies).petName;
+  const filled = Math.floor(level.progress * affectionHearts);
+  const enough = () => showToast('오늘은 충분히 놀았어요. 내일 또 놀아요');
+  const onPlay = () => {
+    if (play.isPending) return;
+    if (left <= 0) return enough();
+    play.mutate(undefined, {
+      onSuccess: (r) => {
+        const after = affectionLevel(r.points);
+        haptic();
+        showToast(after.level > level.level ? `${josa(name, '와', '과')} ${after.title} 사이가 됐어요` : `${josa(name, '가', '이')} 좋아해요 · 애정도 +1`);
+      },
+      onError: (e) => (rejectReason(e) === 'no_plays_left' ? enough() : showToast('같이 놀지 못했어요. 잠시 뒤 다시 해 주세요')),
+    });
+  };
+  // 기록을 못 읽었으면 처음 상태로 잘못 보여 주지 않는다
+  if (!affection.data) return null;
+  return (
+    <View testID="affection" style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: space.s16, paddingRight: space.s10, paddingVertical: space.s6, borderRadius: radius.tile, backgroundColor: colors.affectionTint }}>
+      <View accessible accessibilityLabel={`애정도 ${level.level}레벨 ${level.title}, ${level.maxLevel ? '최고 레벨' : `다음 레벨까지 ${level.toNext}`}`} style={{ flex: 1, marginRight: space.s8 }}>
+        <Text size="label" weight="heavy" keepAll>{`애정도 Lv.${level.level} ${level.title}`}</Text>
+        <View style={{ flexDirection: 'row', gap: space.s2, marginTop: space.s4 }}>
+          {Array.from({ length: affectionHearts }, (_, i) => (
+            <Icon key={i} name="heart" size="sm" color="affection" filled={i < filled} />
+          ))}
+        </View>
+      </View>
+      <SmallPrimaryButton label={left > 0 ? `놀아주기 ${left}/${affectionDailyPlays}` : '내일 또 놀아요'} accessibilityLabel={left > 0 ? `놀아주기, 오늘 ${left}번 남았어요` : '내일 또 놀아요'} muted={left <= 0} onPress={onPlay} testID="play" />
+    </View>
+  );
+}
+
 const actionHeight = 96;
 
 function ActionButtons({ feeding, onSteps, onDecor }: { feeding: ReturnType<typeof useFeedPet>; onSteps: (() => void) | null; onDecor: () => void }) {
@@ -179,7 +221,7 @@ function ActionButtons({ feeding, onSteps, onDecor }: { feeding: ReturnType<type
   const nudge = feeding.pending === 0 && food > 0 && hungerAt(pet.data?.lastFedAt ?? null, now) === 'hungry';
   const left = food === 0 ? '먹이 없음' : `${formatNumber(food)}개 남음`;
   const button = (
-    <Tap onPress={feeding.feed} accessibilityLabel={`먹이 주기, ${left}`} testID="feed" style={{ minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.primary, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap onPress={feeding.feed} onLongPress={feeding.holdStart} onPressOut={feeding.holdEnd} accessibilityLabel={`먹이 주기, ${left}`} testID="feed" style={{ minHeight: actionHeight, borderRadius: radius.buttonLg, backgroundColor: colors.primary, padding: space.s8, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="bowl" size="xxl" color="onPrimary" />
       <Text size="subtitle" weight="heavy" color="onPrimary" compact style={{ marginTop: space.s6 }}>
         먹이 주기
@@ -209,7 +251,8 @@ function WhiteButton({ emoji, label, onPress }: { emoji: EmojiName; label: strin
   );
 }
 
-function GoalCard({ totalFed }: { totalFed: number }) {
+function GoalCard({ totalFed, fedToday }: { totalFed: number; fedToday: number }) {
+  const fedYesterday = useWallet().data?.fedYesterday ?? null;
   const growth = petGrowth(totalFed);
   return (
     <View style={{ paddingHorizontal: space.s18, paddingVertical: space.s16, borderRadius: radius.card, backgroundColor: colors.primaryTint }} testID="goal-card">
@@ -220,6 +263,18 @@ function GoalCard({ totalFed }: { totalFed: number }) {
       <Text size="caption" color="sub" keepAll style={{ marginTop: space.s6 }}>
         {growth.grown ? '기프티콘함으로 보내 드렸어요' : `먹이 ${formatNumber(growth.foodToGrow)}개 더, 매일 오면 약 ${growth.daysToFullyGrown}일`}
       </Text>
+      {/* 적게 먹은 날을 탓하지 않고 어제 양만 알려 준다 */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s6, marginTop: space.s12, paddingTop: space.s12, borderTopWidth: stroke.line, borderTopColor: colors.primarySoft }} testID="fed-today">
+        <Text size="caption" weight="bold">
+          오늘 먹인 양
+        </Text>
+        <Text size="subtitle" weight="heavy" color="primaryStrong" style={{ flexGrow: 1 }}>{`${formatNumber(fedToday)}개`}</Text>
+        {fedYesterday === null ? null : (
+          <Text size="caption" color="sub">
+            {fedCompareLabel(fedToday, fedYesterday)}
+          </Text>
+        )}
+      </View>
     </View>
   );
 }

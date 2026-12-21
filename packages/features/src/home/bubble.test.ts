@@ -10,6 +10,11 @@ describe('더기 말풍선', () => {
     expect(mascotBubble({ attendedToday: true, adsWatched: 10, adCap: 10, quizDone: false }).action).toBe('quiz');
     expect(mascotBubble({ attendedToday: true, adsWatched: 10, adCap: 10, quizDone: true, tasksLeft: 1 })).toEqual({ message: '오늘 할 일 1개 남았어요', action: 'today' });
   });
+  it('목표 상품: 미션 하나로 채워지면 그 미션, 아니면 몇 %가 모이는지', () => {
+    const base = { attendedToday: true, adsWatched: 0, adCap: 10, quizDone: true, goalOffer: '펫보험 견적' };
+    expect(mascotBubble(base).message).toBe('펫보험 견적 하나면 목표까지 바로 모여요');
+    expect(mascotBubble({ ...base, goalPercent: 52 })).toEqual({ message: '펫보험 견적 하면 목표의 52%가 모여요', action: 'goalOffer' });
+  });
   it('광고를 낼 수 없으면 광고를 권하지 않는다', () => {
     expect(mascotBubble({ attendedToday: true, adsWatched: 0, adCap: 10, quizDone: false, adsAvailable: false })).toEqual({ message: '오늘의 퀴즈를 맞히면 먹이를 받아요', action: 'quiz' });
     expect(mascotBubble({ attendedToday: true, adsWatched: 0, adCap: 10, quizDone: true, adsAvailable: false }).action).toBe('feed');

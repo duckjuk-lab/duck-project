@@ -1,15 +1,14 @@
 import { View } from 'react-native';
-import { adBonusOdds, adFood, attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, defaultRouletteOdds, quizFood, quizPoints } from '@dukbune/core';
+import { adBonusOdds, adFood, attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, quizFood, quizPoints } from '@dukbune/core';
 import { DividedRow, FlowScaffold, Text, TitleSub, colors, radius, space } from '@dukbune/ui';
 import { useNavigator } from '../app/navigation';
-import { rouletteLoweredOdds, useSample } from '../sample/store';
+import { useRouletteOdds } from '../app/server';
 import { OddsTable } from './RewardParts';
 
 /** 보상 확률 모음: 랜덤 보상의 확률과 정해진 보상. Flutter: rewards/presentation/reward_odds_screen.dart */
 export function RewardOddsScreen() {
   const nav = useNavigator();
-  const lowered = useSample((s) => s.oddsLowered);
-  const odds = lowered ? rouletteLoweredOdds : defaultRouletteOdds;
+  const { odds, upcoming } = useRouletteOdds();
   return (
     <FlowScaffold title="보상 확률" onLeading={nav.back}>
       <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8, paddingBottom: space.s32 }}>
@@ -17,14 +16,11 @@ export function RewardOddsScreen() {
         <OddsTable rows={adBonusOdds} />
         <View style={{ height: space.s32 }} />
         <Heading title="오늘의 룰렛" sub="오늘의 미션을 다 하면 무료 1번, 광고 보면 한 번 더" />
-        {lowered ? (
-          <View style={{ marginBottom: space.s8, padding: space.s14, borderRadius: radius.tile, backgroundColor: colors.primaryTint }}>
-            <TitleSub title="오늘은 확률이 바뀌었어요" sub="오늘은 보상이 많이 나가서 확률을 잠깐 낮췄어요. 아래가 오늘 확률이에요." titleSize="body" titleWeight="heavy" />
-          </View>
-        ) : null}
         <OddsTable rows={odds.map((o) => ({ label: `${o.points}P`, percent: o.percent }))} />
-        {lowered ? (
-          <Text size="caption" color="sub" keepAll style={{ marginTop: space.s8 }}>{`평소 확률: ${defaultRouletteOdds.map((o) => `${o.points}P ${o.percent}%`).join(' · ')}`}</Text>
+        {upcoming ? (
+          <View testID="odds-upcoming" style={{ marginTop: space.s8, padding: space.s14, borderRadius: radius.tile, backgroundColor: colors.primaryTint }}>
+            <TitleSub title={`${upcoming.from.getMonth() + 1}월 ${upcoming.from.getDate()}일부터 확률이 바뀌어요`} sub={`바뀐 뒤: ${upcoming.odds.map((o) => `${o.points}P ${o.percent}%`).join(' · ')}`} titleSize="body" titleWeight="heavy" />
+          </View>
         ) : null}
         <View style={{ height: space.s32 }} />
         <Heading title="정해진 보상" sub="확률 없이 늘 같아요" />
@@ -32,7 +28,7 @@ export function RewardOddsScreen() {
         <Fixed label={`${attendanceCycle}일째 출석 상자`} value={`${attendanceGiftPoints}P (광고 보면 2배)`} />
         <Fixed label="퀴즈 정답" value={`${quizPoints}P + 먹이 ${quizFood}개`} />
         <Text size="caption" color="sub" keepAll style={{ marginTop: space.s16 }}>
-          확률은 운영 상황에 따라 바뀔 수 있고, 바뀌면 공지로 알려드려요.
+          확률은 자동으로 바뀌지 않아요. 바꿀 때는 3일 전에 공지로 알려드려요.
         </Text>
       </View>
     </FlowScaffold>

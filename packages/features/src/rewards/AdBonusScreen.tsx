@@ -1,16 +1,17 @@
 import { View } from 'react-native';
 import { adBonusOdds, adDailyLimit, adFood, speciesInfo, type PetSpecies } from '@dukbune/core';
-import { CountUp, Emoji, FlowScaffold, PopIn, Text, colors, radius, space } from '@dukbune/ui';
+import { CountUp, Emoji, FlowScaffold, PopIn, ProgressBar, Tap, Text, colors, radius, space } from '@dukbune/ui';
 import { useHapticOnShow } from '../app/haptics';
 import { useNavigator } from '../app/navigation';
 import { usePet } from '../app/server';
+import { useGoPetSection } from '../app/tabs';
+import { useToday } from '../app/today';
 import { useSample } from '../sample/store';
 import { FeedNowCta, OddsTable } from './RewardParts';
 import { useSnackAd } from './useSnackAd';
 
 const boxSize = 120;
 const boxEmojiSize = 76;
-
 
 /** 광고 본 뒤 보너스 상자. Flutter: rewards/presentation/ad_bonus_screen.dart */
 export function AdBonusScreen() {
@@ -56,14 +57,15 @@ export function AdBonusScreen() {
           )}
         </CountUp>
         <Text size="bodyLarge" color="sub" align="center" keepAll>{bonus > 0 ? `${name} 먹이 ${adFood}개도 함께 받았어요` : `${name}에게 바로 줄 수 있어요`}</Text>
-        <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginVertical: space.s20, paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, backgroundColor: colors.bg }}>
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: space.s20, marginBottom: space.s8, paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, backgroundColor: colors.bg }}>
           <Text weight="bold" style={{ flex: 1 }}>
             오늘 본 광고
           </Text>
           <Text weight="bold">{`${watched} / ${adDailyLimit}`}</Text>
         </View>
+        <TodayProgress />
         {bonus > 0 ? (
-        <View style={{ alignSelf: 'stretch' }}>
+        <View style={{ alignSelf: 'stretch', marginTop: space.s20 }}>
           <Text size="subtitle" weight="heavy" accessibilityRole="header">
             보너스 확률
           </Text>
@@ -78,3 +80,24 @@ export function AdBonusScreen() {
   );
 }
 
+/** 오늘 할 일 진행도: 광고를 본 김에 남은 할 일로 이어 준다 (확정안 3-11) */
+function TodayProgress() {
+  const goPet = useGoPetSection();
+  const { tasks, done } = useToday();
+  const next = tasks.find((t) => !t.done);
+  const line = next ? `다음은 ${next.title}` : '오늘 할 일을 다 했어요!';
+  return (
+    <Tap onPress={() => goPet('tasks')} accessibilityLabel={`오늘 할 일 ${tasks.length}개 중 ${done}개 했어요. ${line}`} testID="ad-bonus-today" style={{ alignSelf: 'stretch', paddingHorizontal: space.s16, paddingVertical: space.s14, borderRadius: radius.tile, backgroundColor: colors.bg }}>
+      <View style={{ flexDirection: 'row', marginBottom: space.s8 }}>
+        <Text weight="bold" style={{ flex: 1 }}>
+          오늘 할 일
+        </Text>
+        <Text weight="bold" color="primaryStrong">{`${done} / ${tasks.length}`}</Text>
+      </View>
+      <ProgressBar value={tasks.length ? done / tasks.length : 0} trackColor="line" />
+      <Text size="caption" color="sub" keepAll style={{ marginTop: space.s8 }}>
+        {line}
+      </Text>
+    </Tap>
+  );
+}

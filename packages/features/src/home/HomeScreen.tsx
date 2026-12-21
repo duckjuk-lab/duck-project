@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { adDailyLimit, adFood, daysToAttendanceGift, formatNumber, formatPoint, hungerAt, hungerLabels, mealBadge, mealsFedToday, nextAttendanceDay, quizDone, rouletteAdSpinLimit, speciesInfo, type PetSpecies } from '@dukbune/core';
+import { adDailyLimit, adFood, daysToAttendanceGift, formatNumber, formatPoint, hungerAt, hungerLabels, mealsFedToday, adLengthSeconds, goalPercentAfter, mealStatusLabel, nextAttendanceDay, quizDone, rouletteAdSpinLimit, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { FitBox,
   Bounce,
   CountUp,
@@ -43,7 +43,7 @@ import { PetNews } from '../pet/PetNews';
 import { useFeedPet } from '../pet/useFeedPet';
 import { useSnackAd } from '../rewards/useSnackAd';
 import { popularGifticons, productById, type Product } from '../sample/catalog';
-import { offerToCover, sampleOffers, topOfferPoints } from '../sample/offers';
+import { offerToCover, sampleOffers, topOffer, topOfferPoints } from '../sample/offers';
 import { useSample } from '../sample/store';
 import { useOpenProduct } from '../sample/useOpenProduct';
 import { mascotBubble } from './bubble';
@@ -55,9 +55,6 @@ const petFaceRight = -10;
 const petFace = { narrow: { size: 84, bottom: 64 }, wide: { size: 104, bottom: 66 } };
 const goalBarHeight = 4;
 const rowEmojiSize = 28;
-const bannerEmojiSize = 72;
-const bannerTextRight = 130;
-const bannerCountHeight = 24;
 /** 이번 주 1위 카드 */
 const topCardHeight = 200;
 const topCupSize = 132;
@@ -112,8 +109,13 @@ function TopArea() {
   const goalId = useSample((s) => s.goalProductId);
   const joined = useSample((s) => s.participations);
   const [offerOpen, setOfferOpen] = useState(false);
-  const left = goalId ? productById(goalId).price - (wallet.data?.points ?? 0) : 0;
-  const goalOffer = left > 0 ? offerToCover(sampleOffers, joined, left) : null;
+  const points = wallet.data?.points ?? 0;
+  const price = goalId ? productById(goalId).price : 0;
+  const left = price - points;
+  // 미션 하나로 목표가 채워지면 그 미션, 아니면 가장 큰 미션 하나로 몇 %가 모이는지
+  const cover = left > 0 ? offerToCover(sampleOffers, joined, left) : null;
+  const goalOffer = cover ?? (left > 0 ? topOffer(sampleOffers, joined) : null);
+  const goalPercent = goalOffer && !cover ? goalPercentAfter({ points, earn: goalOffer.points, price }) : null;
 
   const bubble = mascotBubble({
     attendedToday: attendance.state.attendedToday,
@@ -122,6 +124,7 @@ function TopArea() {
     quizDone: quizDone(quiz.state),
     adsAvailable: ad.available,
     goalOffer: goalOffer?.shortName,
+    goalPercent,
     adWaitMs: ad.waitMs(),
     tasksLeft: today.tasks.length - today.done,
     todayBoxOpened: today.todayBoxOpened,
@@ -158,8 +161,6 @@ function TopArea() {
       <TodayTasksCard />
       <View style={{ height: space.s12 }} />
       <TodayFoodCard onAttend={attend.start} />
-      <View style={{ height: space.s16 }} />
-      <AdBanner />
       {attend.sheet}
       {feeding.sheet}
       <OfferDetailSheet offer={offerOpen ? goalOffer : null} onClose={() => setOfferOpen(false)} />
@@ -177,9 +178,9 @@ function PetTile({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
   const info = speciesInfo((pet.data?.species ?? 'dog') as PetSpecies);
   const mood = hungerLabels[feeding.pending > 0 ? 'full' : hungerAt(pet.data?.lastFedAt ?? null, now)];
   const meals = mealsFedToday([...(wallet.data?.feedTimesToday ?? []), ...(feeding.pending > 0 ? [now] : [])], now);
-  // 밥 시간이 가까우면 밥 시간 배지, 아니면 먹이 수
+  // 밥 시간 안이면 밥 시간 배지, 밖이면 다음 밥 시간까지. 먹이 수는 펫 탭에서 보여 준다
   const foodLine = feeding.food === 0 ? '먹이가 없어요' : `먹이 ${feeding.food}개 있어요`;
-  const line = mealBadge(meals, now) ?? foodLine;
+  const line = mealStatusLabel(meals, now);
   const face = width < petTileNarrowWidth ? petFace.narrow : petFace.wide;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ flex: 1, borderRadius: radius.cardLg, backgroundColor: colors.primary, overflow: 'hidden' }}>
@@ -200,7 +201,7 @@ function PetTile({ feeding }: { feeding: ReturnType<typeof useFeedPet> }) {
         </View>
       </Tap>
       <View style={{ position: 'absolute', left: space.s16, right: space.s16, bottom: space.s18 }}>
-        <Tap onPress={feeding.feed} accessibilityLabel={`먹이 주기, ${foodLine}`} testID="feed" style={{ minHeight: size.buttonSm, borderRadius: radius.button, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Tap onPress={feeding.feed} onLongPress={feeding.holdStart} onPressOut={feeding.holdEnd} accessibilityLabel={`먹이 주기, ${foodLine}`} testID="feed" style={{ minHeight: size.buttonSm, borderRadius: radius.button, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Text size="bodyLarge" weight="heavy" color="primaryStrong">
             먹이 주기
           </Text>
@@ -375,7 +376,7 @@ function TodayFoodCard({ onAttend }: { onAttend: () => void }) {
           <MissionRow emoji="money-bag" tile="tileYellow" title="포인트 충전소" sub={`광고는 다 봤어요. 미션 하나에 최대 ${formatPoint(topOfferPoints(sampleOffers, joined))}`} onPress={() => nav.push(routes.pointStation)} />
         </>
       ) : ad.available ? (
-        <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 1~10P`} onPress={ad.watch} testID="snack-ad" />
+        <MissionRow emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 1~10P · ${adLengthSeconds}초`} onPress={ad.watch} testID="snack-ad" />
       ) : null}
       <MissionRow emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={solved ? '오늘 풀었어요' : '아직 안 풀었어요'} onPress={() => nav.push(routes.quiz)} showDivider={steps !== null} testID="open-quiz" />
       {steps !== null ? (
@@ -425,36 +426,6 @@ function MissionRow({ emoji, tile, title, sub, onPress, button, showDivider = tr
         <Icon name="chevronRight" size="sm" color="chevron" />
       </View>
     </DividedRow>
-  );
-}
-
-const bannerHeight = 116;
-const bannerArtWidth = 120;
-/** 홈 배너에 보여 주는 포인트 충전소 광고 */
-const bannerOffer = sampleOffers[0]!;
-
-function AdBanner() {
-  const goTab = useGoTab();
-  const points = formatPoint(bannerOffer.points);
-  return (
-    <Tap onPress={() => goTab('benefit')} testID="home-banner" accessibilityLabel={`제휴 광고: ${bannerOffer.title}만 해도 ${points} 적립`} style={{ minHeight: bannerHeight, borderRadius: radius.cardLg, backgroundColor: colors.inverse, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: bannerArtWidth, backgroundColor: colors.inverseRaised, alignItems: 'center', justifyContent: 'center' }}>
-        <Emoji name="shield" size={bannerEmojiSize} />
-      </View>
-      <View style={{ paddingLeft: space.s24, paddingTop: space.s22, paddingBottom: space.s16, paddingRight: bannerTextRight }}>
-        <Text size="title3" weight="heavy" color="onFill" leading="tight" numberOfLines={2} adjustsFontSizeToFit>
-          {`펫보험 견적만 받아도\n${points} 적립`}
-        </Text>
-        <Text size="caption" weight="semibold" color="onInverseSub" style={{ marginTop: space.s6 }}>
-          제휴 광고 자리
-        </Text>
-      </View>
-      <View style={{ position: 'absolute', right: space.s12, bottom: space.s12, height: bannerCountHeight, paddingHorizontal: space.s10, borderRadius: radius.pill, backgroundColor: colors.scrim, justifyContent: 'center' }}>
-        <Text size="caption2" weight="bold" color="onFill" compact>
-          1 / 3 +
-        </Text>
-      </View>
-    </Tap>
   );
 }
 

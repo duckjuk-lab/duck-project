@@ -1,14 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { adFood, attendanceFood, josaRo, petGrowth, quizDone, quizFood } from '@dukbune/core';
-import { EmojiCircle, EmojiTile, Icon, PrimaryCta, Sheet, Tap, Text, TitleSub, colors, radius, showToast, space, type ColorName, type EmojiName } from '@dukbune/ui';
+import { attendanceFood, josaRo, petGrowth, quizDone, quizFood } from '@dukbune/core';
+import { EmojiCircle, EmojiTile, Icon, PrimaryCta, Sheet, Tap, Text, TitleSub, colors, duration, radius, showToast, space, type ColorName, type EmojiName } from '@dukbune/ui';
 import { useRewardHaptic } from '../app/haptics';
 import { routes, useNavigator } from '../app/navigation';
 import { useQuiz } from '../app/quiz';
 import { useAttendance, usePet, useWallet } from '../app/server';
 import { useGoTab } from '../app/tabs';
 import { useFeedBatch } from '../home/useFeedBatch';
-import { useSnackAd } from '../rewards/useSnackAd';
 
 const sheetCircle = 80;
 const sheetEmojiSize = 52;
@@ -17,6 +16,7 @@ const rowEmojiSize = 28;
 /**
  * 먹이 1개 주기 (홈·펫 탭·보상 화면이 함께 쓴다). Flutter: pet/presentation/feed_action.dart
  * 주었으면 true. 먹이가 없으면 모으는 방법을 보여 주고 false.
+ * 한 번 누르면 1개, 길게 누르면 손을 뗄 때까지 연속으로 준다. 먹이가 떨어지거나 단계가 오르면 멈춘다 (확정안 #9).
  * 이번 먹이로 단계가 오르면 단계 업, 다 자라면 축하 화면을 연다.
  */
 export function useFeedPet({ onAttend }: { onAttend?: () => void } = {}) {
@@ -42,12 +42,36 @@ export function useFeedPet({ onAttend }: { onAttend?: () => void } = {}) {
       nav.push(routes.petGrown);
       return false;
     }
-    if (after.stage > before.stage) nav.push(routes.petStageUp);
+    if (after.stage > before.stage) {
+      stop();
+      nav.push(routes.petStageUp);
+    }
     return true;
+  };
+
+  // 연속으로 주는 동안에도 늘 최신 먹이 수로 센다
+  const latest = useRef(feed);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  function stop() {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+  }
+  useEffect(() => {
+    latest.current = feed;
+  });
+  useEffect(() => stop, []);
+  const holdStart = () => {
+    stop();
+    timer.current = setInterval(() => {
+      if (!latest.current()) stop();
+    }, duration.feedHold);
+    if (!latest.current()) stop();
   };
 
   return {
     feed,
+    holdStart,
+    holdEnd: stop,
     pending,
     totalFed,
     food: Math.max(0, (wallet.data?.food ?? 0) - pending),
@@ -60,13 +84,11 @@ function NoFoodSheet({ visible, onClose, onAttend }: { visible: boolean; onClose
   const nav = useNavigator();
   const attendance = useAttendance();
   const quiz = useQuiz('daily');
-  const ad = useSnackAd();
   const goTab = useGoTab();
-  // 오늘 이미 한 것은 권하지 않는다. 출석 버튼이 없는 화면(보상 화면)에서는 홈으로 보낸다
+  // 오늘 이미 한 것은 권하지 않는다. 광고는 혜택 탭에서만 권한다 (확정안 #9). 출석 버튼이 없는 화면(보상 화면)에서는 홈으로 보낸다
   const canAttend = attendance.isSuccess && !attendance.state.attendedToday;
-  const canWatch = ad.available && !ad.reachedLimit;
   const canQuiz = !quizDone(quiz.state);
-  const ways = [canAttend && '출석', canWatch && '광고', canQuiz && '퀴즈'].filter((w) => w !== false);
+  const ways = [canAttend && '출석', canQuiz && '퀴즈'].filter((w) => w !== false);
   const go = (action: () => void) => () => {
     onClose();
     action();
@@ -83,7 +105,6 @@ function NoFoodSheet({ visible, onClose, onAttend }: { visible: boolean; onClose
         </Text>
       </View>
       {canAttend ? <Shortcut emoji="spiral-calendar" tile="primaryTint" title="출석체크" sub={`먹이 ${attendanceFood}개`} onPress={go(onAttend ?? (() => goTab('home')))} /> : null}
-      {canWatch ? <Shortcut emoji="television" tile="tileSky" title="광고 보기" sub={`먹이 ${adFood}개 + 포인트`} onPress={go(ad.watch)} /> : null}
       {canQuiz ? <Shortcut emoji="red-question-mark" tile="tileYellow" title="오늘의 퀴즈" sub={`맞히면 먹이 ${quizFood}개 + 포인트`} onPress={go(() => nav.push(routes.quiz))} /> : null}
       {ways.length === 0 ? <PrimaryCta label="확인" testID="no-food-ok" onPress={onClose} /> : null}
     </Sheet>

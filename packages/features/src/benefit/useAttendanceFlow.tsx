@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import { addDays, canProtectStreak, startOfDay, streakProtectEveryDays, streakProtectMinDays } from '@dukbune/core';
+import { adLabel, addDays, canProtectStreak, startOfDay, streakProtectEveryDays, streakProtectMinDays } from '@dukbune/core';
 import { usePlatform } from '@dukbune/platform';
 import { Emoji, PrimaryCta, Sheet, showToast, space, SubtleButton, Text } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { routes, useNavigator } from '../app/navigation';
-import { adErrorMessage, useAdAvailable, useAttendance, useCheckIn } from '../app/server';
+import { adMissMessage, useAdAvailable, useAttendance, useCheckIn } from '../app/server';
 
 const sheetEmojiSize = 64;
 
@@ -55,7 +55,7 @@ export function useAttendanceFlow() {
     if (protect) {
       const shown = await platform.ads.showRewarded(protectPlacement).catch(() => null);
       // 광고를 끝까지 못 보면 출석은 아직 안 한 채로 둔다
-      if (!shown?.rewarded) return showToast(shown?.reason === 'closed_early' ? '광고를 끝까지 봐야 연속을 지킬 수 있어요. 출석은 아직 안 했어요' : adErrorMessage(null));
+      if (!shown?.rewarded) return showToast(shown?.reason === 'closed_early' ? '광고를 끝까지 봐야 연속을 지킬 수 있어요. 출석은 아직 안 했어요' : adMissMessage(shown?.reason ?? 'not_loaded'));
       adWatched.current = true;
     }
     send(protect);
@@ -85,7 +85,7 @@ export function useAttendanceFlow() {
       <View style={{ height: space.s24 }} />
       {can ? (
         <>
-          <PrimaryCta label="광고 보고 지키기" onPress={() => void choose(true)} />
+          <PrimaryCta label={adLabel('지키기')} onPress={() => void choose(true)} />
           <View style={{ height: space.s6 }} />
           <SubtleButton label="새로 시작하기" onPress={() => void choose(false)} />
         </>

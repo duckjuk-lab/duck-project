@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, daysToAttendanceGift, isGiftDay, isSameDay, koreanDays, speciesInfo, type PetSpecies } from '@dukbune/core';
+import { adLabel, attendanceCycle, attendanceFood, attendanceGiftPoints, attendancePoints, daysToAttendanceGift, isGiftDay, isSameDay, koreanDays, speciesInfo, type PetSpecies } from '@dukbune/core';
 import { AttendanceStamp, DuckFootStamp, FlowScaffold, PetArt, PopIn, SmallPrimaryButton, StampRow, Text, TextLink, colors, radius, showToast, space } from '@dukbune/ui';
 import { useClock } from '../app/api';
 import { useHapticOnShow, useRewardHaptic } from '../app/haptics';
@@ -90,7 +90,7 @@ export function AttendanceRewardScreen() {
         </Text>
         {giftToday && !doubled && post ? (
           <View style={{ marginTop: space.s12 }}>
-            <SmallPrimaryButton label="광고 보고 상자 2배 받기" onPress={() => void double()} />
+            <SmallPrimaryButton label={adLabel('상자 2배 받기')} onPress={() => void double()} />
           </View>
         ) : null}
         <View style={{ width: petBoxWidth, height: petBoxHeight, marginTop: space.s40, borderRadius: radius.cardLg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
